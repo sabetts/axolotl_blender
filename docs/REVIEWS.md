@@ -145,3 +145,31 @@ clean at walls and lid.
 
 Only minor/nit items remain: the consciously deferred hood-pill overlap and the headless software
 rendering performance note above. No unresolved blockers or majors.
+
+## Post-review follow-up — user feedback: ragdoll too subtle on desktop
+
+The user reported not seeing body parts moving while playing on desktop. Investigation showed
+the renderer-side simulation was running (animated poses were present) but the motion was far
+too subtle to read: stiff springs (gill `k=118, c=7.5`; tail `k=82, c=6.5`) gave only ~0.1–0.3 rad
+of lag during normal play, and limb torques depended only on body spin and gravity, so bounces,
+flings and merge pops did not swing the limbs at all.
+
+Changes:
+
+- Softened all rigs to visibly floppy, underdamped springs (damping ratio ≈ 0.17–0.21): gills
+  `k=30, c=2.0, grav=26`; legs `k=46, c=2.9, grav=34`; tail `k=22, c=1.6, grav=20` (tip scaled
+  0.85/0.8).
+- Added translational acceleration coupling: each pose remembers the body's previous velocity,
+  and the pendulum field becomes an effective gravity `E = gravityDir(tilt) − 1.5·clamp(accel /
+  GRAVITY)` in g units, clamped to 3.2 g. Limbs now float while falling, whip on floor/wall
+  bounces, jolt on merge pops and lurch when the tank tilts.
+- Measured on a desktop viewport (1280×800) with a tumbling mixed board: peak lags ≈ 1.4 rad
+  (gills), 1.1 rad (legs), 1.6 rad (tail); time-averaged lags ≈ 0.87 / 0.56 / 0.69 rad.
+- Hardened the ragdoll E2E test: the previous `< 0.35 rad` poll could pass mid-swing; it now
+  waits for a genuinely stable 350 ms window of frame-to-frame limb motion and then checks that
+  the settled droop is bounded (0.1–1.4 rad) rather than folded flat.
+- Updated `docs/RULES.md`, `AGENTS.md`, `README.md` and the known-limitations wording for the
+  new constants, acceleration model and larger swing range.
+
+Verified: `npm test` (92 unit + 36 E2E) passes; contact-sheet review of a tumbling desktop
+board shows gills, legs and tails clearly lagging and swinging between frames.

@@ -3445,9 +3445,11 @@ button {
   // Every appendage is a damped pendulum simulated in WORLD angle space, anchored to the body.
   // Rest angles are body-local; the spring pulls toward body.angle + rest, damping is relative
   // to the body's spin, and the local gravity vector gives gills, legs and tail real weight.
-  const GILL_RIG = { k: 118, c: 7.5, grav: 22, width: 0.034, feather: 0.56, bend: 0.14 };
-  const LEG_RIG = { k: 170, c: 11.5, grav: 34 };
-  const TAIL_RIG = { k: 82, c: 6.5, grav: 14 };
+  // Spring tuning is deliberately soft and underdamped (~0.2–0.25 damping ratio) so limbs
+  // visibly flop, sway and droop instead of looking rigidly glued to the torso.
+  const GILL_RIG = { k: 30, c: 2.0, grav: 26, width: 0.034, feather: 0.56, bend: 0.14 };
+  const LEG_RIG = { k: 46, c: 2.9, grav: 34 };
+  const TAIL_RIG = { k: 22, c: 1.6, grav: 20 };
 
   function rawGill(spec) {
     return Object.assign({}, GILL_RIG, spec);
@@ -5429,14 +5431,28 @@ button {
       const g = init(rig.gills);
       const l = init(rig.legs);
       const t = init(rig.tail);
-      return { tier: b.tier, boss: !!b.boss, gp: g.pos, gv: g.vel, lp: l.pos, lv: l.vel, tp: t.pos, tv: t.vel };
+      return {
+        tier: b.tier,
+        boss: !!b.boss,
+        gp: g.pos,
+        gv: g.vel,
+        lp: l.pos,
+        lv: l.vel,
+        tp: t.pos,
+        tv: t.vel,
+        pvx: b.vx,
+        pvy: b.vy
+      };
     }
 
-    function stepPendulums(segs, pos, vel, body, gravAngle, h) {
+    function stepPendulums(segs, pos, vel, body, ex, ey, h) {
       for (let i = 0; i < segs.length; i++) {
         const seg = segs[i];
         const err = wrapAngle(pos[i] - (body.angle + seg.rest));
-        const acc = -seg.k * err - seg.c * (vel[i] - body.spin) + seg.grav * Math.sin(gravAngle - pos[i]);
+        // Pseudo-force in the body's accelerating frame: gravity minus acceleration. A limb
+        // pointing along (cos θ, sin θ) feels torque ∝ E_y cos θ − E_x sin θ.
+        const torque = seg.grav * (ey * Math.cos(pos[i]) - ex * Math.sin(pos[i]));
+        const acc = -seg.k * err - seg.c * (vel[i] - body.spin) + torque;
         vel[i] += acc * h;
         pos[i] = wrapAngle(pos[i] + vel[i] * h);
       }
@@ -5450,7 +5466,7 @@ button {
       }
       const simulate = dt > 0 && state.status === 'playing';
       const grav = AB.engine.gravityDir(state.tiltX, state.tiltY);
-      const gravAngle = Math.atan2(grav.y, grav.x);
+      const gravity = AB.engine.CONFIG.GRAVITY;
       presentIds.clear();
       const bodies = state.bodies;
       for (let i = 0; i < bodies.length; i++) {
@@ -5464,12 +5480,30 @@ button {
           ragdolls.set(b.id, pose);
         }
         if (!simulate) continue;
+        // Body acceleration (in g units, clamped) swings limbs when a body is flung, bounces,
+        // pops out of a merge or lurches as the tank tilts — the core of the ragdoll feel.
+        let ax = ((b.vx - pose.pvx) / dt / gravity) * 1.5;
+        let ay = ((b.vy - pose.pvy) / dt / gravity) * 1.5;
+        pose.pvx = b.vx;
+        pose.pvy = b.vy;
+        const amag = Math.hypot(ax, ay);
+        if (amag > 3.2) {
+          ax *= 3.2 / amag;
+          ay *= 3.2 / amag;
+        }
+        let ex = grav.x - ax;
+        let ey = grav.y - ay;
+        const emag = Math.hypot(ex, ey);
+        if (emag > 3.2) {
+          ex *= 3.2 / emag;
+          ey *= 3.2 / emag;
+        }
         const sub = dt > 1 / 70 ? 2 : 1;
         const h = dt / sub;
         for (let k = 0; k < sub; k++) {
-          stepPendulums(rig.gills, pose.gp, pose.gv, b, gravAngle, h);
-          stepPendulums(rig.legs, pose.lp, pose.lv, b, gravAngle, h);
-          stepPendulums(rig.tail, pose.tp, pose.tv, b, gravAngle, h);
+          stepPendulums(rig.gills, pose.gp, pose.gv, b, ex, ey, h);
+          stepPendulums(rig.legs, pose.lp, pose.lv, b, ex, ey, h);
+          stepPendulums(rig.tail, pose.tp, pose.tv, b, ex, ey, h);
         }
       }
       if (ragdolls.size > presentIds.size) {

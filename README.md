@@ -131,11 +131,12 @@ not run in CI (no browser install step).
   silhouette, palette, pattern and face, with distinct sizes from 14 to 124 world units.
 - **Ragdoll appendages** — every hatched axolotl (Hatchling onward; eggs are still in their
   jelly) has a cosmetic rig of six feathery gills (or a one-sided trio on the Golden and Wild
-  morphs), little legs and a two-segment tail. Each
-  appendage is a damped pendulum simulated in world-angle space and driven by body spin and the
-  live gravity direction: spin an axolotl, fling it off a wall or tilt the tank and the gills
-  and tail trail, swing and bounce; when it settles they droop to rest. Under reduced motion the
-  simulation is skipped and appendages are drawn at rest.
+  morphs), little legs and a two-segment tail. Each appendage is a soft, bouncy pendulum
+  simulated in world-angle space and driven by body spin, the live gravity direction and body
+  acceleration: falling makes the limbs float, a floor or wall bounce whips them, merge pops and
+  tilts make them swing, and spin leaves them trailing behind. When an axolotl settles they hang
+  in a relaxed droop. Under reduced motion the simulation is skipped and appendages are drawn at
+  rest.
 - **Aquarium tank scene** — a glass tank with air above the waterline and rippling water below,
   light shafts, caustics, rising ambient bubbles, seaweed, rocks, a sandy bed and a wooden
   cabinet nameplate reading **AXOLOTL BLENDER**. Axolotls are clipped to the inside of the glass
@@ -381,7 +382,8 @@ axolotl_blender/
   design. Feathery gills, legs and tail fins are decorative and do not collide, so they may
   overlap neighbours during vigorous tumbling.
 - Ragdoll appendages are cosmetic springs without self-collision or damping against neighbours;
-  at very high spin they can swing up to roughly a radian from rest before settling.
+  at very high spin or after a hard bounce they can swing up to roughly 1–1.5 radians from rest
+  before settling, so a gill or tail may briefly fold across its own body or a neighbour.
 - On phones the boss and danger pills float over the top of the tank hood (and the very top of
   the air band) rather than below it; they never block touch input, but they can briefly cover a
   freshly spawned axolotl's gills as it drops in.

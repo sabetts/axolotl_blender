@@ -1232,20 +1232,63 @@ test.describe('articulated axolotls', () => {
       if (!b || !pose) return 0;
       const d = poseDeltas(pose, b.angle);
       return Math.max(d.gills, d.legs, d.tail);
-    }, { timeout: 4000 }).toBeGreaterThan(0.12);
+    }, { timeout: 4000 }).toBeGreaterThan(0.3);
 
-    // Let the body drop, roll and come to rest on the sand; the appendages should settle back.
-    await expect.poll(async () => {
-      const state = await page.evaluate(() => ({
-        bodies: window.__axolotlBlender.snapshot().bodies,
-        rag: window.__axolotlBlender.ragdoll()
-      }));
-      const b = state.bodies.find((x) => x.id === body.id);
-      const pose = state.rag.find((p) => p.id === body.id);
-      if (!b || !pose) return 99;
-      const d = poseDeltas(pose, b.angle);
-      return Math.max(d.gills, d.legs, d.tail);
-    }, { timeout: 6000 }).toBeLessThan(0.35);
+    // Let the body drop, roll and come to rest on the sand. The limbs must actually stop moving
+    // (a stable 350 ms window with tiny frame-to-frame change), not merely swing through rest.
+    const settled = await page.evaluate(
+      (id) =>
+        new Promise((resolve) => {
+          const ab = window.__axolotlBlender;
+          const wrap = (a) => {
+            let x = a % (Math.PI * 2);
+            if (x > Math.PI) x -= Math.PI * 2;
+            else if (x <= -Math.PI) x += Math.PI * 2;
+            return x;
+          };
+          const t0 = performance.now();
+          let prev = null;
+          let stableSince = 0;
+          const loop = () => {
+            const s = ab.snapshot();
+            const b = s.bodies.find((x) => x.id === id);
+            const p = ab.ragdoll().find((x) => x.id === id);
+            const now = performance.now();
+            if (b && p) {
+              const flat = [...p.gills, ...p.legs, ...p.tail];
+              if (prev) {
+                let delta = 0;
+                for (let i = 0; i < flat.length; i++) delta = Math.max(delta, Math.abs(wrap(flat[i] - prev[i])));
+                if (delta < 0.02) {
+                  if (!stableSince) stableSince = now;
+                } else {
+                  stableSince = 0;
+                }
+                if (stableSince && now - stableSince >= 350) {
+                  const lag = (angles, rest) => Math.max(...angles.map((a, i) => Math.abs(wrap(a - (b.angle + rest[i])))));
+                  resolve({
+                    timeout: false,
+                    droop: Math.max(lag(p.gills, p.restGills), lag(p.legs, p.restLegs), lag(p.tail, p.restTail)),
+                    ms: Math.round(now - t0)
+                  });
+                  return;
+                }
+              }
+              prev = flat;
+            }
+            if (now - t0 > 9000) {
+              resolve({ timeout: true, droop: 99, ms: Math.round(now - t0) });
+              return;
+            }
+            requestAnimationFrame(loop);
+          };
+          requestAnimationFrame(loop);
+        }),
+      body.id
+    );
+    expect(settled.timeout, `limbs settle within 9 s (took ${settled.ms} ms)`).toBe(false);
+    expect(settled.droop, 'settled gills, legs and tail hang in a relaxed droop').toBeGreaterThan(0.1);
+    expect(settled.droop, 'settled droop stays bounded instead of folding flat').toBeLessThan(1.4);
 
     // A fresh merge gives the newborn its own resting pose rather than inheriting stale limbs.
     const merged = await page.evaluate(() => {
