@@ -1,10 +1,10 @@
 (function (global) {
   'use strict';
 
-  const FJ = (global.FruitJumble = global.FruitJumble || {});
+  const AB = (global.AxolotlBlender = global.AxolotlBlender || {});
 
   /**
-   * Debug-only panel + window.__fruitJumble hook. main.js calls init() only when the URL
+   * Debug-only panel + window.__axolotlBlender hook. main.js calls init() only when the URL
    * contains ?debug=1, so normal play ships with no debug globals or controls.
    */
   function init(api) {
@@ -69,6 +69,7 @@
 
     const hook = Object.freeze({
       snapshot: () => api.snapshot(),
+      ragdoll: () => api.ragdollDebug(),
       newGame: (seed) => api.newGame(seed),
       start: () => api.start(),
       pause: () => api.pause(),
@@ -78,8 +79,8 @@
       nextBatch: () => api.nextBatch(),
       clearSpawns: () => api.clearSpawns(),
       clearBodies: () => api.clearBodies(),
-      addFruit: (tier, x, y, options) => api.addFruit(tier, x, y, options),
-      addBossFruit: (x, y, options) => api.addBossFruit(x, y, options),
+      addAxolotl: (tier, x, y, options) => api.addAxolotl(tier, x, y, options),
+      addBossAxolotl: (x, y, options) => api.addBossAxolotl(x, y, options),
       setOverfill: (seconds) => api.setOverfill(seconds),
       dangerDemo: () => api.dangerDemo(),
       forceGameOver: () => api.forceGameOver(),
@@ -89,7 +90,7 @@
       tiers: api.tiers,
       version: api.version
     });
-    global.__fruitJumble = hook;
+    global.__axolotlBlender = hook;
 
     return {
       hook,
@@ -100,5 +101,5 @@
     };
   }
 
-  FJ.debug = Object.freeze({ init });
+  AB.debug = Object.freeze({ init });
 })(globalThis);

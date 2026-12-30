@@ -1,8 +1,8 @@
 (function (global) {
   'use strict';
 
-  const FJ = (global.FruitJumble = global.FruitJumble || {});
-  const tiers = FJ.tiers;
+  const AB = (global.AxolotlBlender = global.AxolotlBlender || {});
+  const tiers = AB.tiers;
   const TAU = Math.PI * 2;
   const FONT = '"Arial Rounded MT Bold", "Trebuchet MS", "DejaVu Sans", system-ui, sans-serif';
 
@@ -57,7 +57,7 @@
 
       if (!reducedMotion) {
         const count = 10 + Math.min(event.tier, 8) * 2;
-        const palette = [def.light, def.color, '#fff4de'];
+        const palette = [def.light, def.color, def.accent, '#eafcff'];
         for (let i = 0; i < count; i++) {
           const angle = rand(0, TAU);
           const speed = rand(70, 250 + event.tier * 12);
@@ -74,8 +74,8 @@
           });
         }
         shake = Math.min(7, Math.max(shake, 1.4 + event.tier * 0.42));
-        // Brief scale pop on the new fruit; skipped under reduced motion. Tapered for big
-        // fruit so a burst near a wall or the floor does not balloon far past the bin.
+        // Brief scale pop on the new axolotl; skipped under reduced motion. Tapered for big
+        // axolotl so a burst near a wall or the floor does not balloon far past the bin.
         const amp = 0.34 * Math.min(1, 48 / def.r);
         pops.push({ id: event.bodyId, life: 0.24, ttl: 0.24, amp });
       } else {
@@ -90,7 +90,7 @@
         y: event.y,
         r0: r * 0.35,
         r1: r * 2.35,
-        color: '#ffb347',
+        color: '#7df6ff',
         life: 0.36,
         ttl: 0.36
       });
@@ -104,7 +104,7 @@
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed - rand(30, 100),
           r: rand(2, 4.2),
-          color: i % 2 ? '#ffd23f' : '#ff7a2f',
+          color: i % 2 ? '#7df6ff' : '#ff7ad9',
           life: rand(0.3, 0.5),
           ttl: 0.5,
           gravity: rand(500, 800)
@@ -119,7 +119,7 @@
         y: event.y,
         r0: r * 0.7,
         r1: r * 3.3,
-        color: '#ffb347',
+        color: '#7df6ff',
         life: 0.46,
         ttl: 0.46
       });
@@ -129,13 +129,13 @@
         text: '+' + event.gained,
         combo: '',
         size: 22,
-        color: '#ffd23f',
+        color: '#eaffff',
         life: 0.95,
         ttl: 0.95
       });
       if (reducedMotion) return;
       const count = 20;
-      const palette = ['#ffd23f', '#ff7a2f', '#fff4de', '#9a4a8c'];
+      const palette = ['#7df6ff', '#ff7ad9', '#fff4de', '#ffe45c'];
       for (let i = 0; i < count; i++) {
         const angle = rand(0, TAU);
         const speed = rand(110, 430);
@@ -176,7 +176,7 @@
         ttl: 1.3
       });
       if (reducedMotion) return;
-      const palette = ['#ffd23f', '#ffb347', '#fff4de', '#b9df4f'];
+      const palette = ['#ffe45c', '#7df6ff', '#ff7ad9', '#fff4de'];
       for (let i = 0; i < 22; i++) {
         const angle = rand(0, TAU);
         const speed = rand(120, 380);
@@ -203,12 +203,12 @@
       shake = 9;
       for (let i = 0; i < 14; i++) {
         particles.push({
-          x: rand(FJ.engine.WORLD.LEFT, FJ.engine.WORLD.RIGHT),
-          y: FJ.engine.WORLD.RIM_Y,
+          x: rand(AB.engine.WORLD.LEFT, AB.engine.WORLD.RIGHT),
+          y: AB.engine.WORLD.RIM_Y,
           vx: rand(-70, 70),
           vy: rand(-220, -80),
           r: rand(2, 4.6),
-          color: i % 2 ? '#ff6a58' : '#ffc83d',
+          color: i % 2 ? '#8fe6f0' : '#ffb3cc',
           life: rand(0.4, 0.7),
           ttl: 0.7,
           gravity: 700
@@ -300,7 +300,7 @@
         ctx.font = `900 ${item.size}px ${FONT}`;
         ctx.lineJoin = 'round';
         ctx.lineWidth = 5;
-        ctx.strokeStyle = '#2b1b2e';
+        ctx.strokeStyle = '#2a1c33';
         ctx.strokeText(item.text, item.x, y);
         ctx.fillStyle = '#fff4de';
         ctx.fillText(item.text, item.x, y);
@@ -309,7 +309,7 @@
           const cx = item.x + item.size * 1.25;
           const cy = y - item.size * 0.4;
           ctx.lineWidth = 4;
-          ctx.strokeStyle = '#2b1b2e';
+          ctx.strokeStyle = '#2a1c33';
           ctx.strokeText(item.combo, cx, cy);
           ctx.fillStyle = '#ffd23f';
           ctx.fillText(item.combo, cx, cy);
@@ -380,5 +380,5 @@
     };
   }
 
-  FJ.fx = Object.freeze({ createFx });
+  AB.fx = Object.freeze({ createFx });
 })(globalThis);

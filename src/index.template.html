@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#14251f">
-  <meta name="description" content="Fruit Jumble — tip your phone to tumble a big batch of fruit together, merge it before the next batch lands, and see how long you can last.">
-  <title>Fruit Jumble</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='36' r='24' fill='%23e0453f'/%3E%3Cpath d='M32 13c2-8 10-9 14-7-2 5-7 8-14 7Z' fill='%2378b843'/%3E%3Ccircle cx='24' cy='30' r='4' fill='%23ffb3a6' opacity='.65'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#14323d">
+  <meta name="description" content="Axolotl Blender — tip your phone to tumble a tank of axolotl eggs and colour morphs together, merge them before the next batch drops in, and keep them underwater!">
+  <title>Axolotl Blender</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M18 26c-6-4-10-2-13 2 4 1 6 4 7 8M46 26c6-4 10-2 13 2-4 1-6 4-7 8' fill='none' stroke='%23ff5a92' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='36' r='20' fill='%23ffb1cc' stroke='%232a1c33' stroke-width='3'/%3E%3Ccircle cx='24' cy='34' r='3.2' fill='%232a1c33'/%3E%3Ccircle cx='40' cy='34' r='3.2' fill='%232a1c33'/%3E%3Cpath d='M27 43c3 3 7 3 10 0' fill='none' stroke='%232a1c33' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
   <!-- INLINE_STYLES -->
 </head>
 <body>
@@ -42,7 +42,7 @@
     </header>
 
     <main id="stage">
-      <canvas id="game" tabindex="0" aria-label="Fruit Jumble playfield. Tip your phone to tumble the fruit, or drag and use arrow keys to tilt. Matching fruit merge when they touch. P opens the menu." data-testid="game"></canvas>
+      <canvas id="game" tabindex="0" aria-label="Axolotl Blender playfield. Tip your phone to tumble the axolotls, or drag and use arrow keys to tilt the tank. Matching axolotls merge when they touch. P opens the menu." data-testid="game"></canvas>
 
       <div id="pills" class="pills">
         <div id="boss" class="boss-pill" aria-hidden="true" hidden>
@@ -52,10 +52,10 @@
             <span id="boss-time" class="boss-time">20.0s</span>
             <span class="boss-bar" aria-hidden="true"><span id="boss-fill"></span></span>
           </div>
-          <span class="boss-hint">Touch two fuse fruit together to blow them up!</span>
+          <span class="boss-hint">Bump two fuse axolotls together to burst them!</span>
         </div>
         <div id="danger" class="danger-pill" aria-hidden="true" hidden>
-          <span class="danger-label">Clear the line!</span>
+          <span class="danger-label">Back in the water!</span>
           <span id="danger-time" class="danger-time" aria-hidden="true">5.0s</span>
           <span class="danger-bar" aria-hidden="true"><span id="danger-fill"></span></span>
         </div>
@@ -79,9 +79,9 @@
             </svg>
           </button>
           <p class="eyebrow start-eyebrow">A tumble-and-merge game</p>
-          <h1 id="start-title" class="logo">Fruit <span>Jumble</span></h1>
-          <p class="lede">A big batch of fruit drops in. Tilt the crate &mdash; tip your phone or drag &mdash; to tumble matching fruit together. Two of a kind <strong>pop</strong> into the next fruit. Keep the pile below the rot line or the bin fills up! Once fruit lands, tap <strong>Next batch</strong> to dump early. Every fifth batch, touch fuse fruit together to blow them up before time runs out!</p>
-          <canvas id="ladder-canvas" class="ladder" width="600" height="104" role="img" aria-label="Fruit progression from cherry to dragon fruit: cherry, strawberry, grape, lime, lemon, banana, peach, orange, apple, pear, pineapple, watermelon, dragon fruit"></canvas>
+          <h1 id="start-title" class="logo">Axolotl <span>Blender</span></h1>
+          <p class="lede">A batch of axolotl eggs drops into the tank. Tilt the tank &mdash; tip your phone or drag &mdash; to tumble matching axolotls together. Two of a kind <strong>merge</strong> into the next morph: eggs hatch, babies grow, and rare colours appear! Keep everyone below the waterline or they dry out. Once a batch lands, tap <strong>Next batch</strong> to dump early. Every fifth batch, bump fuse axolotls together to burst them!</p>
+          <canvas id="ladder-canvas" class="ladder" width="600" height="104" role="img" aria-label="Axolotl life stages from egg to Emperor: egg, eyed egg, hatchling, pink axolotl, golden axolotl, wild axolotl, melanoid, copper axolotl, glow axolotl, piebald axolotl, silver axolotl, mosaic axolotl, emperor axolotl"></canvas>
           <button id="btn-play" class="btn btn-primary" type="button" data-testid="play">Play</button>
           <p class="card-note">
             <span class="touch-note">Tip to tumble &middot; drag to tilt</span>
@@ -102,15 +102,15 @@
               <span class="rot-mini-line"></span>
             </div>
             <div class="rot-copy">
-              <strong>Rot line</strong>
-              <span>Keep fruit below the line for 5 seconds or the bin fills up.</span>
+              <strong>Waterline</strong>
+              <span>Keep axolotls below the line for 5 seconds or they dry out!</span>
             </div>
           </div>
           <div class="rot-legend boss-legend" data-testid="boss-legend">
             <canvas id="boss-mini" class="boss-mini" width="108" height="100" aria-hidden="true"></canvas>
             <div class="rot-copy">
-              <strong>Fuse fruit</strong>
-              <span>Every fifth batch sends fuse fruit. Touch two together to blow them up before time runs out!</span>
+              <strong>Fuse axolotls</strong>
+              <span>Every fifth batch sends fuse axolotls. Bump two together to burst them in time!</span>
             </div>
           </div>
           <button id="btn-resume" class="btn btn-primary" type="button" data-testid="resume">Resume</button>
@@ -146,7 +146,7 @@
               <path d="m15 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
             </svg>
           </button>
-          <p id="over-eyebrow" class="eyebrow">Bin's full!</p>
+          <p id="over-eyebrow" class="eyebrow">Too dry!</p>
           <h2 id="over-title" class="card-title">Game over</h2>
           <p id="over-summary" class="sr-only"></p>
           <div class="result-score">
@@ -166,10 +166,10 @@
               <span id="new-best" class="best-badge" hidden>New best!</span>
             </div>
             <div class="result-tile result-biggest">
-              <span class="tile-label">Biggest fruit</span>
+              <span class="tile-label">Biggest axolotl</span>
               <div class="biggest-row">
                 <canvas id="over-fruit" class="over-fruit" width="96" height="96" aria-hidden="true"></canvas>
-                <strong id="over-biggest" data-testid="over-biggest">Cherry</strong>
+                <strong id="over-biggest" data-testid="over-biggest">Egg</strong>
               </div>
             </div>
           </div>

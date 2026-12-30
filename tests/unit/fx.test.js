@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import '../../src/js/tiers.js';
 import '../../src/js/fx.js';
 
-const { fx, tiers } = globalThis.FruitJumble;
+const { fx, tiers } = globalThis.AxolotlBlender;
 
 function mergeEvent(tier = 1, bodyId = 7) {
   const def = tiers.LIST[tier];
@@ -34,7 +34,7 @@ test('merge scale pop peaks mid-animation and returns to 1 after its short lifet
   assert.equal(effects.getDebug().pops, 0);
 });
 
-test('larger fruit get a gentler scale pop so bursts stay near the bin', () => {
+test('larger axolotl get a gentler scale pop so bursts stay near the bin', () => {
   const small = fx.createFx();
   small.emitMerge(mergeEvent(1, 1));
   for (let i = 0; i < 3; i++) small.update(0.04);

@@ -1,23 +1,17 @@
 (function (global) {
   'use strict';
 
-  const FJ = (global.FruitJumble = global.FruitJumble || {});
-  const engine = FJ.engine;
-  const tiers = FJ.tiers;
+  const AB = (global.AxolotlBlender = global.AxolotlBlender || {});
+  const engine = AB.engine;
+  const tiers = AB.tiers;
   const { WORLD, CONFIG } = engine;
 
-  const BEST_KEY = 'fruitjumble.best.v1';
-  const MUTE_KEY = 'fruitjumble.muted.v1';
-  // Pre-rename storage keys are read once when the new key is absent so a returning player keeps
-  // their best score and mute preference. New writes only ever go to the Fruit Jumble keys.
-  const LEGACY_STORAGE_KEYS = {
-    [BEST_KEY]: 'shakeit.best.v1',
-    [MUTE_KEY]: 'shakeit.muted.v1'
-  };
+  const BEST_KEY = 'axolotlblender.best.v1';
+  const MUTE_KEY = 'axolotlblender.muted.v1';
   // The engine timer starts immediately, but the loud "clear the line" warning appears after a beat
   // so a one-frame bob above the rim does not flash the pill and red pulse. One shared constant
   // lives in the renderer (single source of truth for UI danger presentation).
-  const DANGER_PILL_THRESHOLD = FJ.render.DANGER_VISIBLE_AFTER;
+  const DANGER_PILL_THRESHOLD = AB.render.DANGER_VISIBLE_AFTER;
   // Dragging this many CSS pixels from the press point reaches full tilt.
   const DRAG_RANGE_PX = 66;
   // Device tilt in degrees from the neutral hold to reach full tilt.
@@ -34,10 +28,7 @@
 
   function readStorage(key) {
     try {
-      const value = global.localStorage.getItem(key);
-      if (value !== null) return value;
-      const legacyKey = LEGACY_STORAGE_KEYS[key];
-      return legacyKey ? global.localStorage.getItem(legacyKey) : null;
+      return global.localStorage.getItem(key);
     } catch {
       return null;
     }
@@ -109,9 +100,9 @@
       live: $('live')
     };
 
-    const renderer = FJ.render.createRenderer({ canvas: el.canvas });
-    const fx = FJ.fx.createFx({ reducedMotion: !!(reduceQuery && reduceQuery.matches) });
-    const audio = FJ.audio.createAudio();
+    const renderer = AB.render.createRenderer({ canvas: el.canvas });
+    const fx = AB.fx.createFx({ reducedMotion: !!(reduceQuery && reduceQuery.matches) });
+    const audio = AB.audio.createAudio();
 
     let state = null;
     let overlayScreen = 'start';
@@ -292,7 +283,7 @@
         nextLabel = 'Boss';
         nextText = remainingBoss.toFixed(1) + 's';
         badgeText = state.bossRemaining + ' left';
-        nextAria = `Boss wave ${state.bossRound}: ${state.bossRemaining} fuse fruit left, ${Math.ceil(remainingBoss)} seconds. Touch two fuse fruit together to blow them up.`;
+        nextAria = `Boss wave ${state.bossRound}: ${state.bossRemaining} fuse axolotls left, ${Math.ceil(remainingBoss)} seconds. Bump two fuse axolotls together to burst them.`;
       } else {
         const remaining = Math.max(0, state.nextBatchTimer);
         nextText = remaining.toFixed(1) + 's';
@@ -362,7 +353,7 @@
       if (lastDangerVisible !== show) {
         el.danger.hidden = !show;
         lastDangerVisible = show;
-        if (el.alert) el.alert.textContent = show ? 'Clear the line! Fruit is above the rot line.' : '';
+        if (el.alert) el.alert.textContent = show ? 'Back in the water! Axolotls are above the waterline.' : '';
       }
       if (!show) return;
       const remaining = Math.max(0, CONFIG.OVERFILL_GRACE - state.overfillTimer);
@@ -389,11 +380,11 @@
       }
       if (state.bossTimer <= 10 && lastBossMilestone !== 10 && lastBossMilestone !== 5) {
         lastBossMilestone = 10;
-        el.live.textContent = '10 seconds left to clear the fuse fruit.';
+        el.live.textContent = '10 seconds left to burst the fuse axolotls.';
       }
       if (state.bossTimer <= 5 && lastBossMilestone !== 5) {
         lastBossMilestone = 5;
-        el.live.textContent = '5 seconds left! Clear the fuse fruit!';
+        el.live.textContent = '5 seconds left! Burst the fuse axolotls!';
       }
       const left = String(state.bossRemaining);
       if (lastBossLeft !== left) {
@@ -416,7 +407,7 @@
     function syncHintCopy() {
       if (!el.hintTouch) return;
       const sensorUsable = sensorState === 'pending' || sensorState === 'awaiting' || sensorState === 'active';
-      const copy = sensorUsable ? 'Tip your phone to tumble \u00b7 drag also tilts' : 'Drag to tilt the crate';
+      const copy = sensorUsable ? 'Tip your phone to tumble \u00b7 drag also tilts' : 'Drag to tilt the tank';
       if (el.hintTouch.textContent !== copy) el.hintTouch.textContent = copy;
     }
 
@@ -450,9 +441,9 @@
       el.overBatches.textContent = String(state.batches);
       el.overTime.textContent = duration;
       el.newBest.hidden = !newBest;
-      const summary = `Score ${state.score}. Best ${best}. Batches reached ${state.batches} in ${duration}. Biggest fruit ${biggest}.`;
+      const summary = `Score ${state.score}. Best ${best}. Batches reached ${state.batches} in ${duration}. Biggest axolotl ${biggest}.`;
       const prefix = state.overReason === 'boss' ? 'Boss wave failed. ' : '';
-      if (el.overEyebrow) el.overEyebrow.textContent = state.overReason === 'boss' ? 'Boss wave failed!' : "Bin's full!";
+      if (el.overEyebrow) el.overEyebrow.textContent = state.overReason === 'boss' ? 'Boss wave failed!' : 'Too dry!';
       el.overSummary.textContent = prefix + summary;
       el.live.textContent = prefix + 'Game over. ' + summary;
       renderer.drawPreview(el.overFruit, state.maxTier);
@@ -810,9 +801,9 @@
         }
         if (annRun > 0) {
           if (annRun === 1) {
-            announcements.push(`Fuse fruit annihilated. Plus ${annGained}. Score ${annScore}.`);
+            announcements.push(`Fuse axolotl burst. Plus ${annGained}. Score ${annScore}.`);
           } else {
-            announcements.push(`Fuse fruit annihilated ${annRun} times. Plus ${annGained}. Score ${annScore}.`);
+            announcements.push(`Fuse axolotls burst ${annRun} times. Plus ${annGained}. Score ${annScore}.`);
           }
           annRun = 0;
         }
@@ -846,11 +837,11 @@
           if (ev.boss) {
             audio.play('boss');
             announcements.push(
-              `Boss wave ${ev.bossRound}! Pair ${ev.count} fuse fruit in ${Math.round(state.bossTimeLimit)} seconds \u2014 touch two fuse fruit together to blow them up. If any remain when time runs out, the run ends.`
+              `Boss wave ${ev.bossRound}! Burst ${ev.count} fuse axolotls in ${Math.round(state.bossTimeLimit)} seconds \u2014 bump two fuse axolotls together to burst them. If any remain when time runs out, the run ends.`
             );
           } else {
             audio.play('batch');
-            announcements.push(`Batch ${ev.index} incoming with ${ev.count} fruit.`);
+            announcements.push(`Batch ${ev.index} incoming with ${ev.count} eggs and axolotls.`);
           }
         } else if (ev.type === 'gameover') {
           fx.emitGameOver();
@@ -877,7 +868,7 @@
       } else {
         audio.play('deny');
         if (result.reason === 'spawning') el.live.textContent = 'Still landing \u2014 wait for this batch to finish.';
-        else if (result.reason === 'boss') el.live.textContent = 'Clear the fuse fruit before dumping.';
+        else if (result.reason === 'boss') el.live.textContent = 'Burst the fuse axolotls before dumping.';
         if (el.nextCard) {
           el.nextCard.classList.remove('is-nudge');
           void el.nextCard.offsetWidth;
@@ -1166,6 +1157,7 @@
 
     const debugApi = {
       snapshot,
+      ragdollDebug: () => renderer.getRagdollDebug(),
       newGame(seed) {
         debugRunCounter++;
         startNewGame(seed === undefined ? 'debug-' + debugRunCounter : seed);
@@ -1215,13 +1207,13 @@
         updateBoss();
         return info;
       },
-      addFruit(tier, x, y, options) {
-        const body = engine.addFruit(state, tier, x, y, options || {});
+      addAxolotl(tier, x, y, options) {
+        const body = engine.addAxolotl(state, tier, x, y, options || {});
         renderDirty = true;
         return { id: body.id, tier: body.tier, x: body.x, y: body.y, boss: body.boss };
       },
-      addBossFruit(x, y, options) {
-        const body = engine.addBossFruit(state, Number(x), Number(y), options || {});
+      addBossAxolotl(x, y, options) {
+        const body = engine.addBossAxolotl(state, Number(x), Number(y), options || {});
         renderDirty = true;
         return { id: body.id, tier: body.tier, x: body.x, y: body.y, boss: body.boss };
       },
@@ -1250,8 +1242,8 @@
       },
       dangerDemo() {
         if (!state || state.status !== 'playing') return snapshot();
-        // Deterministic demo board: stop batches, clear the crate and build one three-Dragon
-        // tower (top fruit over the rim) so only the tower drives the rot timer.
+        // Deterministic demo board: stop batches, clear the tank and build one three-Emperor
+        // tower (top axolotl above the waterline) so only the tower drives the dry timer.
         state.spawnQueue = [];
         state.spawnTimer = 0;
         state.nextBatchTimer = CONFIG.BATCH_BASE_INTERVAL;
@@ -1272,7 +1264,7 @@
         const height = ext.maxY - ext.minY;
         const restY = WORLD.FLOOR_Y - ext.maxY;
         for (let row = 0; row < 3; row++) {
-          engine.addFruit(state, tier, WORLD.W / 2, restY - row * height);
+          engine.addAxolotl(state, tier, WORLD.W / 2, restY - row * height);
         }
         const events = engine.run(state, 0.25);
         if (events.length) handleEvents(events);
@@ -1397,7 +1389,7 @@
     }
 
     if (debugMode) {
-      debugHandle = FJ.debug.init(debugApi);
+      debugHandle = AB.debug.init(debugApi);
     }
 
     startNewGame();

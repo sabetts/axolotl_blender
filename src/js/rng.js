@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const FJ = (global.FruitJumble = global.FruitJumble || {});
+  const AB = (global.AxolotlBlender = global.AxolotlBlender || {});
 
   /**
    * Explicit-state mulberry32 PRNG. No hidden state, no Math.random.
@@ -12,7 +12,7 @@
     if (typeof seed === 'number' && Number.isFinite(seed)) {
       return (Math.floor(seed) >>> 0) || 1;
     }
-    const text = String(seed == null ? 'fruit-jumble' : seed);
+    const text = String(seed == null ? 'axolotl-blender' : seed);
     let h = 2166136261 >>> 0;
     for (let i = 0; i < text.length; i++) {
       h ^= text.charCodeAt(i);
@@ -50,5 +50,5 @@
     return weights.length - 1;
   }
 
-  FJ.rng = Object.freeze({ hashSeed, next, int, pickWeighted });
+  AB.rng = Object.freeze({ hashSeed, next, int, pickWeighted });
 })(globalThis);

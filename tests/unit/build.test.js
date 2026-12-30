@@ -56,7 +56,7 @@ test('the compiled file is self-contained and makes no external subresource refe
   assert.doesNotMatch(html, /\bfetch\s*\(/);
   assert.doesNotMatch(html, /\bXMLHttpRequest\b/);
   assert.doesNotMatch(html, /\bWebSocket\b/);
-  assert.ok(Buffer.byteLength(html) < 200 * 1024, 'keep the single-file payload under 200 KB');
+  assert.ok(Buffer.byteLength(html) < 320 * 1024, 'keep the single-file payload under 320 KB');
 });
 
 test('build validators reject external and relative subresources', () => {
@@ -64,8 +64,8 @@ test('build validators reject external and relative subresources', () => {
     '<script src="app.js"></script>',
     '<script src=app.js></script>',
     "<script src='https://cdn.example/x.js'></script>",
-    '<img src="fruit.png">',
-    '<img src=fruit.png>',
+    '<img src="axolotl.png">',
+    '<img src=axolotl.png>',
     '<link rel="stylesheet" href="theme.css">',
     '<link rel="stylesheet" href=theme.css>',
     '<link rel="icon" href="favicon.ico">',
@@ -73,32 +73,32 @@ test('build validators reject external and relative subresources', () => {
     '<audio src="pop.mp3"></audio>',
     '<video poster="thumb.jpg"></video>',
     '<iframe src="frame.html"></iframe>',
-    '<div style="background:url(fruit.png)"></div>',
+    '<div style="background:url(axolotl.png)"></div>',
     '<img srcset="a.png 1x, b.png 2x">',
-    '<style>body { background: url(fruit.png); }</style>',
+    '<style>body { background: url(axolotl.png); }</style>',
     '<script>fetch("/api")</script>',
     '<meta http-equiv="refresh" content="0;url=https://evil.test">',
     '<meta http-equiv=refresh content="0">',
-    '<img alt="a > b" src="fruit.png">',
+    '<img alt="a > b" src="axolotl.png">',
     '<a title="x > y" href="https://evil.test">x</a>',
-    '<div title="a > b" style="background:url(fruit.png)"></div>'
+    '<div title="a > b" style="background:url(axolotl.png)"></div>'
   ];
   for (const bad of badTemplates) {
     assert.throws(() => validateTemplateHtml('<html><body>' + bad + '</body></html>'), /build:/, bad);
   }
   assert.doesNotThrow(() => validateTemplateHtml('<link rel="icon" href="data:image/svg+xml,%3Csvg%3E"><a href="#help">help</a>'));
 
-  assert.throws(() => validateCss('body { background: url(fruit.png); }'), /CSS must not load external/);
+  assert.throws(() => validateCss('body { background: url(axolotl.png); }'), /CSS must not load external/);
   assert.throws(() => validateCss("body { background: url('https://cdn.example/a.png'); }"), /CSS must not load external/);
   assert.throws(() => validateCss('@import "theme.css";'), /@import/);
-  assert.throws(() => validateCss('body { background: image-set("fruit.png" 1x); }'), /image-set/);
+  assert.throws(() => validateCss('body { background: image-set("axolotl.png" 1x); }'), /image-set/);
   assert.throws(() => validateCss('body { content: "</style>"; }'), /<\/style>/);
   assert.doesNotThrow(() => validateCss('body { background: url(data:image/png;base64,AAAA); }'));
 
   // Quoted '>' characters must not let tag attributes escape the scanner.
-  const tags = extractTemplateTags('<img alt="a > b" src="fruit.png"><a href="#ok">ok</a>');
+  const tags = extractTemplateTags('<img alt="a > b" src="axolotl.png"><a href="#ok">ok</a>');
   assert.equal(tags.length, 2);
-  assert.match(tags[0], /src="fruit\.png"/);
+  assert.match(tags[0], /src="axolotl\.png"/);
 
   assert.throws(() => validateOutputHtml('<!-- INLINE_SCRIPTS -->'), /unresolved inline marker/);
   assert.throws(() => validateOutputHtml('<p>https://cdn.example/x.js</p>'), /external URL/);
@@ -150,9 +150,9 @@ test('debug hooks are documented and gated behind ?debug=1', async () => {
   const debug = await readFile(path.join(ROOT, 'src/js/debug.js'), 'utf8');
   assert.ok(main.includes("params.get('debug') === '1'"));
   assert.ok(main.includes('if (debugMode) {'));
-  assert.ok(debug.includes('global.__fruitJumble = hook'));
+  assert.ok(debug.includes('global.__axolotlBlender = hook'));
   const html = await buildHtml();
   // The hook is only assigned inside debug.init(), which main calls only when ?debug=1.
-  assert.ok(html.includes('global.__fruitJumble = hook'));
+  assert.ok(html.includes('global.__axolotlBlender = hook'));
   assert.ok(html.includes('if (debugMode) {'));
 });

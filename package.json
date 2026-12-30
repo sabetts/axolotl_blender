@@ -1,9 +1,9 @@
 {
-  "name": "fruit-jumble",
+  "name": "axolotl-blender",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Fruit Jumble — a portrait-first tilt-and-tumble fruit-merge physics game compiled into one self-contained HTML file.",
+  "description": "Axolotl Blender — a portrait-first tilt-and-tumble axolotl-merge physics game compiled into one self-contained HTML file.",
   "engines": {
     "node": ">=22"
   },

@@ -1,12 +1,12 @@
 (function (global) {
   'use strict';
 
-  const FJ = (global.FruitJumble = global.FruitJumble || {});
-  const tiers = FJ.tiers;
-  const rng = FJ.rng;
+  const AB = (global.AxolotlBlender = global.AxolotlBlender || {});
+  const tiers = AB.tiers;
+  const rng = AB.rng;
 
   /**
-   * Fruit Jumble's deterministic 2D physics + merge + batch rules.
+   * Axolotl Blender's deterministic 2D physics + merge + batch rules.
    * Everything here is plain data and fixed-timestep simulation: no DOM, no canvas,
    * no wall clock and no Math.random. The browser loop, tools and tests all share it.
    */
@@ -26,7 +26,7 @@
     SLOP: 0.05,
     RESTITUTION: 0.08,
     FLOOR_RESTITUTION: 0.38,
-    FRUIT_RESTITUTION: 0.3,
+    AXOLOTL_RESTITUTION: 0.3,
     BOUNCE_THRESHOLD: 110,
     FRICTION: 0.22,
     AIR_DRAG: 0.12,
@@ -48,7 +48,7 @@
     BOSS_COUNT_STEP: 2,
     BOSS_MAX_COUNT: 12,
     BOSS_TIME_LIMIT: 20,
-    BOSS_TIME_PER_FRUIT: 1.5,
+    BOSS_TIME_PER_AXOLOTL: 1.5,
     BOSS_MAX_TIME: 35,
     BOSS_PAIR_POINTS: 25,
     BOSS_CLEAR_BONUS: 50,
@@ -270,10 +270,10 @@
 
   function bossTimeForCount(count) {
     const extra = Math.max(0, Math.floor(Number(count) || 0) - CONFIG.BOSS_BASE_COUNT);
-    return Math.min(CONFIG.BOSS_MAX_TIME, CONFIG.BOSS_TIME_LIMIT + extra * CONFIG.BOSS_TIME_PER_FRUIT);
+    return Math.min(CONFIG.BOSS_MAX_TIME, CONFIG.BOSS_TIME_LIMIT + extra * CONFIG.BOSS_TIME_PER_AXOLOTL);
   }
 
-  /** Special fuse fruit spawn around an ellipse inside the safe crate area, all far apart. */
+  /** Special fuse axolotl spawn around an ellipse inside the safe crate area, all far apart. */
   function drawBossSpecs(count) {
     const radius = tiers.LIST[CONFIG.BOSS_TIER].r;
     const pad = CONFIG.BOSS_RING_PAD;
@@ -339,7 +339,7 @@
 
   function createGame(seedOrOptions) {
     const options = seedOrOptions && typeof seedOrOptions === 'object' ? seedOrOptions : { seed: seedOrOptions };
-    const seed = options.seed === undefined ? 'fruit-jumble' : options.seed;
+    const seed = options.seed === undefined ? 'axolotl-blender' : options.seed;
     return {
       version: ENGINE_VERSION,
       seed,
@@ -399,16 +399,16 @@
   }
 
   /**
-   * Add a fruit directly. Used by debug tools, tests and fixtures; regular play only
-   * creates fruit through batch spawns and merges.
+   * Add a axolotl directly. Used by debug tools, tests and fixtures; regular play only
+   * creates axolotl through batch spawns and merges.
    */
-  function addFruit(state, tierIndex, x, y, options) {
+  function addAxolotl(state, tierIndex, x, y, options) {
     if (typeof tierIndex !== 'number' || !Number.isInteger(tierIndex) || tierIndex < 0 || tierIndex >= tiers.COUNT) {
-      throw new RangeError('addFruit: invalid tier ' + tierIndex);
+      throw new RangeError('addAxolotl: invalid tier ' + tierIndex);
     }
     const t = tierIndex;
     if (!Number.isFinite(x) || !Number.isFinite(y)) {
-      throw new RangeError('addFruit: x and y must be finite');
+      throw new RangeError('addAxolotl: x and y must be finite');
     }
     const body = makeBody(state, t, x, y, options || {});
     clampBodyToWorld(body);
@@ -417,10 +417,10 @@
     return body;
   }
 
-  /** Add a special fuse/boss fruit directly (debug/tests); regular play spawns them in boss waves. */
-  function addBossFruit(state, x, y, options) {
+  /** Add a special fuse/boss axolotl directly (debug/tests); regular play spawns them in boss waves. */
+  function addBossAxolotl(state, x, y, options) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) {
-      throw new RangeError('addBossFruit: x and y must be finite');
+      throw new RangeError('addBossAxolotl: x and y must be finite');
     }
     const opts = options || {};
     const body = makeBody(state, CONFIG.BOSS_TIER, x, y, {
@@ -438,8 +438,8 @@
   }
 
   /**
-   * Fruit-vs-fruit contacts only impart spin when the tangential slip is significant; otherwise
-   * resting-pile micro-jitter would keep feeding spin and fruit would rotate indefinitely.
+   * Axolotl-vs-axolotl contacts only impart spin when the tangential slip is significant; otherwise
+   * resting-pile micro-jitter would keep feeding spin and axolotl would rotate indefinitely.
    */
   function nudgeSpin(a, b, tx, ty) {
     const vt = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty;
@@ -493,7 +493,7 @@
         reflectWall(body, 0, -1, CONFIG.FLOOR_RESTITUTION);
         // Roll toward the floor-contact rolling spin once per step rather than accumulating
         // an unbounded spin kick on every solver iteration. Near-zero slide targets zero spin
-        // so settled fruit comes to a full stop instead of creeping.
+        // so settled axolotl comes to a full stop instead of creeping.
         if (iteration === 0) {
           const rollingSpin = Math.abs(body.vx) > CONFIG.SPIN_ROLL_DEADZONE ? body.vx / body.r : 0;
           body.spin += (rollingSpin - body.spin) * 0.22;
@@ -537,8 +537,8 @@
           seenPairs.add(key);
           contactPairs.push([a, b]);
         }
-        // Incoming fruit only ends its exemption by touching an already-countable fruit;
-        // two freshly thrown fruit bumping each other overhead stay incoming until they drop in.
+        // Incoming axolotl only ends its exemption by touching an already-countable axolotl;
+        // two freshly thrown axolotl bumping each other overhead stay incoming until they drop in.
         if (a.countable) b.touched = true;
         if (b.countable) a.touched = true;
         const tx = dist > 1e-9 ? -dy / dist : 0;
@@ -568,7 +568,7 @@
             attacker: attackerIsA ? a : b,
             nx: attackerIsA ? -nx : nx,
             ny: attackerIsA ? -ny : ny,
-            speed: approach * CONFIG.FRUIT_RESTITUTION
+            speed: approach * CONFIG.AXOLOTL_RESTITUTION
           });
         }
       }
@@ -632,7 +632,7 @@
             seenPairs.add(key);
             contactPairs.push([a, b]);
           }
-          // Only touching a countable fruit ends the incoming exemption overhead.
+          // Only touching a countable axolotl ends the incoming exemption overhead.
           if (a.countable) b.touched = true;
           if (b.countable) a.touched = true;
           // Give spin a gentle nudge toward rolling only on meaningful tangential slip.
@@ -649,7 +649,7 @@
           nx = dx / dist;
           ny = dy / dist;
         } else {
-          // Perfectly concentric fruit: deterministic arbitrary separation axis.
+          // Perfectly concentric axolotl: deterministic arbitrary separation axis.
           nx = a.id < b.id ? 1 : -1;
           ny = 0;
           dist = 0;
@@ -714,7 +714,7 @@
         attacker: bestBounce.attacker,
         nx: bestBounce.nx,
         ny: bestBounce.ny,
-        speed: bestBounce.approach * CONFIG.FRUIT_RESTITUTION
+        speed: bestBounce.approach * CONFIG.AXOLOTL_RESTITUTION
       });
     }
   }
@@ -741,7 +741,7 @@
       }
     }
 
-    // Release queued batch fruit one by one from the top of the crate. Decrement first and
+    // Release queued batch axolotl one by one from the top of the crate. Decrement first and
     // carry the remainder so spawns average SPAWN_STAGGER (0.085 s) on the 1/120 s grid.
     if (state.spawnQueue.length > 0) {
       state.spawnTimer -= dt;
@@ -788,7 +788,7 @@
       frames[i] = tierFrame(body.tier, body.angle);
     }
 
-    // Solve contacts. Each fruit's collision silhouette is a union of one or more circles
+    // Solve contacts. Each axolotl's collision silhouette is a union of one or more circles
     // (rotating with the body angle); every cross-circle pair is solved sequentially.
     const contactPairs = [];
     const seenPairs = new Set();
@@ -802,14 +802,14 @@
       }
     }
 
-    // Final containment pass: the last pair correction can never leave fruit in a wall or floor.
+    // Final containment pass: the last pair correction can never leave axolotl in a wall or floor.
     for (let i = 0; i < bodies.length; i++) {
       containBody(bodies[i], frames[i]);
       bodies[i].spin = clampSpin(bodies[i].spin);
     }
 
-    // A newly thrown fruit stops being "incoming" once it is inside the rim, touches
-    // another fruit, or has been in play for the fallback window.
+    // A newly thrown axolotl stops being "incoming" once it is inside the rim, touches
+    // another axolotl, or has been in play for the fallback window.
     for (let i = 0; i < bodies.length; i++) {
       const body = bodies[i];
       const top = frames[i] ? body.y + frames[i].minY : body.y - body.r;
@@ -818,7 +818,7 @@
       }
     }
 
-    // Merge matching fruit, deterministic by body id order.
+    // Merge matching axolotl, deterministic by body id order.
     contactPairs.sort((p, q) => p[0].id - q[0].id || p[1].id - q[1].id);
     const dead = new Set();
     const born = [];
@@ -828,7 +828,7 @@
       if (dead.has(a.id) || dead.has(b.id)) continue;
       if (a.boss || b.boss) {
         if (!a.boss || !b.boss) continue;
-        // Two fuse/boss fruit annihilate instead of merging into a bigger fruit.
+        // Two fuse/boss axolotl annihilate instead of merging into a bigger axolotl.
         const ax = (a.x + b.x) / 2;
         const ay = (a.y + b.y) / 2;
         dead.add(a.id);
@@ -885,15 +885,15 @@
         angle: mergedAngle,
         spin: clampSpin((a.spin + b.spin) * 0.4),
         age: Math.max(a.age, b.age),
-        // A merge of two already-countable fruit counts immediately (so merging above the
-        // rim never pauses the timer). Merging two incoming fruit overhead stays incoming.
+        // A merge of two already-countable axolotl counts immediately (so merging above the
+        // rim never pauses the timer). Merging two incoming axolotl overhead stays incoming.
         countable: a.countable || b.countable
       });
       dead.add(a.id);
       dead.add(b.id);
       born.push(merged);
 
-      // Merge shockwave: nearby surviving fruit gets shoved outward from the pop center so
+      // Merge shockwave: nearby surviving axolotl gets shoved outward from the pop center so
       // merges feel disruptive and can loosen/kick a crowded pile. Deterministic body-id order;
       // reach uses each silhouette's real radius so wide/tall shapes are not missed.
       const blastScale = 0.55 + Math.min(nextTier, 10) * 0.065;
@@ -942,10 +942,10 @@
       state.bodies = bodies.filter((body) => !dead.has(body.id)).concat(born);
     }
 
-    // Fruit-vs-fruit bounce: for each fast non-merging contact recorded before the solver,
+    // Axolotl-vs-axolotl bounce: for each fast non-merging contact recorded before the solver,
     // push the body moving into the collision back along its outward normal to at least
-    // FRUIT_RESTITUTION * approach speed. Applying it after the solver keeps a light
-    // floor-supported target from absorbing the rebound (and same-step consumed fruit is skipped).
+    // AXOLOTL_RESTITUTION * approach speed. Applying it after the solver keeps a light
+    // floor-supported target from absorbing the rebound (and same-step consumed axolotl is skipped).
     for (let i = 0; i < bounceCandidates.length; i++) {
       const candidate = bounceCandidates[i];
       if (dead.has(candidate.a.id) || dead.has(candidate.b.id)) continue;
@@ -957,7 +957,7 @@
       attacker.vy += candidate.ny * add;
     }
 
-    // Boss wave failure: if any fuse fruit is left when the countdown ends, the run is over.
+    // Boss wave failure: if any fuse axolotl is left when the countdown ends, the run is over.
     if (state.bossActive) {
       state.bossTimer -= dt;
       if (state.bossTimer <= 0) {
@@ -971,7 +971,7 @@
       }
     }
 
-    // "Bin full" rule: countable fruit sticking above the rim starts one shared timer.
+    // "Bin full" rule: countable axolotl sticking above the rim starts one shared timer.
     let anyOver = false;
     for (let i = 0; i < state.bodies.length; i++) {
       const body = state.bodies[i];
@@ -1036,7 +1036,7 @@
     return n;
   }
 
-  FJ.engine = Object.freeze({
+  AB.engine = Object.freeze({
     ENGINE_VERSION,
     CONFIG,
     WORLD,
@@ -1053,8 +1053,8 @@
     bossTimeForCount,
     forceNextBatch,
     requestEarlyDump,
-    addFruit,
-    addBossFruit,
+    addAxolotl,
+    addBossAxolotl,
     step,
     advance,
     run,

@@ -4,27 +4,45 @@ import assert from 'node:assert/strict';
 import '../../src/js/tiers.js';
 import '../../src/js/rng.js';
 
-const { tiers, rng } = globalThis.FruitJumble;
+const { tiers, rng } = globalThis.AxolotlBlender;
 
-test('tier ladder is ordered, sized for the crate and starts with five dealable fruit', () => {
+test('axolotl ladder is ordered, sized for the tank and starts with five dealable stages', () => {
   assert.equal(tiers.LIST.length, 13);
   assert.equal(tiers.COUNT, 13);
   assert.equal(tiers.MAX_TIER, 12);
   assert.equal(tiers.DROPPABLE_COUNT, 5);
   assert.deepEqual(
     tiers.LIST.map((t) => t.id),
-    ['cherry', 'strawberry', 'grape', 'lime', 'lemon', 'banana', 'peach', 'orange', 'apple', 'pear', 'pineapple', 'watermelon', 'dragonfruit']
+    ['egg', 'eyedegg', 'hatchling', 'leucistic', 'golden', 'wild', 'melanoid', 'copper', 'glow', 'piebald', 'silver', 'mosaic', 'emperor']
+  );
+  assert.deepEqual(
+    tiers.LIST.map((t) => t.name),
+    [
+      'Egg',
+      'Eyed egg',
+      'Hatchling',
+      'Pink axolotl',
+      'Golden axolotl',
+      'Wild axolotl',
+      'Melanoid',
+      'Copper axolotl',
+      'Glow axolotl',
+      'Piebald axolotl',
+      'Silver axolotl',
+      'Mosaic axolotl',
+      'Emperor axolotl'
+    ]
   );
   for (let i = 0; i < tiers.LIST.length; i++) {
     const t = tiers.LIST[i];
     assert.ok(t.r > 0, `${t.id} has a radius`);
-    assert.ok(t.color && t.dark && t.light, `${t.id} has palette colors`);
+    assert.ok(t.color && t.dark && t.light && t.accent && t.iris, `${t.id} has a full palette`);
     if (i > 0) assert.ok(t.r > tiers.LIST[i - 1].r, `${t.id} is larger than ${tiers.LIST[i - 1].id}`);
     if (i < tiers.DROPPABLE_COUNT) assert.ok(t.weight > 0, `${t.id} is dealable`);
     else assert.equal(t.weight, 0, `${t.id} is merge-only`);
   }
   assert.equal(tiers.WEIGHTS.reduce((a, b) => a + b, 0), 100);
-  // The largest fruit must fit between the walls with room to spare, and two cannot sit side by side.
+  // The largest morph must fit between the walls with room to spare, and two cannot sit side by side.
   assert.ok(tiers.LIST.at(-1).r * 2 < 364);
   assert.ok(tiers.LIST.at(-1).r * 4 > 364);
   assert.deepEqual(tiers.MERGE_POINTS, [0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78]);
@@ -36,13 +54,14 @@ test('tier ladder is ordered, sized for the crate and starts with five dealable 
       assert.ok(Number.isFinite(circle.x) && Number.isFinite(circle.y) && circle.r > 0, `${tiers.LIST[i].id} shape numbers`);
     }
   }
-  assert.equal(tiers.SHAPES[1].length, 3, 'Strawberry uses two shoulder circles + lower tip');
-  assert.equal(tiers.SHAPES[4].length, 5, 'Lemon uses a five-circle lens chain');
-  assert.equal(tiers.SHAPES[5].length, 9, 'Banana uses nine circles along the crescent arc');
-  assert.equal(tiers.SHAPES[9].length, 2, 'Pear uses two circles');
-  assert.equal(tiers.SHAPES[10].length, 7, 'Pineapple uses a seven-circle rounded capsule');
-  assert.equal(tiers.SHAPES[11].length, 7, 'Watermelon uses seven ellipse circles');
-  assert.equal(tiers.SHAPES[12].length, 7, 'Dragon fruit uses seven oval circles');
+  const shapeOf = (id) => tiers.SHAPES[tiers.LIST.findIndex((t) => t.id === id)];
+  assert.equal(shapeOf('eyedegg').length, 3, 'eyed egg uses two shoulder circles + lower tip');
+  assert.equal(shapeOf('golden').length, 5, 'golden axolotl uses a five-circle lens chain');
+  assert.equal(shapeOf('wild').length, 9, 'wild axolotl uses nine circles along the crescent arc');
+  assert.equal(shapeOf('piebald').length, 2, 'piebald axolotl uses two circles');
+  assert.equal(shapeOf('silver').length, 7, 'silver axolotl uses a seven-circle rounded capsule');
+  assert.equal(shapeOf('mosaic').length, 7, 'mosaic axolotl uses seven ellipse circles');
+  assert.equal(shapeOf('emperor').length, 7, 'emperor axolotl uses seven oval circles');
   for (let i = 0; i < tiers.COUNT; i++) {
     const shape = tiers.SHAPES[i];
     if (shape.length === 1 && shape[0].x === 0 && shape[0].y === 0) {
@@ -52,12 +71,12 @@ test('tier ladder is ordered, sized for the crate and starts with five dealable 
 });
 
 test('mulberry32 sequence is pinned for replay stability', () => {
-  const state = { rngState: rng.hashSeed('fruit-jumble') };
-  assert.equal(state.rngState, 3520531362);
+  const state = { rngState: rng.hashSeed('axolotl-blender') };
+  assert.equal(state.rngState, 850279074);
   assert.deepEqual([rng.next(state), rng.next(state), rng.next(state)], [
-    0.19510081014595926,
-    0.3562053523492068,
-    0.8924193410202861
+    0.29241228150203824,
+    0.47867070883512497,
+    0.10799795459024608
   ]);
 });
 
@@ -67,7 +86,7 @@ test('hashSeed is deterministic and separates nearby seeds', () => {
   assert.equal(rng.hashSeed(42), 42);
   assert.equal(rng.hashSeed(0), 1);
   assert.notEqual(rng.hashSeed('42'), 42);
-  for (const seed of ['', 'a', 'fruit-jumble', 'fruit-jumble-alt', '🍒', 0, 1, 2 ** 32 - 1, -5]) {
+  for (const seed of ['', 'a', 'axolotl-blender', 'axolotl-blender-alt', '🦎', 0, 1, 2 ** 32 - 1, -5]) {
     const value = rng.hashSeed(seed);
     assert.ok(Number.isInteger(value) && value >= 1 && value <= 0xffffffff, `hash for ${String(seed)}`);
   }

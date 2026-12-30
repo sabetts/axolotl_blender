@@ -1,9 +1,9 @@
 /**
- * Single-game diagnostic probe for Fruit Jumble.
+ * Single-game diagnostic probe for Axolotl Blender.
  *
  * Plays one seeded game with the deterministic tilt bot and prints a timeline of
  * batches, boss waves, annihilations, fusion timers and the final ending, plus the
- * positions of any fuse fruit left when a boss wave times out. Useful when tuning
+ * positions of any fuse axolotl left when a boss wave times out. Useful when tuning
  * the bot or boss rules without reading through the full simulator output.
  *
  *   node tools/probe.mjs --seed review-6 --verbose
@@ -39,7 +39,7 @@ function parseArgs(argv) {
 }
 
 function help() {
-  console.log(`Fruit Jumble diagnostic probe (bot ${BOT_VERSION})
+  console.log(`Axolotl Blender diagnostic probe (bot ${BOT_VERSION})
 
 Usage: node tools/probe.mjs [options]
   --seed TEXT      game seed (default "probe-0")
@@ -48,7 +48,7 @@ Usage: node tools/probe.mjs [options]
   --json           print machine-readable JSON
   --help, -h       this help
 
-Prints the final outcome (overfill vs boss-wave timeout), boss timing, fuse fruit
+Prints the final outcome (overfill vs boss-wave timeout), boss timing, fuse axolotl
 positions if a wave times out, and any runtime sanity problems.`);
 }
 
@@ -99,10 +99,10 @@ export function probeRun(seed, options = {}) {
 function fmtEvent(ev) {
   if (ev.type === 'batch') {
     return ev.boss
-      ? `t=${ev.time.toFixed(2)}s  BOSS WAVE ${ev.bossRound} starts (${ev.count} fuse fruit)`
-      : `t=${ev.time.toFixed(2)}s  batch ${ev.index} (${ev.count} fruit)`;
+      ? `t=${ev.time.toFixed(2)}s  BOSS WAVE ${ev.bossRound} starts (${ev.count} fuse axolotl)`
+      : `t=${ev.time.toFixed(2)}s  batch ${ev.index} (${ev.count} axolotl)`;
   }
-  if (ev.type === 'spawn' && ev.boss) return `t=${ev.time.toFixed(2)}s  fuse fruit #${ev.bodyId} pops in at (${ev.x.toFixed(0)}, ${ev.y.toFixed(0)})`;
+  if (ev.type === 'spawn' && ev.boss) return `t=${ev.time.toFixed(2)}s  fuse axolotl #${ev.bodyId} pops in at (${ev.x.toFixed(0)}, ${ev.y.toFixed(0)})`;
   if (ev.type === 'annihilate') return `t=${ev.time.toFixed(2)}s  annihilate pair (${ev.remaining} left) +${ev.gained}`;
   if (ev.type === 'boss-clear') return `t=${ev.time.toFixed(2)}s  boss wave ${ev.round} cleared +${ev.bonus}`;
   if (ev.type === 'gameover') return `t=${ev.time.toFixed(2)}s  game over: ${ev.reason} (score ${ev.score})`;
@@ -128,7 +128,7 @@ function main() {
     );
     if (result.survivingBosses.length > 0) {
       console.log(
-        'surviving fuse fruit: ' +
+        'surviving fuse axolotl: ' +
           result.survivingBosses.map((b) => `#${b.id}(${b.x.toFixed(0)},${b.y.toFixed(0)})`).join(' ')
       );
     }

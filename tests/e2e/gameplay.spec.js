@@ -26,11 +26,11 @@ function formatClock(seconds) {
 async function addMergingPair(page, tier = 0, x = 180) {
   return page.evaluate(
     ({ tier, x }) => {
-      const fj = window.__fruitJumble;
+      const fj = window.__axolotlBlender;
       const floor = fj.world.FLOOR_Y;
       const r = fj.tiers[tier].r;
-      fj.addFruit(tier, x, floor - r);
-      fj.addFruit(tier, x + 2 * r, floor - r);
+      fj.addAxolotl(tier, x, floor - r);
+      fj.addAxolotl(tier, x + 2 * r, floor - r);
       return fj.step(0.08);
     },
     { tier, x }
@@ -47,12 +47,12 @@ test.describe('phone gameplay', () => {
   test('loads from file:// with zero network requests, no console errors, no debug DOM and an inert background behind the start dialog', async ({ page }) => {
     const errors = watchErrors(page);
     await openGame(page);
-    await expect(page).toHaveTitle('Fruit Jumble');
+    await expect(page).toHaveTitle('Axolotl Blender');
     await expect(page.getByTestId('play')).toBeVisible();
     await expect(page.locator('#overlay')).toHaveAttribute('data-screen', 'start');
     await expect(page.locator('#card-start')).toBeVisible();
     await expect(page.locator('#debug-panel')).toHaveCount(0);
-    expect(await page.evaluate(() => typeof window.__fruitJumble)).toBe('undefined');
+    expect(await page.evaluate(() => typeof window.__axolotlBlender)).toBe('undefined');
     expect(await page.evaluate(() => document.querySelectorAll('script[src], link[rel="stylesheet"], img[src], iframe[src], audio[src], video[src], source[src], object[data]').length)).toBe(0);
     expect(await page.evaluate(() => location.protocol)).toBe('file:');
 
@@ -104,12 +104,12 @@ test.describe('phone gameplay', () => {
     await openDebug(page, { seed: 'e2e-debug' });
     await expect(page.locator('#debug-panel')).toBeVisible();
     const info = await page.evaluate(() => ({
-      hasHook: typeof window.__fruitJumble === 'object',
-      world: window.__fruitJumble.world,
-      status: window.__fruitJumble.snapshot().status,
-      tilt: window.__fruitJumble.setTilt(0.5, -0.25),
-      clamped: window.__fruitJumble.setTilt(9, -9),
-      tiersFrozen: Object.isFrozen(window.__fruitJumble.tiers) && Object.isFrozen(window.__fruitJumble.tiers[0])
+      hasHook: typeof window.__axolotlBlender === 'object',
+      world: window.__axolotlBlender.world,
+      status: window.__axolotlBlender.snapshot().status,
+      tilt: window.__axolotlBlender.setTilt(0.5, -0.25),
+      clamped: window.__axolotlBlender.setTilt(9, -9),
+      tiersFrozen: Object.isFrozen(window.__axolotlBlender.tiers) && Object.isFrozen(window.__axolotlBlender.tiers[0])
     }));
     expect(info.hasHook).toBe(true);
     expect(info.world).toMatchObject({ W: 448, H: 772, TOP_Y: 24, RIM_Y: 178 });
@@ -123,7 +123,7 @@ test.describe('phone gameplay', () => {
     await page.keyboard.press('Backquote');
     await expect(page.locator('#debug-panel')).toBeVisible();
 
-    await page.evaluate(() => window.__fruitJumble.start());
+    await page.evaluate(() => window.__axolotlBlender.start());
     await expect(page.getByRole('button', { name: 'Run 1s' })).toBeVisible();
     await page.getByRole('button', { name: 'Run 1s' }).click();
     let snap = await snapshot(page);
@@ -140,13 +140,13 @@ test.describe('phone gameplay', () => {
     await expect(page.getByTestId('over-batches')).toHaveText('2');
   });
 
-  test('pointer drag tilts the crate and springs back; merges update the HUD with no pointer focus frame', async ({ page }) => {
+  test('pointer drag tilts the tank and springs back; merges update the HUD with no pointer focus frame', async ({ page }) => {
     const errors = watchErrors(page);
     await openDebug(page, { seed: 'e2e-drag' });
     await hideDebugPanel(page);
     await startPlaying(page);
     // Keep the controlled merge isolated from the first batch (tilt input still works normally).
-    await page.evaluate(() => window.__fruitJumble.clearSpawns());
+    await page.evaluate(() => window.__axolotlBlender.clearSpawns());
     expect(await focusId(page)).toBe('game');
     // Started with a pointer, so the keyboard-only focus frame is not shown.
     expect(await page.evaluate(() => getComputedStyle(document.getElementById('game')).outlineStyle)).toBe('none');
@@ -164,7 +164,7 @@ test.describe('phone gameplay', () => {
     await page.mouse.up();
     await expect.poll(async () => Math.abs((await snapshot(page)).tiltX)).toBeLessThan(0.05);
 
-    // Drag up lifts gravity toward the top of the crate.
+    // Drag up lifts gravity toward the top of the tank.
     await dragTilt(page, 0, -90, { release: false });
     await expect.poll(async () => (await snapshot(page)).tiltY).toBeLessThan(-0.85);
     snap = await snapshot(page);
@@ -172,16 +172,16 @@ test.describe('phone gameplay', () => {
     await page.mouse.up();
     await expect.poll(async () => Math.abs((await snapshot(page)).tiltY)).toBeLessThan(0.05);
 
-    // A real merge updates score, best, biggest fruit and the over card later.
-    await page.evaluate(() => window.__fruitJumble.freeze(true));
+    // A real merge updates score, best, biggest axolotl and the over card later.
+    await page.evaluate(() => window.__axolotlBlender.freeze(true));
     const merged = await page.evaluate(() => {
-      const fj = window.__fruitJumble;
+      const fj = window.__axolotlBlender;
       fj.setTilt(0, 0);
       fj.clearSpawns();
       const floor = fj.world.FLOOR_Y;
       const r = fj.tiers[0].r;
-      fj.addFruit(0, 150, floor - r);
-      fj.addFruit(0, 150 + 2 * r, floor - r);
+      fj.addAxolotl(0, 150, floor - r);
+      fj.addAxolotl(0, 150 + 2 * r, floor - r);
       return fj.step(0.12);
     });
     expect(merged.merges).toBeGreaterThanOrEqual(1);
@@ -194,18 +194,18 @@ test.describe('phone gameplay', () => {
     expect(errors).toEqual([]);
   });
 
-  test('batches arrive on the countdown, update the HUD, and upward tilt can lift fruit to the ceiling', async ({ page }) => {
+  test('batches arrive on the countdown, update the HUD, and upward tilt can lift axolotl to the ceiling', async ({ page }) => {
     const errors = watchErrors(page);
     await openDebug(page, { seed: 'e2e-batches' });
     await hideDebugPanel(page);
     await startPlaying(page);
-    await page.evaluate(() => window.__fruitJumble.freeze(true));
+    await page.evaluate(() => window.__axolotlBlender.freeze(true));
 
     let snap = await debugStep(page, 0.2);
     expect(snap.batches).toBe(1);
     expect(snap.bodies.length).toBeGreaterThan(0);
     expect(snap.pendingSpawns).toBeGreaterThan(0);
-    // Freshly thrown fruit overhead are still incoming (even if they bump or merge), so no warning yet.
+    // Freshly thrown axolotl overhead are still incoming (even if they bump or merge), so no warning yet.
     expect(snap.overfillTimer).toBe(0);
     await expect(page.locator('#danger')).toBeHidden();
     await expect(page.getByTestId('next-name')).toHaveText(snap.nextBatchTimer.toFixed(1) + 's');
@@ -220,8 +220,8 @@ test.describe('phone gameplay', () => {
     await expect(page.locator('#live')).toContainText('Batch 2 incoming');
     expect(snap.pendingSpawns).toBeGreaterThan(0);
 
-    // Tilting fully up pulls existing fruit from the floor to the ceiling and starts the rot timer.
-    await page.evaluate(() => window.__fruitJumble.setTilt(0, -1));
+    // Tilting fully up pulls existing axolotl from the floor to the ceiling and starts the rot timer.
+    await page.evaluate(() => window.__axolotlBlender.setTilt(0, -1));
     snap = await debugStep(page, 1.1);
     expect(snap.status).toBe('playing');
     expect(snap.tiltY).toBe(-1);
@@ -231,7 +231,7 @@ test.describe('phone gameplay', () => {
     expect(errors).toEqual([]);
   });
 
-  test('real touch drag tilts the crate and releasing springs back to neutral', async ({ page }) => {
+  test('real touch drag tilts the tank and releasing springs back to neutral', async ({ page }) => {
     const errors = watchErrors(page);
     await openDebug(page, { seed: 'e2e-touch' });
     await hideDebugPanel(page);
@@ -264,7 +264,7 @@ test.describe('phone gameplay', () => {
 
     // Bottom paper margin: press and drag there is ignored.
     const box = await page.locator('#game').boundingBox();
-    const margin = await page.evaluate(() => window.FruitJumble.render.WORLD_BOTTOM_MARGIN);
+    const margin = await page.evaluate(() => window.AxolotlBlender.render.WORLD_BOTTOM_MARGIN);
     const x = box.x + box.width * 0.5;
     const y = box.y + box.height - Math.max(4, margin / 2);
     await page.mouse.move(x, y);
@@ -282,7 +282,7 @@ test.describe('phone gameplay', () => {
     const playPoint = await worldToClient(page, 224, 430);
     const afterThumb = await page.evaluate(
       ({ marginPoint, playPoint }) => {
-        const fj = window.__fruitJumble;
+        const fj = window.__axolotlBlender;
         const canvas = document.getElementById('game');
         const pe = (type, id, primary, pt, buttons) =>
           new PointerEvent(type, {
@@ -317,7 +317,7 @@ test.describe('phone gameplay', () => {
     const b = await worldToClient(page, 360, 430);
     const result = await page.evaluate(
       ({ a, b }) => {
-        const fj = window.__fruitJumble;
+        const fj = window.__axolotlBlender;
         const canvas = document.getElementById('game');
         const pe = (type, id, primary, pt, buttons) =>
           new PointerEvent(type, {
@@ -419,11 +419,11 @@ test.describe('phone gameplay', () => {
 
     // Held/repeat events must not machine-gun pause, mute or toggle overlays.
     const repeated = await page.evaluate(() => {
-      const before = window.__fruitJumble.snapshot();
+      const before = window.__axolotlBlender.snapshot();
       for (const key of ['p', 'P', 'Escape', 'm', ' ']) {
         document.dispatchEvent(new KeyboardEvent('keydown', { key, repeat: true, bubbles: true, cancelable: true }));
       }
-      const after = window.__fruitJumble.snapshot();
+      const after = window.__axolotlBlender.snapshot();
       return {
         status: after.status,
         overlayHidden: document.getElementById('overlay').hidden,
@@ -439,7 +439,7 @@ test.describe('phone gameplay', () => {
     await page.keyboard.press('p');
     await expect(page.locator('#overlay')).toHaveAttribute('data-screen', 'menu');
     await expect(page.locator('#card-menu')).toBeVisible();
-    await expect(page.getByTestId('rot-legend')).toContainText('Rot line');
+    await expect(page.getByTestId('rot-legend')).toContainText('Waterline');
     await expect(page.getByTestId('resume')).toBeFocused();
     expect(await page.evaluate(() => document.getElementById('hud').inert && document.getElementById('game').inert)).toBe(true);
     expect((await snapshot(page)).status).toBe('paused');
@@ -575,14 +575,14 @@ test.describe('phone gameplay', () => {
 
     // Freeze the realtime loop and earn exactly one point by merging two cherries.
     const merged = await page.evaluate(() => {
-      const fj = window.__fruitJumble;
+      const fj = window.__axolotlBlender;
       fj.freeze(true);
       fj.setTilt(0, 0);
       fj.clearSpawns();
       const floor = fj.world.FLOOR_Y;
       const r = fj.tiers[0].r;
-      fj.addFruit(0, 150, floor - r);
-      fj.addFruit(0, 150 + 2 * r, floor - r);
+      fj.addAxolotl(0, 150, floor - r);
+      fj.addAxolotl(0, 150 + 2 * r, floor - r);
       return fj.step(1.2);
     });
     expect(merged.score).toBe(1);
@@ -592,13 +592,13 @@ test.describe('phone gameplay', () => {
     await expect(page.getByTestId('score')).toHaveText('1');
     await expect(page.getByTestId('best')).toHaveText('1');
 
-    const over = await page.evaluate(() => window.__fruitJumble.forceGameOver());
+    const over = await page.evaluate(() => window.__axolotlBlender.forceGameOver());
     const duration = formatClock(over.time);
     await expect(page.locator('#overlay')).toHaveAttribute('data-screen', 'over');
     await expect(page.locator('#card-over')).toBeVisible();
     await expect(page.getByTestId('over-score')).toHaveText('1');
     await expect(page.getByTestId('over-best')).toHaveText('1');
-    await expect(page.getByTestId('over-biggest')).toHaveText('Strawberry');
+    await expect(page.getByTestId('over-biggest')).toHaveText('Eyed egg');
     await expect(page.getByTestId('over-batches')).toHaveText('1');
     await expect(page.locator('.result-extra')).toContainText('Batches reached');
     await expect(page.getByTestId('over-time')).toHaveText(duration);
@@ -607,7 +607,7 @@ test.describe('phone gameplay', () => {
     await expect(page.locator('#btn-menu')).toBeDisabled();
     await expect(page.locator('#btn-resume')).toBeHidden();
     await expect(page.locator('#card-over')).toHaveAttribute('aria-describedby', 'over-eyebrow over-summary');
-    const summary = `Score 1. Best 1. Batches reached 1 in ${duration}. Biggest fruit Strawberry.`;
+    const summary = `Score 1. Best 1. Batches reached 1 in ${duration}. Biggest axolotl Eyed egg.`;
     await expect(page.locator('#over-summary')).toHaveText(summary);
     await expect(page.locator('#live')).toContainText('Game over. ' + summary);
     expect(await page.evaluate(() => document.getElementById('hud').inert && document.getElementById('game').inert)).toBe(true);
@@ -640,39 +640,37 @@ test.describe('phone gameplay', () => {
 
     // Reloading restores best from localStorage.
     await page.reload({ waitUntil: 'load' });
-    await page.waitForFunction(() => !!window.__fruitJumble);
+    await page.waitForFunction(() => !!window.__axolotlBlender);
     await expect(page.getByTestId('best')).toHaveText('1');
     await expect(page.getByTestId('play')).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem('fruitjumble.best.v1'))).toBe('1');
+    expect(await page.evaluate(() => localStorage.getItem('axolotlblender.best.v1'))).toBe('1');
     expect((await snapshot(page)).best).toBe(1);
     expect(errors).toEqual([]);
   });
 
-  test('pre-rename Shake It storage keys are read as fallbacks while new writes use Fruit Jumble keys', async ({ page }) => {
+  test('best and mute persist under Axolotl Blender keys and unrelated legacy keys are ignored', async ({ page }) => {
     const errors = watchErrors(page);
     await page.addInitScript(() => {
       localStorage.setItem('shakeit.best.v1', '4321');
       localStorage.setItem('shakeit.muted.v1', '1');
     });
-    await openDebug(page, { seed: 'e2e-legacy-storage' });
+    await openDebug(page, { seed: 'e2e-storage-keys' });
     await hideDebugPanel(page);
-    await expect(page.getByTestId('best')).toHaveText('4321');
-    await expect(page.locator('#btn-start-sound')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('best')).toHaveText('0');
+    await expect(page.locator('#btn-start-sound')).toHaveAttribute('aria-pressed', 'false');
     await startPlaying(page);
     const snap = await addMergingPair(page, 0, 180);
-    expect(snap.best).toBe(4321);
+    expect(snap.best).toBe(1);
     await page.locator('#btn-menu').click();
     await expect(page.locator('#card-menu')).toBeVisible();
-    await expect(page.locator('#btn-sound')).toHaveAttribute('aria-pressed', 'true');
     await page.locator('#btn-sound').click();
-    await expect(page.locator('#btn-sound')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#btn-sound')).toHaveAttribute('aria-pressed', 'true');
     const stored = await page.evaluate(() => ({
-      best: localStorage.getItem('fruitjumble.best.v1'),
-      muted: localStorage.getItem('fruitjumble.muted.v1'),
+      best: localStorage.getItem('axolotlblender.best.v1'),
+      muted: localStorage.getItem('axolotlblender.muted.v1'),
       legacyBest: localStorage.getItem('shakeit.best.v1')
     }));
-    // The score has not beaten the legacy best yet, so only the mute toggle has written a new key.
-    expect(stored).toEqual({ best: null, muted: '0', legacyBest: '4321' });
+    expect(stored).toEqual({ best: '1', muted: '1', legacyBest: '4321' });
     expect(errors).toEqual([]);
   });
 
@@ -690,7 +688,7 @@ test.describe('phone gameplay', () => {
     await hideDebugPanel(page);
     await startPlaying(page);
     const prepared = await page.evaluate(() => {
-      const fj = window.__fruitJumble;
+      const fj = window.__axolotlBlender;
       fj.freeze(true);
       fj.clearSpawns();
       return fj.snapshot();
@@ -701,7 +699,7 @@ test.describe('phone gameplay', () => {
     expect(snap.best).toBe(1);
     await expect(page.getByTestId('best')).toHaveText('1');
 
-    await page.evaluate(() => window.__fruitJumble.forceGameOver());
+    await page.evaluate(() => window.__axolotlBlender.forceGameOver());
     await expect(page.locator('#card-over')).toBeVisible();
     await expect(page.getByTestId('over-score')).toHaveText('1');
     await expect(page.getByTestId('over-best')).toHaveText('1');
@@ -731,20 +729,20 @@ test.describe('phone gameplay', () => {
     await hideDebugPanel(page);
     await startPlaying(page);
 
-    const afterDemo = await page.evaluate(() => window.__fruitJumble.dangerDemo());
+    const afterDemo = await page.evaluate(() => window.__axolotlBlender.dangerDemo());
     expect(afterDemo.status).toBe('playing');
     expect(afterDemo.overfullCount).toBe(1);
     expect(afterDemo.overfillTimer).toBeGreaterThan(0.2);
 
     await expect(page.locator('#danger')).toBeVisible();
-    await expect(page.locator('#danger .danger-label')).toHaveText('Clear the line!');
-    await expect(page.locator('#alert')).toHaveText('Clear the line! Fruit is above the rot line.');
+    await expect(page.locator('#danger .danger-label')).toHaveText('Back in the water!');
+    await expect(page.locator('#alert')).toHaveText('Back in the water! Axolotls are above the waterline.');
     await expect(page.locator('#danger-time')).toHaveText(/^\d\.\ds$/);
     await expect(page.locator('#hint')).toHaveClass(/is-hidden/);
 
     // Presentation debounce: below the shared 0.1 s threshold the pill stays hidden; at/above it appears.
     const thresholds = await page.evaluate(() => {
-      const fj = window.__fruitJumble;
+      const fj = window.__axolotlBlender;
       const pill = document.getElementById('danger');
       fj.freeze(true);
       fj.setOverfill(0.05);
@@ -765,7 +763,7 @@ test.describe('phone gameplay', () => {
     // The timer is real: the overlay appears only after the remaining grace elapses.
     await expect(page.locator('#overlay')).toHaveAttribute('data-screen', 'over', { timeout: 9000 });
     await expect(page.locator('#card-over')).toBeVisible();
-    await expect(page.getByTestId('over-biggest')).toHaveText('Dragon fruit');
+    await expect(page.getByTestId('over-biggest')).toHaveText('Emperor axolotl');
     await expect(page.getByTestId('over-score')).toHaveText('0');
     await expect(page.getByTestId('over-batches')).toHaveText('1');
     await expect(page.locator('#new-best')).toBeHidden();
@@ -798,7 +796,7 @@ test.describe('phone gameplay', () => {
 
     await page.getByTestId('play').click();
     await expect(page.locator('#overlay')).toBeHidden();
-    await page.evaluate(() => window.__fruitJumble.forceGameOver());
+    await page.evaluate(() => window.__axolotlBlender.forceGameOver());
     await expect(page.locator('#card-over')).toBeVisible();
     const overSound = page.locator('#btn-over-sound');
     await expect(overSound).toBeVisible();
@@ -811,18 +809,18 @@ test.describe('phone gameplay', () => {
     expect(errors).toEqual([]);
   });
 
-  test('dragging to tilt rolls fruit across the floor and into a merge', async ({ page }) => {
+  test('dragging to tilt rolls axolotl across the floor and into a merge', async ({ page }) => {
     const errors = watchErrors(page);
     await openDebug(page, { seed: 'e2e-roll-merge' });
     await hideDebugPanel(page);
     await startPlaying(page);
     const setup = await page.evaluate(() => {
-      const fj = window.__fruitJumble;
+      const fj = window.__axolotlBlender;
       fj.clearBodies();
       const floor = fj.world.FLOOR_Y;
       const r = fj.tiers[0].r;
-      const a = fj.addFruit(0, 90, floor - r);
-      const b = fj.addFruit(0, 240, floor - r);
+      const a = fj.addAxolotl(0, 90, floor - r);
+      const b = fj.addAxolotl(0, 240, floor - r);
       return { ids: [a.id, b.id], merges: fj.snapshot().merges };
     });
     await dragTilt(page, 90, 0, { release: false });
@@ -837,7 +835,7 @@ test.describe('phone gameplay', () => {
     expect(errors).toEqual([]);
   });
 
-  test('device orientation calibrates its neutral hold and tips the crate left/right and up', async ({ page }) => {
+  test('device orientation calibrates its neutral hold and tips the tank left/right and up', async ({ page }) => {
     const errors = watchErrors(page);
     await page.addInitScript(() => {
       if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
@@ -872,7 +870,7 @@ test.describe('phone gameplay', () => {
     await expect.poll(async () => (await snapshot(page)).tiltX).toBeGreaterThan(0.85);
     snap = await snapshot(page);
     expect(snap.gravityX).toBeGreaterThan(0.6);
-    // Tip the top edge away: beta drops 32° -> gravity lifts toward the top of the crate.
+    // Tip the top edge away: beta drops 32° -> gravity lifts toward the top of the tank.
     await fire(4, 30);
     await expect.poll(async () => (await snapshot(page)).tiltY).toBeLessThan(-0.85);
     snap = await snapshot(page);
@@ -912,13 +910,13 @@ test.describe('phone gameplay', () => {
     await hideDebugPanel(page);
     await startPlaying(page);
     const result = await page.evaluate(() => {
-      const fj = window.__fruitJumble;
+      const fj = window.__axolotlBlender;
       fj.freeze(true);
       fj.setTilt(0, 0);
       fj.clearSpawns();
       const rim = fj.world.RIM_Y;
-      fj.addFruit(0, 150, rim - 40);
-      fj.addFruit(0, 178, rim - 40);
+      fj.addAxolotl(0, 150, rim - 40);
+      fj.addAxolotl(0, 178, rim - 40);
       fj.setOverfill(fj.config.OVERFILL_GRACE - fj.config.FIXED_DT);
       const snap = fj.step(fj.config.FIXED_DT);
       return {
@@ -944,7 +942,7 @@ test.describe('phone gameplay', () => {
     await hideDebugPanel(page);
     await startPlaying(page);
     await page.evaluate(() => {
-      const fj = window.__fruitJumble;
+      const fj = window.__axolotlBlender;
       fj.freeze(true);
       fj.setTilt(0, 0);
     });
@@ -1004,13 +1002,13 @@ test.describe('phone gameplay', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a boss wave announces itself, pauses normal batches, and clearing fuse fruit awards points and hides the banner', async ({ page }) => {
+  test('a boss wave announces itself, pauses normal batches, and clearing fuse axolotls awards points and hides the banner', async ({ page }) => {
     const errors = watchErrors(page);
     await openDebug(page, { seed: 'e2e-boss-clear' });
     await hideDebugPanel(page);
     await startPlaying(page);
     const scheduled = await page.evaluate(() => {
-      const fj = window.__fruitJumble;
+      const fj = window.__axolotlBlender;
       fj.freeze(true);
       fj.setTilt(0, 0);
       fj.clearSpawns();
@@ -1024,7 +1022,7 @@ test.describe('phone gameplay', () => {
     expect(scheduled.bossRemaining).toBe(2);
     await expect(page.locator('#next-card')).toHaveAttribute('aria-disabled', 'true');
 
-    // Spawn the two real fuse fruit and verify the banner/HUD/boss art state.
+    // Spawn the two real fuse axolotls and verify the banner/HUD/boss art state.
     let snap = await debugStep(page, 0.4);
     await waitFrames(page, 2);
     expect(snap.bodies.filter((b) => b.boss).length).toBe(2);
@@ -1034,10 +1032,10 @@ test.describe('phone gameplay', () => {
     await expect(page.locator('#boss-time')).toHaveText(/^\d+\.\ds$/);
     await expect(page.getByTestId('next-label')).toHaveText('Boss');
     await expect(page.getByTestId('batch-num')).toHaveText('2 left');
-    await expect(page.locator('#boss .boss-hint')).toHaveText('Touch two fuse fruit together to blow them up!');
-    await expect(page.getByTestId('next-card')).toHaveAttribute('aria-label', /Touch two fuse fruit together to blow them up/);
+    await expect(page.locator('#boss .boss-hint')).toHaveText('Bump two fuse axolotls together to burst them!');
+    await expect(page.getByTestId('next-card')).toHaveAttribute('aria-label', /Bump two fuse axolotls together to burst them/);
     // Danger and boss pills share the top stack without overlapping when both are live.
-    await page.evaluate(() => window.__fruitJumble.setOverfill(1.2));
+    await page.evaluate(() => window.__axolotlBlender.setOverfill(1.2));
     await waitFrames(page, 2);
     await expect(page.locator('#danger')).toBeVisible();
     const stacked = await page.evaluate(() => {
@@ -1046,7 +1044,7 @@ test.describe('phone gameplay', () => {
       return { gap: danger.top - boss.bottom };
     });
     expect(stacked.gap).toBeGreaterThanOrEqual(0);
-    await page.evaluate(() => window.__fruitJumble.setOverfill(0));
+    await page.evaluate(() => window.__axolotlBlender.setOverfill(0));
     await waitFrames(page, 2);
     await expect(page.locator('#danger')).toBeHidden();
     const timerBefore = snap.bossTimer;
@@ -1054,8 +1052,8 @@ test.describe('phone gameplay', () => {
     expect(snap.batches).toBe(5, 'no normal batch arrives while the boss wave is active');
     expect(snap.bossTimer).toBeLessThan(timerBefore);
 
-    // Clear the spawned fuse fruit bodies while the wave stays active, then test 10s/5s milestones.
-    await page.evaluate(() => window.__fruitJumble.clearBodies());
+    // Clear the spawned fuse axolotls bodies while the wave stays active, then test 10s/5s milestones.
+    await page.evaluate(() => window.__axolotlBlender.clearBodies());
     snap = await debugStep(page, 10.4);
     expect(snap.status).toBe('playing');
     expect(snap.bossTimer).toBeLessThanOrEqual(10);
@@ -1075,11 +1073,11 @@ test.describe('phone gameplay', () => {
 
     // A controlled touching fuse pair annihilates, clears the wave, awards 75 total and restores HUD.
     await page.evaluate(() => {
-      const fj = window.__fruitJumble;
+      const fj = window.__axolotlBlender;
       const floor = fj.world.FLOOR_Y;
       const r = fj.tiers[fj.config.BOSS_TIER].r;
-      fj.addBossFruit(180, floor - r);
-      fj.addBossFruit(180 + 2 * r, floor - r);
+      fj.addBossAxolotl(180, floor - r);
+      fj.addBossAxolotl(180 + 2 * r, floor - r);
     });
     snap = await debugStep(page, 0.02);
     await waitFrames(page, 2);
@@ -1092,9 +1090,9 @@ test.describe('phone gameplay', () => {
     await expect(page.getByTestId('next-label')).toHaveText('Dump early');
     await expect(page.getByTestId('batch-num')).toHaveText('#5');
     const liveAfterClear = await page.locator('#live').textContent();
-    expect(liveAfterClear).toContain('Fuse fruit annihilated. Plus 25. Score 25.');
+    expect(liveAfterClear).toContain('Fuse axolotl burst. Plus 25. Score 25.');
     expect(liveAfterClear).toContain('Boss wave 1 cleared! Plus 50. Score 75.');
-    expect(liveAfterClear.indexOf('Fuse fruit annihilated')).toBeLessThan(liveAfterClear.indexOf('Boss wave 1 cleared'));
+    expect(liveAfterClear.indexOf('Fuse axolotl burst')).toBeLessThan(liveAfterClear.indexOf('Boss wave 1 cleared'));
     await expect(page.getByTestId('next-card')).toHaveAttribute('aria-disabled', 'false');
     expect(snap.nextBatchTimer).toBeGreaterThan(5);
     expect(errors).toEqual([]);
@@ -1106,12 +1104,12 @@ test.describe('phone gameplay', () => {
     await hideDebugPanel(page);
     await startPlaying(page);
     const scheduled = await page.evaluate(() => {
-      const fj = window.__fruitJumble;
+      const fj = window.__axolotlBlender;
       fj.freeze(true);
       fj.setTilt(0, 0);
       fj.clearSpawns();
       for (let i = 0; i < 4; i++) fj.nextBatch();
-      fj.clearSpawns(); // leave the two fuse fruit unspawned; the countdown still runs out
+      fj.clearSpawns(); // leave the two fuse axolotls unspawned; the countdown still runs out
       return fj.snapshot();
     });
     expect(scheduled.bossActive).toBe(true);
@@ -1133,13 +1131,13 @@ test.describe('phone gameplay', () => {
     expect(errors).toEqual([]);
   });
 
-  test('overfill during a boss wave keeps the Bin\'s full results and does not label it a boss failure', async ({ page }) => {
+  test('overfill during a boss wave keeps the Too dry! results and does not label it a boss failure', async ({ page }) => {
     const errors = watchErrors(page);
     await openDebug(page, { seed: 'e2e-boss-overfill' });
     await hideDebugPanel(page);
     await startPlaying(page);
     await page.evaluate(() => {
-      const fj = window.__fruitJumble;
+      const fj = window.__axolotlBlender;
       fj.freeze(true);
       fj.setTilt(0, 0);
       fj.clearSpawns();
@@ -1148,13 +1146,13 @@ test.describe('phone gameplay', () => {
     let snap = await debugStep(page, 0.4);
     expect(snap.bossActive).toBe(true);
     expect(snap.bodies.filter((b) => b.boss).length).toBe(2);
-    snap = await page.evaluate(() => window.__fruitJumble.forceGameOver());
+    snap = await page.evaluate(() => window.__axolotlBlender.forceGameOver());
     await waitFrames(page, 2);
     expect(snap.status).toBe('over');
     expect(snap.overReason).toBe('overfill');
     expect(snap.bossActive).toBe(true);
     await expect(page.locator('#overlay')).toHaveAttribute('data-screen', 'over');
-    await expect(page.locator('#over-eyebrow')).toHaveText("Bin's full!");
+    await expect(page.locator('#over-eyebrow')).toHaveText('Too dry!');
     await expect(page.locator('#over-summary')).not.toContainText('Boss wave failed');
     await expect(page.locator('#live')).not.toContainText('Boss wave failed');
     await expect(page.getByTestId('next-label')).toHaveText('Next batch');
@@ -1178,12 +1176,107 @@ test.describe('phone gameplay', () => {
     await openDebug(page, { seed: 'e2e-sensor-denied' });
     await hideDebugPanel(page);
     await startPlaying(page);
-    await expect(page.locator('#hint-touch')).toHaveText('Drag to tilt the crate');
+    await expect(page.locator('#hint-touch')).toHaveText('Drag to tilt the tank');
     await dragTilt(page, 90, 0, { release: false });
     await expect.poll(async () => (await snapshot(page)).tiltX).toBeGreaterThan(0.85);
     await page.mouse.up();
     await expect.poll(async () => Math.abs((await snapshot(page)).tiltX)).toBeLessThan(0.05);
     expect((await snapshot(page)).status).toBe('playing');
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('articulated axolotls', () => {
+  function poseDeltas(pose, bodyAngle) {
+    const wrap = (a) => {
+      let x = a % (Math.PI * 2);
+      if (x > Math.PI) x -= Math.PI * 2;
+      else if (x <= -Math.PI) x += Math.PI * 2;
+      return x;
+    };
+    const maxLag = (angles, rest) => Math.max(...angles.map((a, i) => Math.abs(wrap(a - (bodyAngle + rest[i])))));
+    return {
+      gills: maxLag(pose.gills, pose.restGills),
+      legs: maxLag(pose.legs, pose.restLegs),
+      tail: maxLag(pose.tail, pose.restTail)
+    };
+  }
+
+  test('gills, legs and tail lag and swing like a ragdoll while tumbling, then settle at rest', async ({ page }) => {
+    const errors = watchErrors(page);
+    await openDebug(page, { seed: 'e2e-ragdoll' });
+    await hideDebugPanel(page);
+    await startPlaying(page);
+    const body = await page.evaluate(() => {
+      const fj = window.__axolotlBlender;
+      fj.setTilt(0, 0);
+      fj.clearSpawns();
+      fj.freeze(false);
+      // Drop a pink axolotl spinning fast so every limb trails behind the body rotation.
+      return fj.addAxolotl(3, 224, 330, { spin: 11, vy: -260, vx: 90 });
+    });
+    await expect.poll(async () => {
+      const state = await page.evaluate(() => ({
+        bodies: window.__axolotlBlender.snapshot().bodies,
+        rag: window.__axolotlBlender.ragdoll()
+      }));
+      const b = state.bodies.find((x) => x.id === body.id);
+      const pose = state.rag.find((p) => p.id === body.id);
+      if (!b || !pose) return 0;
+      const d = poseDeltas(pose, b.angle);
+      return Math.max(d.gills, d.legs, d.tail);
+    }, { timeout: 4000 }).toBeGreaterThan(0.12);
+
+    // Let the body drop, roll and come to rest on the sand; the appendages should settle back.
+    await expect.poll(async () => {
+      const state = await page.evaluate(() => ({
+        bodies: window.__axolotlBlender.snapshot().bodies,
+        rag: window.__axolotlBlender.ragdoll()
+      }));
+      const b = state.bodies.find((x) => x.id === body.id);
+      const pose = state.rag.find((p) => p.id === body.id);
+      if (!b || !pose) return 99;
+      const d = poseDeltas(pose, b.angle);
+      return Math.max(d.gills, d.legs, d.tail);
+    }, { timeout: 6000 }).toBeLessThan(0.35);
+
+    // A fresh merge gives the newborn its own resting pose rather than inheriting stale limbs.
+    const merged = await page.evaluate(() => {
+      const fj = window.__axolotlBlender;
+      fj.freeze(true);
+      fj.clearBodies();
+      const floor = fj.world.FLOOR_Y;
+      const r = fj.tiers[3].r;
+      fj.addAxolotl(3, 170, floor - r);
+      fj.addAxolotl(3, 170 + 2 * r, floor - r);
+      const snap = fj.step(1.2);
+      return { bodies: snap.bodies };
+    });
+    expect(merged.bodies.length).toBe(1);
+    expect(merged.bodies[0].tier).toBe(4);
+    await waitFrames(page, 2);
+    const newborn = await page.evaluate((id) => window.__axolotlBlender.ragdoll().find((p) => p.id === id), merged.bodies[0].id);
+    expect(newborn).toBeTruthy();
+    expect(newborn.tier).toBe(4);
+    expect(errors).toEqual([]);
+  });
+
+  test('reduced motion draws axolotls in their rest pose without ragdoll simulation', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openDebug(page, { seed: 'e2e-ragdoll-reduced' });
+    await hideDebugPanel(page);
+    await startPlaying(page);
+    await page.evaluate(() => {
+      const fj = window.__axolotlBlender;
+      fj.setTilt(0, 0);
+      fj.clearBodies();
+      fj.freeze(false);
+      fj.addAxolotl(3, 224, 360, { spin: 10, vy: -240 });
+    });
+    await waitFrames(page, 12);
+    expect(await page.evaluate(() => window.__axolotlBlender.snapshot().bodies.length)).toBe(1);
+    expect(await page.evaluate(() => window.__axolotlBlender.ragdoll())).toEqual([]);
     expect(errors).toEqual([]);
   });
 });
@@ -1198,13 +1291,13 @@ test.describe('reduced motion preference', () => {
     expect(await page.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
     await startPlaying(page);
     const result = await page.evaluate(() => {
-      const fj = window.__fruitJumble;
+      const fj = window.__axolotlBlender;
       fj.freeze(true);
       fj.setTilt(0, 0);
       const floor = fj.world.FLOOR_Y;
       const r = fj.tiers[0].r;
-      fj.addFruit(0, 150, floor - r);
-      fj.addFruit(0, 150 + 2 * r, floor - r);
+      fj.addAxolotl(0, 150, floor - r);
+      fj.addAxolotl(0, 150 + 2 * r, floor - r);
       // 0.04 s is below the debug clear threshold, so the merge's cosmetic FX remain inspectable.
       const snap = fj.step(0.04);
       return { status: snap.status, score: snap.score, merges: snap.merges, fx: snap.fx };

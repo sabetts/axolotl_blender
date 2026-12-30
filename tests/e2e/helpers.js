@@ -40,7 +40,7 @@ export async function openGame(page, query = '') {
 export async function openDebug(page, { seed = 'e2e', extra = '' } = {}) {
   await guardRequests(page);
   await page.goto(`${GAME_URL}?debug=1&seed=${encodeURIComponent(seed)}${extra}`, { waitUntil: 'load' });
-  await page.waitForFunction(() => !!window.__fruitJumble);
+  await page.waitForFunction(() => !!window.__axolotlBlender);
 }
 
 export async function waitFrames(page, count = 2) {
@@ -74,20 +74,20 @@ export async function startPlaying(page) {
 }
 
 export async function snapshot(page) {
-  return page.evaluate(() => window.__fruitJumble.snapshot());
+  return page.evaluate(() => window.__axolotlBlender.snapshot());
 }
 
 export async function debugStep(page, seconds) {
-  return page.evaluate((s) => window.__fruitJumble.step(s), seconds);
+  return page.evaluate((s) => window.__axolotlBlender.step(s), seconds);
 }
 
 export async function worldToClient(page, worldX, worldY, world) {
   const box = await page.locator('#game').boundingBox();
   if (!box) throw new Error('game canvas is not visible');
   if (!world) {
-    world = await page.evaluate(() => ({ W: window.FruitJumble.engine.WORLD.W, H: window.FruitJumble.engine.WORLD.H }));
+    world = await page.evaluate(() => ({ W: window.AxolotlBlender.engine.WORLD.W, H: window.AxolotlBlender.engine.WORLD.H }));
   }
-  const bottomMargin = await page.evaluate(() => window.FruitJumble.render.WORLD_BOTTOM_MARGIN);
+  const bottomMargin = await page.evaluate(() => window.AxolotlBlender.render.WORLD_BOTTOM_MARGIN);
   const availH = box.height - bottomMargin;
   const scale = Math.min(box.width / world.W, availH / world.H);
   const ox = box.x + (box.width - world.W * scale) / 2;
@@ -132,24 +132,24 @@ export async function touchDragTilt(page, dx, dy, { steps = 6, release = true } 
 /** Build a deterministic, attractive mid-game board with real merges via the debug hook. */
 export async function playDemoBoard(page) {
   await page.evaluate(() => {
-    const fj = window.__fruitJumble;
+    const fj = window.__axolotlBlender;
     fj.clearSpawns();
-    const { WORLD } = window.FruitJumble.engine;
+    const { WORLD } = window.AxolotlBlender.engine;
     const floor = WORLD.FLOOR_Y;
-    // Two lime pairs merge into lemons (+6 each ... two merges), two cherry pairs into strawberries.
-    fj.addFruit(3, 76, floor - 32);
-    fj.addFruit(3, 140, floor - 32);
-    fj.addFruit(3, 250, floor - 32);
-    fj.addFruit(3, 314, floor - 32);
-    fj.addFruit(0, 177, floor - 14);
-    fj.addFruit(0, 205, floor - 14);
-    fj.addFruit(0, 350, floor - 14);
-    fj.addFruit(0, 378, floor - 14);
+    // Two hatchling pairs merge into pink axolotls, two egg pairs into eyed eggs.
+    fj.addAxolotl(3, 76, floor - 32);
+    fj.addAxolotl(3, 140, floor - 32);
+    fj.addAxolotl(3, 250, floor - 32);
+    fj.addAxolotl(3, 314, floor - 32);
+    fj.addAxolotl(0, 177, floor - 14);
+    fj.addAxolotl(0, 205, floor - 14);
+    fj.addAxolotl(0, 350, floor - 14);
+    fj.addAxolotl(0, 378, floor - 14);
     fj.step(0.45);
-    // A few bigger fruit tumbling in above the merged pile for colour and scale.
-    fj.addFruit(5, 118, floor - 310);
-    fj.addFruit(7, 332, floor - 340);
-    fj.addFruit(2, 224, floor - 150);
+    // A few bigger axolotl tumbling in above the merged pile for colour and scale.
+    fj.addAxolotl(5, 118, floor - 310);
+    fj.addAxolotl(7, 332, floor - 340);
+    fj.addAxolotl(2, 224, floor - 150);
     fj.step(0.9);
   });
   await waitFrames(page, 2);

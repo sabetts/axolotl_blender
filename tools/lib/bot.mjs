@@ -14,8 +14,8 @@ export const BOT_DECISION_STEPS = Math.round(BOT_DECISION_INTERVAL / CONFIG.FIXE
  * Deterministic tilt bot used by the simulator and replay fixtures.
  * It reads only the public game state: it looks for the closest same-tier pairs,
  * picks a tilt whose gravity direction lines them up (preferring directions that pin
- * the leading fruit against a wall/floor), and falls back to straight down near danger.
- * During a boss wave it focuses on pairing the fuse fruit together.
+ * the leading axolotl against a wall/floor), and falls back to straight down near danger.
+ * During a boss wave it focuses on pairing the fuse axolotl together.
  * Version the strategy name in fixtures if this heuristic changes.
  */
 export function createBot() {
@@ -64,7 +64,7 @@ export function createBot() {
     const bodies = bossMode
       ? state.bodies.filter((b) => b.boss)
       : state.bodies.filter((b) => !b.boss && b.tier < tiers.MAX_TIER);
-    // During a boss wave only real overfill danger overrides pairing; fuse fruit themselves sit
+    // During a boss wave only real overfill danger overrides pairing; fuse axolotl themselves sit
     // inside the safe ring and should not trigger the proactive near-rim bias.
     const danger = bossMode ? state.overfillTimer > 0 : state.overfillTimer > 0 || dangerBodies(state).length > 0;
 
@@ -127,7 +127,7 @@ export function createBot() {
         // Alignment with the pair axis (either sign rolls them together once one pins).
         const align = Math.abs(gx * pair.dx + gy * pair.dy);
         if (align < 0.2) continue;
-        // Leading fruit along gravity: the one further along (gx, gy).
+        // Leading axolotl along gravity: the one further along (gx, gy).
         const aLead = pair.a.x * gx + pair.a.y * gy >= pair.b.x * gx + pair.b.y * gy;
         const lead = aLead ? pair.a : pair.b;
         const rem = travelToWall(lead, gx, gy);
@@ -140,9 +140,9 @@ export function createBot() {
       if (bossMode && kickPhase === 2) {
         score += 6 * gx * (Math.floor(bossElapsed / 0.4) % 2 === 0 ? 1 : -1);
       }
-      // Avoid pushing fruit up into the danger headroom unless nothing else scores.
+      // Avoid pushing axolotl up into the danger headroom unless nothing else scores.
       if (gy < -0.15) score *= 0.35;
-      // Mild preference for staying near neutral so fruit settles between decisions.
+      // Mild preference for staying near neutral so axolotl settles between decisions.
       score -= Math.hypot(cand.x, cand.y) * 0.01;
       if (score > bestScore) {
         bestScore = score;

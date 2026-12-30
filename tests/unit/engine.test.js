@@ -5,7 +5,7 @@ import '../../src/js/tiers.js';
 import '../../src/js/rng.js';
 import '../../src/js/engine.js';
 
-const { engine, tiers } = globalThis.FruitJumble;
+const { engine, tiers } = globalThis.AxolotlBlender;
 const { WORLD, CONFIG } = engine;
 const FIXED_DT = CONFIG.FIXED_DT;
 const FLOOR = WORLD.FLOOR_Y;
@@ -32,7 +32,7 @@ function autoPlaying(seed = 'test') {
 }
 
 function place(state, tier, x, y, options) {
-  return engine.addFruit(state, tier, x, y, options);
+  return engine.addAxolotl(state, tier, x, y, options);
 }
 
 function tierOf(id) {
@@ -71,7 +71,7 @@ function assertSane(state) {
   assert.ok(Number.isFinite(state.overfillTimer) && state.overfillTimer >= 0 && state.overfillTimer <= CONFIG.OVERFILL_GRACE + EPS);
 }
 
-test('createGame builds a deterministic ready state with no fruit yet', () => {
+test('createGame builds a deterministic ready state with no axolotl yet', () => {
   const a = engine.createGame({ seed: 'abc' });
   const b = engine.createGame({ seed: 'abc' });
   assert.deepEqual(a, b);
@@ -87,7 +87,7 @@ test('createGame builds a deterministic ready state with no fruit yet', () => {
   assert.deepEqual(engine.gravityDir(a.tiltX, a.tiltY), { x: 0, y: 1 });
 
   const defaults = engine.createGame();
-  assert.equal(defaults.seed, 'fruit-jumble');
+  assert.equal(defaults.seed, 'axolotl-blender');
 
   // Different seeds deal different first batches once started.
   const queues = new Set();
@@ -156,7 +156,7 @@ test('start schedules a deterministic first batch with drawable specs and timer'
   assert.equal(engine.batchIntervalFor(999), CONFIG.BATCH_MIN_INTERVAL);
 });
 
-test('batches throw fruit in from the top, stagger spawns, and arrive on the timer', () => {
+test('batches throw axolotl in from the top, stagger spawns, and arrive on the timer', () => {
   const state = autoPlaying('throwing');
   const expectedCount = engine.batchSizeFor(1);
   const events = [];
@@ -180,7 +180,7 @@ test('batches throw fruit in from the top, stagger spawns, and arrive on the tim
   const spanSeconds = (spawnSteps[spawnSteps.length - 1] - spawnSteps[0]) * FIXED_DT;
   const expectedSpan = (expectedCount - 1) * CONFIG.SPAWN_STAGGER;
   assert.ok(Math.abs(spanSeconds - expectedSpan) <= FIXED_DT, `batch span ${spanSeconds.toFixed(4)}s vs ${expectedSpan.toFixed(4)}s`);
-  // Each fruit starts just below the ceiling, non-countable (incoming exemption).
+  // Each axolotl starts just below the ceiling, non-countable (incoming exemption).
   for (const sp of spawns) {
     assert.ok(sp.y > CEIL && sp.y < CEIL + 80, `spawn y ${sp.y} near the top`);
     assert.equal(sp.batch, 1);
@@ -205,7 +205,7 @@ test('batches throw fruit in from the top, stagger spawns, and arrive on the tim
   assert.equal(batch.count, engine.batchSizeFor(2));
   assert.equal(batch.interval, engine.batchIntervalFor(2));
   assert.equal(state.nextBatchTimer, engine.batchIntervalFor(2));
-  // The same fixed step released the first fruit of the new batch.
+  // The same fixed step released the first axolotl of the new batch.
   assert.equal(state.spawnQueue.length, engine.batchSizeFor(2) - 1);
   assert.ok(batchEvents.some((e) => e.type === 'spawn' && e.batch === 2));
   assertSane(state);
@@ -219,7 +219,7 @@ test('batch spawn updates maxTier and an incoming merge preserves elapsed age', 
   const events = engine.step(state, FIXED_DT);
   assert.deepEqual(events.map((e) => e.type), ['spawn']);
   assert.equal(state.bodies[0].tier, 4);
-  assert.equal(state.maxTier, 4, 'spawned Lemon updates maxTier even before any merge');
+  assert.equal(state.maxTier, 4, 'spawned Golden updates maxTier even before any merge');
   assertSane(state);
 
   const merged = playing('incoming-age');
@@ -230,7 +230,7 @@ test('batch spawn updates maxTier and an incoming merge preserves elapsed age', 
   assert.equal(merged.bodies[0].countable, false);
   assert.ok(merged.bodies[0].age >= 0.8, `incoming merge keeps the older age (${merged.bodies[0].age})`);
 
-  // Touch one countable fruit at 0.9 s old: it should fall back one step later, not restart a full second.
+  // Touch one countable axolotl at 0.9 s old: it should fall back one step later, not restart a full second.
   const blend = playing('incoming-countable-merge');
   place(blend, 0, 180, RIM - 70, { countable: true, age: 0.9 });
   place(blend, 0, 208, RIM - 70, { countable: false, age: 0.2 });
@@ -289,12 +289,12 @@ test('tilt clamps inputs and maps continuously to gravity directions', () => {
   }
 });
 
-test('tilt makes gravity pull fruit sideways, upward to the ceiling, and back down', () => {
+test('tilt makes gravity pull axolotl sideways, upward to the ceiling, and back down', () => {
   const state = playing('gravity-pull');
   const body = place(state, 0, WORLD.W / 2, 420);
   engine.setTilt(state, 1, 0);
   engine.run(state, 0.25);
-  assert.ok(body.x > WORLD.W / 2 + 20, `tilt right moved fruit right (${body.x})`);
+  assert.ok(body.x > WORLD.W / 2 + 20, `tilt right moved axolotl right (${body.x})`);
   assert.ok(body.vx > 0);
 
   engine.setTilt(state, -1, 0);
@@ -302,7 +302,7 @@ test('tilt makes gravity pull fruit sideways, upward to the ceiling, and back do
   engine.run(state, 0.5);
   assert.ok(body.vx < 0, `tilt left drives vx negative (${body.vx})`);
   engine.run(state, 2.5);
-  assert.ok(body.x < xBefore, 'tilt left rolls fruit back left');
+  assert.ok(body.x < xBefore, 'tilt left rolls axolotl back left');
   const ext = engine.bodyExtents(body);
   assert.ok(Math.abs(body.x + ext.minX - WORLD.LEFT) < 1.5, `rests against the left wall (${body.x})`);
   assertSane(state);
@@ -313,7 +313,7 @@ test('tilt makes gravity pull fruit sideways, upward to the ceiling, and back do
   engine.run(lifted, 2.2);
   const upExt = engine.bodyExtents(upBody);
   assert.ok(Math.abs(upBody.y + upExt.minY - CEIL) < 1.5, `tilt up rests against the ceiling (${upBody.y})`);
-  assert.ok(upBody.y < 150, 'fruit moved to the top of the crate');
+  assert.ok(upBody.y < 150, 'axolotl moved to the top of the tank');
   assertSane(lifted);
 
   engine.setTilt(lifted, 0, 0);
@@ -323,7 +323,7 @@ test('tilt makes gravity pull fruit sideways, upward to the ceiling, and back do
   assertSane(lifted);
 });
 
-test('a fruit settles on the floor, becomes countable, and keeps spin/angle still', () => {
+test('a axolotl settles on the floor, becomes countable, and keeps spin/angle still', () => {
   const state = playing('fall');
   const body = place(state, 0, 240, 300, { countable: false });
   engine.run(state, 2.4);
@@ -343,7 +343,7 @@ test('a fruit settles on the floor, becomes countable, and keeps spin/angle stil
   assertSane(state);
 });
 
-test('a fruit visibly bounces off the floor with a shrinking second bounce', () => {
+test('a axolotl visibly bounces off the floor with a shrinking second bounce', () => {
   const state = playing('floor-bounce');
   const body = place(state, 0, 240, 300, { vy: 900 });
   const restY = FLOOR - body.r;
@@ -356,7 +356,7 @@ test('a fruit visibly bounces off the floor with a shrinking second bounce', () 
       bounceSpeed = -body.vy;
     }
   }
-  assert.equal(bounced, true, 'fruit rebounds upward after hitting the floor');
+  assert.equal(bounced, true, 'axolotl rebounds upward after hitting the floor');
   assert.ok(bounceSpeed > CONFIG.FLOOR_RESTITUTION * 800, `bounce speed ${bounceSpeed} reflects FLOOR_RESTITUTION`);
 
   let apexY = body.y;
@@ -390,40 +390,40 @@ test('a fruit visibly bounces off the floor with a shrinking second bounce', () 
   assertSane(state);
 });
 
-test('a falling fruit bounces off a different fruit before settling', () => {
-  const state = playing('fruit-bounce');
+test('a falling axolotl bounces off a different axolotl before settling', () => {
+  const state = playing('axolotl-bounce');
   const cherryR = tiers.LIST[0].r;
   const lemonExt = engine.tierExtents(4, 0);
-  const cherry = place(state, 0, WORLD.W / 2, FLOOR - cherryR);
-  const lemon = place(state, 4, WORLD.W / 2, FLOOR - cherryR * 2 - lemonExt.maxY - 170, { vy: 800 });
+  const egg = place(state, 0, WORLD.W / 2, FLOOR - cherryR);
+  const golden = place(state, 4, WORLD.W / 2, FLOOR - cherryR * 2 - lemonExt.maxY - 170, { vy: 800 });
   let bounced = false;
   let bounceSpeed = 0;
-  let apexY = lemon.y;
+  let apexY = golden.y;
   for (let i = 0; i < 120 * 2 && !bounced; i++) {
     engine.step(state, FIXED_DT);
-    if (lemon.vy < -CONFIG.BOUNCE_THRESHOLD) {
+    if (golden.vy < -CONFIG.BOUNCE_THRESHOLD) {
       bounced = true;
-      bounceSpeed = -lemon.vy;
-      apexY = lemon.y;
+      bounceSpeed = -golden.vy;
+      apexY = golden.y;
     }
   }
-  assert.equal(bounced, true, 'falling fruit rebounds upward off the fruit below it');
-  assert.ok(bounceSpeed > 300 && bounceSpeed < 700, `fruit bounce speed ${bounceSpeed} reflects FRUIT_RESTITUTION`);
-  while (lemon.vy < 0 && state.time < 3) {
+  assert.equal(bounced, true, 'falling axolotl rebounds upward off the axolotl below it');
+  assert.ok(bounceSpeed > 300 && bounceSpeed < 700, `axolotl bounce speed ${bounceSpeed} reflects AXOLOTL_RESTITUTION`);
+  while (golden.vy < 0 && state.time < 3) {
     engine.step(state, FIXED_DT);
-    apexY = Math.min(apexY, lemon.y);
+    apexY = Math.min(apexY, golden.y);
   }
   const contactY = FLOOR - cherryR * 2 - lemonExt.maxY;
-  assert.ok(contactY - apexY > 20, `fruit bounce rose only ${(contactY - apexY).toFixed(1)} above contact`);
+  assert.ok(contactY - apexY > 20, `axolotl bounce rose only ${(contactY - apexY).toFixed(1)} above contact`);
   engine.run(state, 3);
   assert.equal(state.merges, 0);
-  assert.ok(Math.abs(lemon.y - contactY) < 1.5, `lemon settled on cherry at ${lemon.y}, expected ${contactY}`);
-  assert.ok(Math.hypot(lemon.vx, lemon.vy) < 3, `resting speed was ${Math.hypot(lemon.vx, lemon.vy)}`);
-  assert.ok(cherry);
+  assert.ok(Math.abs(golden.y - contactY) < 1.5, `golden settled on egg at ${golden.y}, expected ${contactY}`);
+  assert.ok(Math.hypot(golden.vx, golden.vy) < 3, `resting speed was ${Math.hypot(golden.vx, golden.vy)}`);
+  assert.ok(egg);
   assertSane(state);
 });
 
-test('a falling fruit merges with a matching fruit instead of bouncing off it', () => {
+test('a falling axolotl merges with a matching axolotl instead of bouncing off it', () => {
   const state = playing('merge-not-bounce');
   place(state, 0, 240, FLOOR - 14);
   place(state, 0, 240, 300, { vy: 500 });
@@ -435,8 +435,8 @@ test('a falling fruit merges with a matching fruit instead of bouncing off it', 
   assertSane(state);
 });
 
-test('fast top-tier Dragon fruits bounce off each other because they never merge', () => {
-  const state = playing('dragonfruit-bounce');
+test('fast top-tier Emperor axolotls bounce off each other because they never merge', () => {
+  const state = playing('emperor-bounce');
   const tier = tiers.MAX_TIER;
   const ext = engine.tierExtents(tier, 0);
   place(state, tier, WORLD.W / 2, FLOOR - ext.maxY);
@@ -446,7 +446,7 @@ test('fast top-tier Dragon fruits bounce off each other because they never merge
     engine.step(state, FIXED_DT);
     if (falling.vy < -CONFIG.BOUNCE_THRESHOLD) bounced = true;
   }
-  assert.equal(bounced, true, 'Dragon fruit rebounds off Dragon fruit');
+  assert.equal(bounced, true, 'Emperor axolotl rebounds off Emperor axolotl');
   engine.run(state, 3);
   assert.equal(state.merges, 0);
   assert.equal(state.bodies.length, 2);
@@ -471,7 +471,7 @@ test('floor restitution only applies above BOUNCE_THRESHOLD', () => {
   assertSane(high);
 });
 
-test('side walls and ceiling contain fruit pushed by full tilt', () => {
+test('side walls and ceiling contain axolotl pushed by full tilt', () => {
   for (const side of [-1, 1]) {
     const state = playing(`wall-${side}`);
     const body = place(state, 2, WORLD.W / 2, 420);
@@ -485,23 +485,23 @@ test('side walls and ceiling contain fruit pushed by full tilt', () => {
   }
 });
 
-test('rotated compound silhouettes and merges stay inside every corner of the closed crate', () => {
+test('rotated compound silhouettes and merges stay inside every corner of the closed tank', () => {
   for (const [tx, ty] of [[1, 0], [-1, 0], [0, -1], [1, -1], [-1, -1], [1, 1], [-1, 1]]) {
     const state = playing(`corner-${tx}-${ty}`);
     engine.setTilt(state, tx, ty);
-    const banana = place(state, tierOf('banana'), 224, 400, { angle: 0.7, spin: 6 });
-    const pineapple = place(state, tierOf('pineapple'), 224, 400, { angle: -0.4, spin: -5 });
-    const pear = place(state, tierOf('pear'), 224, 400, { angle: 1.1, spin: 4 });
+    const wild = place(state, tierOf('wild'), 224, 400, { angle: 0.7, spin: 6 });
+    const silver = place(state, tierOf('silver'), 224, 400, { angle: -0.4, spin: -5 });
+    const piebald = place(state, tierOf('piebald'), 224, 400, { angle: 1.1, spin: 4 });
     engine.run(state, 2.5);
     assert.equal(state.status, 'playing');
-    assert.ok(banana && pineapple && pear);
+    assert.ok(wild && silver && piebald);
     assert.ok(state.bodies.length >= 1);
     assertSane(state);
   }
 
   // A merge at the ceiling still clamps the newborn inside the lid.
   const topMerge = playing('top-merge');
-  const tier = tierOf('watermelon');
+  const tier = tierOf('mosaic');
   const ext = engine.tierExtents(tier, 0);
   const y = CEIL - ext.minY + 2;
   place(topMerge, tier, 160, y);
@@ -511,20 +511,20 @@ test('rotated compound silhouettes and merges stay inside every corner of the cl
   const born = topMerge.bodies.find((b) => b.tier === tier + 1);
   assert.ok(born);
   const bornExt = engine.bodyExtents(born);
-  assert.ok(born.y + bornExt.minY >= CEIL - 1e-9, 'merged Dragon fruit stays below the lid');
+  assert.ok(born.y + bornExt.minY >= CEIL - 1e-9, 'merged Emperor axolotl stays below the lid');
   assertSane(topMerge);
 });
 
-test('leading fruits merge only when their upright silhouettes actually touch', () => {
+test('leading axolotls merge only when their upright silhouettes actually touch', () => {
   const state = playing('shape-collision');
-  const pear = tierOf('pear');
-  const pearR = tiers.LIST[pear].r;
-  const ext = engine.tierExtents(pear, 0);
-  assert.ok(ext.maxX < pearR * 0.8, 'Pear sides are narrower than the nominal ladder radius');
-  assert.ok(ext.maxY > pearR * 0.9, 'Pear reaches its full height');
+  const piebald = tierOf('piebald');
+  const pearR = tiers.LIST[piebald].r;
+  const ext = engine.tierExtents(piebald, 0);
+  assert.ok(ext.maxX < pearR * 0.8, 'Piebald sides are narrower than the nominal ladder radius');
+  assert.ok(ext.maxY > pearR * 0.9, 'Piebald reaches its full height');
   const y = FLOOR - ext.maxY;
-  place(state, pear, 150, y);
-  place(state, pear, 150 + pearR * 1.8, y);
+  place(state, piebald, 150, y);
+  place(state, piebald, 150 + pearR * 1.8, y);
   engine.run(state, 0.3);
   assert.equal(state.merges, 0, 'two Pears 1.8R apart have a visible gap and must not merge');
   assert.equal(state.bodies.length, 2);
@@ -532,33 +532,33 @@ test('leading fruits merge only when their upright silhouettes actually touch', 
   assertSane(state);
 
   const close = playing('shape-collision-close');
-  place(close, pear, 150, y);
-  place(close, pear, 150 + ext.maxX * 2, y);
+  place(close, piebald, 150, y);
+  place(close, piebald, 150 + ext.maxX * 2, y);
   const events = engine.step(close, FIXED_DT);
   assert.deepEqual(events.map((e) => e.type), ['merge'], 'Pears merge when their wide bases meet');
 });
 
-test('lemon silhouette is a wide lens, not a ball', () => {
+test('golden silhouette is a wide lens, not a ball', () => {
   const R = tiers.LIST[4].r;
   const ext = engine.tierExtents(4, 0);
-  assert.ok(Math.abs(ext.maxX - R * 0.88) < 1e-6, `lemon half-width ${ext.maxX} is 0.88R`);
-  assert.ok(Math.abs(ext.maxY - R * 0.6) < 1e-6, `lemon half-height ${ext.maxY} is 0.6R`);
-  assert.ok(ext.maxX > ext.maxY * 1.4, 'lemon lens is wider than tall');
-  const state = playing('lemon-shape');
-  const lemon = place(state, 4, 224, FLOOR - ext.maxY);
-  assert.equal(engine.bodyCircles(lemon).length, 5);
-  assert.ok(Math.abs(lemon.y - (FLOOR - ext.maxY)) < 1e-9);
+  assert.ok(Math.abs(ext.maxX - R * 0.88) < 1e-6, `golden half-width ${ext.maxX} is 0.88R`);
+  assert.ok(Math.abs(ext.maxY - R * 0.6) < 1e-6, `golden half-height ${ext.maxY} is 0.6R`);
+  assert.ok(ext.maxX > ext.maxY * 1.4, 'golden lens is wider than tall');
+  const state = playing('golden-shape');
+  const golden = place(state, 4, 224, FLOOR - ext.maxY);
+  assert.equal(engine.bodyCircles(golden).length, 5);
+  assert.ok(Math.abs(golden.y - (FLOOR - ext.maxY)) < 1e-9);
   assertSane(state);
 });
 
-test('strawberry silhouette has wide shoulders and a tapered tip', () => {
+test('eyedegg silhouette has wide shoulders and a tapered tip', () => {
   const R = tiers.LIST[1].r;
   const ext = engine.tierExtents(1, 0);
   assert.equal(tiers.SHAPES[1].length, 3);
-  assert.ok(Math.abs(ext.maxX - R * 0.94) < 1e-6, `strawberry half-width ${ext.maxX} is 0.94R`);
-  assert.ok(Math.abs(ext.minY + R * 0.8) < 1e-6, `strawberry top ${ext.minY} is -0.80R`);
-  assert.ok(Math.abs(ext.maxY - R * 0.88) < 1e-6, `strawberry bottom ${ext.maxY} is +0.88R`);
-  const state = playing('strawberry-shape');
+  assert.ok(Math.abs(ext.maxX - R * 0.94) < 1e-6, `eyedegg half-width ${ext.maxX} is 0.94R`);
+  assert.ok(Math.abs(ext.minY + R * 0.8) < 1e-6, `eyedegg top ${ext.minY} is -0.80R`);
+  assert.ok(Math.abs(ext.maxY - R * 0.88) < 1e-6, `eyedegg bottom ${ext.maxY} is +0.88R`);
+  const state = playing('eyedegg-shape');
   const berry = place(state, 1, WORLD.W / 2, FLOOR - ext.maxY);
   assert.equal(engine.bodyCircles(berry).length, 3);
   assert.ok(berry.y + ext.maxY <= FLOOR + 1e-9);
@@ -566,41 +566,41 @@ test('strawberry silhouette has wide shoulders and a tapered tip', () => {
 });
 
 test('compound silhouettes match their body extents and circle counts', () => {
-  const banana = tierOf('banana');
-  const bananaExt = engine.tierExtents(banana, 0);
-  const bR = tiers.LIST[banana].r;
-  assert.equal(tiers.SHAPES[banana].length, 9);
+  const wild = tierOf('wild');
+  const bananaExt = engine.tierExtents(wild, 0);
+  const bR = tiers.LIST[wild].r;
+  assert.equal(tiers.SHAPES[wild].length, 9);
   assert.ok(Math.abs(bananaExt.maxX - bR * 1.21) < 0.01 * bR && Math.abs(bananaExt.maxY - bR * 0.7) < 0.01 * bR);
   assert.ok(Math.abs(bananaExt.minY + bR * 0.53) < 0.01 * bR);
   assert.ok(
     bananaExt.maxX - bananaExt.minX > (bananaExt.maxY - bananaExt.minY) * 1.6,
-    'banana is a long crescent silhouette'
+    'wild is a long crescent silhouette'
   );
 
-  const pineapple = tierOf('pineapple');
-  const pExt = engine.tierExtents(pineapple, 0);
-  const pR = tiers.LIST[pineapple].r;
-  assert.equal(tiers.SHAPES[pineapple].length, 7);
-  assert.ok(pExt.maxY > pExt.maxX * 1.35, 'pineapple is clearly taller than it is wide');
+  const silver = tierOf('silver');
+  const pExt = engine.tierExtents(silver, 0);
+  const pR = tiers.LIST[silver].r;
+  assert.equal(tiers.SHAPES[silver].length, 7);
+  assert.ok(pExt.maxY > pExt.maxX * 1.35, 'silver is clearly taller than it is wide');
   assert.ok(Math.abs(pExt.minX + pR * 0.58) < 1e-6 && Math.abs(pExt.maxY - pR * 0.82) < 1e-6);
 
-  const melon = tierOf('watermelon');
+  const melon = tierOf('mosaic');
   const mExt = engine.tierExtents(melon, 0);
   const mR = tiers.LIST[melon].r;
   assert.equal(tiers.SHAPES[melon].length, 7);
-  assert.ok(mExt.maxX > mR && mExt.maxY < mR, 'watermelon ellipse is wider than the nominal radius and shorter');
+  assert.ok(mExt.maxX > mR && mExt.maxY < mR, 'mosaic ellipse is wider than the nominal radius and shorter');
   assert.ok(Math.abs(mExt.maxX - mR * 1.14) < 1e-6 && Math.abs(mExt.maxY - mR * 0.84) < 1e-6);
 
-  const dragon = tiers.MAX_TIER;
-  assert.equal(tiers.LIST[dragon].id, 'dragonfruit');
-  const dExt = engine.tierExtents(dragon, 0);
-  const dR = tiers.LIST[dragon].r;
-  assert.equal(tiers.SHAPES[dragon].length, 7);
-  assert.ok(dExt.maxY > dExt.maxX, 'dragon fruit is an upright oval');
+  const emperor = tiers.MAX_TIER;
+  assert.equal(tiers.LIST[emperor].id, 'emperor');
+  const dExt = engine.tierExtents(emperor, 0);
+  const dR = tiers.LIST[emperor].r;
+  assert.equal(tiers.SHAPES[emperor].length, 7);
+  assert.ok(dExt.maxY > dExt.maxX, 'emperor axolotl is an upright oval');
   assert.ok(Math.abs(dExt.maxX - dR * 0.8) < 1e-6 && Math.abs(dExt.maxY - dR * 0.92) < 1e-6);
 
   // Every compound tier rests on its real silhouette bottom, not the nominal radius.
-  const compounds = [1, tierOf('lemon'), banana, tierOf('pear'), pineapple, melon, dragon];
+  const compounds = [1, tierOf('golden'), wild, tierOf('piebald'), silver, melon, emperor];
   for (const tier of compounds) {
     const state = playing(`compound-floor-${tier}`);
     const ext = engine.tierExtents(tier, 0);
@@ -614,39 +614,39 @@ test('compound silhouettes match their body extents and circle counts', () => {
   }
 });
 
-test('strawberry shoulders and banana tips collide at their real silhouette edges', () => {
+test('eyedegg shoulders and wild tips collide at their real silhouette edges', () => {
   const berryExt = engine.tierExtents(1, 0);
-  const gap = playing('strawberry-gap');
+  const gap = playing('eyedegg-gap');
   const sep = berryExt.maxX * 2 + 4;
   place(gap, 1, WORLD.W / 2 - sep / 2, FLOOR - berryExt.maxY);
   place(gap, 1, WORLD.W / 2 + sep / 2, FLOOR - berryExt.maxY);
   engine.run(gap, 0.2);
-  assert.equal(gap.merges, 0, 'strawberries with a visible shoulder gap do not merge');
+  assert.equal(gap.merges, 0, 'eyed eggs with a visible shoulder gap do not merge');
   assert.equal(gap.bodies.length, 2);
 
-  const berryTouch = playing('strawberry-touch');
+  const berryTouch = playing('eyedegg-touch');
   const berrySep = berryExt.maxX * 2 * 0.94;
   place(berryTouch, 1, WORLD.W / 2 - berrySep / 2, FLOOR - berryExt.maxY);
   place(berryTouch, 1, WORLD.W / 2 + berrySep / 2, FLOOR - berryExt.maxY);
   const berryEvents = engine.step(berryTouch, FIXED_DT);
   assert.deepEqual(berryEvents.map((e) => e.type), ['merge']);
 
-  const banana = tierOf('banana');
-  const bananaExt = engine.tierExtents(banana, 0);
-  const bananaGap = playing('banana-gap');
+  const wild = tierOf('wild');
+  const bananaExt = engine.tierExtents(wild, 0);
+  const bananaGap = playing('wild-gap');
   const bsep = bananaExt.maxX * 2 + 6;
-  place(bananaGap, banana, WORLD.W / 2 - bsep / 2, FLOOR - bananaExt.maxY);
-  place(bananaGap, banana, WORLD.W / 2 + bsep / 2, FLOOR - bananaExt.maxY);
+  place(bananaGap, wild, WORLD.W / 2 - bsep / 2, FLOOR - bananaExt.maxY);
+  place(bananaGap, wild, WORLD.W / 2 + bsep / 2, FLOOR - bananaExt.maxY);
   engine.run(bananaGap, 0.2);
-  assert.equal(bananaGap.merges, 0, 'banana tips with a gap do not merge');
+  assert.equal(bananaGap.merges, 0, 'wild tips with a gap do not merge');
   assert.equal(bananaGap.bodies.length, 2);
 
-  const bananaTouch = playing('banana-touch');
+  const bananaTouch = playing('wild-touch');
   const bsepTouch = bananaExt.maxX * 2 * 0.99;
-  place(bananaTouch, banana, WORLD.W / 2 - bsepTouch / 2, FLOOR - bananaExt.maxY);
-  place(bananaTouch, banana, WORLD.W / 2 + bsepTouch / 2, FLOOR - bananaExt.maxY);
+  place(bananaTouch, wild, WORLD.W / 2 - bsepTouch / 2, FLOOR - bananaExt.maxY);
+  place(bananaTouch, wild, WORLD.W / 2 + bsepTouch / 2, FLOOR - bananaExt.maxY);
   const bananaEvents = engine.step(bananaTouch, FIXED_DT);
-  assert.deepEqual(bananaEvents.map((e) => e.type), ['merge'], 'banana tips merge when they meet');
+  assert.deepEqual(bananaEvents.map((e) => e.type), ['merge'], 'wild tips merge when they meet');
   assertSane(gap);
   assertSane(bananaGap);
 });
@@ -664,14 +664,14 @@ test('merge rotation uses a wrapped circular average across ±π', () => {
 });
 
 test('rotated silhouettes change extents, containment and overfill top', () => {
-  const pear = tierOf('pear');
-  const upright = engine.tierExtents(pear, 0);
-  const turned = engine.tierExtents(pear, Math.PI / 2);
-  assert.ok(turned.maxX > upright.maxX + 10, 'rotated Pear is wider sideways');
-  assert.ok(turned.maxY < upright.maxY - 10, 'rotated Pear is shorter vertically');
+  const piebald = tierOf('piebald');
+  const upright = engine.tierExtents(piebald, 0);
+  const turned = engine.tierExtents(piebald, Math.PI / 2);
+  assert.ok(turned.maxX > upright.maxX + 10, 'rotated Piebald is wider sideways');
+  assert.ok(turned.maxY < upright.maxY - 10, 'rotated Piebald is shorter vertically');
 
   const state = playing('rotated-containment');
-  const body = place(state, pear, WORLD.LEFT, FLOOR - 10, { angle: Math.PI / 2 });
+  const body = place(state, piebald, WORLD.LEFT, FLOOR - 10, { angle: Math.PI / 2 });
   const ext = engine.bodyExtents(body);
   assert.ok(body.x + ext.minX >= WORLD.LEFT - 0.02);
   assert.ok(body.x + ext.maxX <= WORLD.RIGHT + 0.02);
@@ -683,14 +683,14 @@ test('rotated silhouettes change extents, containment and overfill top', () => {
 
   const y = WORLD.RIM_Y - (turned.minY + upright.minY) / 2;
   const rotated = playing('rotated-safe');
-  place(rotated, pear, 224, y, { angle: Math.PI / 2 });
-  assert.equal(engine.countOverfull(rotated), 0, 'rotated Pear top stays below the rim');
+  place(rotated, piebald, 224, y, { angle: Math.PI / 2 });
+  assert.equal(engine.countOverfull(rotated), 0, 'rotated Piebald top stays below the rim');
   const vertical = playing('upright-over');
-  place(vertical, pear, 224, y, { angle: 0 });
-  assert.equal(engine.countOverfull(vertical), 1, 'upright Pear top pokes above the same rim line');
+  place(vertical, piebald, 224, y, { angle: 0 });
+  assert.equal(engine.countOverfull(vertical), 1, 'upright Piebald top pokes above the same rim line');
 });
 
-test('two matching fruit merge into the next tier, score and emit one event', () => {
+test('two matching axolotl merge into the next tier, score and emit one event', () => {
   const state = playing('merge');
   const a = place(state, 0, 150, FLOOR - 14);
   const b = place(state, 0, 178, FLOOR - 14);
@@ -744,7 +744,7 @@ test('spin is capped and decays to rest quickly instead of spinning forever', ()
   assertSane(floor);
 });
 
-test('merging gives the new fruit a visible pop and shoves nearby fruit outward', () => {
+test('merging gives the new axolotl a visible pop and shoves nearby axolotl outward', () => {
   const state = playing('merge-blast');
   const berryExt = engine.tierExtents(1, 0);
   place(state, 0, 150, FLOOR - 14);
@@ -754,9 +754,9 @@ test('merging gives the new fruit a visible pop and shoves nearby fruit outward'
   const events = engine.step(state, FIXED_DT);
   assert.deepEqual(events.map((e) => e.type), ['merge']);
   const merged = state.bodies.find((b) => b.id === events[0].bodyId);
-  assert.ok(merged, 'merged fruit exists');
-  assert.ok(merged.vy < -CONFIG.MERGE_POP * 0.5, `merged fruit pops upward at ${merged.vy} u/s`);
-  assert.ok(near.vx > 20, `nearby fruit is pushed right at ${near.vx} u/s`);
+  assert.ok(merged, 'merged axolotl exists');
+  assert.ok(merged.vy < -CONFIG.MERGE_POP * 0.5, `merged axolotl pops upward at ${merged.vy} u/s`);
+  assert.ok(near.vx > 20, `nearby axolotl is pushed right at ${near.vx} u/s`);
   assert.equal(far.vx, 0);
   assert.equal(far.vy, 0);
   const startY = merged.y;
@@ -765,11 +765,11 @@ test('merging gives the new fruit a visible pop and shoves nearby fruit outward'
     engine.step(state, FIXED_DT);
     apexY = Math.min(apexY, merged.y);
   }
-  assert.ok(startY - apexY > 4, `merged fruit rose only ${startY - apexY} world units`);
+  assert.ok(startY - apexY > 4, `merged axolotl rose only ${startY - apexY} world units`);
   assertSane(state);
 });
 
-test('same-step merge shockwaves skip consumed and newly born fruit deterministically', () => {
+test('same-step merge shockwaves skip consumed and newly born axolotl deterministically', () => {
   function build() {
     const state = playing('blast-same-step');
     for (const x of [140, 168, 196, 224]) place(state, 0, x, FLOOR - 14);
@@ -794,7 +794,7 @@ test('same-step merge shockwaves skip consumed and newly born fruit deterministi
   assertSane(first.state);
 });
 
-test('merging produces every tier with the expected points and never merges the top-tier Dragon fruit', () => {
+test('merging produces every tier with the expected points and never merges the top-tier Emperor axolotl', () => {
   for (let tier = 0; tier < tiers.MAX_TIER; tier++) {
     const state = playing(`tier-${tier}`);
     const ext = engine.tierExtents(tier, 0);
@@ -810,7 +810,7 @@ test('merging produces every tier with the expected points and never merges the 
     assert.equal(state.maxTier, tier + 1);
     assert.deepEqual(events.map((e) => e.type), ['merge']);
     if (tier + 1 === tiers.MAX_TIER) {
-      assert.equal(state.status, 'playing', 'a lone top-tier Dragon fruit is safe');
+      assert.equal(state.status, 'playing', 'a lone top-tier Emperor axolotl is safe');
     }
     assertSane(state);
   }
@@ -827,7 +827,7 @@ test('merging produces every tier with the expected points and never merges the 
   assertSane(maxed);
 });
 
-test('non-matching or far-apart fruit do not merge', () => {
+test('non-matching or far-apart axolotl do not merge', () => {
   const different = playing('different');
   place(different, 0, 150, FLOOR - 14);
   place(different, 1, 150 + 19 + 14, FLOOR - 19);
@@ -860,7 +860,7 @@ test('a merge can cascade into another merge on the next fixed step', () => {
   assertSane(state);
 });
 
-test('three of a kind consume only two fruit per step; four fruit form two pairs', () => {
+test('three of a kind consume only two axolotl per step; four axolotl form two pairs', () => {
   const three = playing('three');
   [140, 168, 196].forEach((x) => place(three, 0, x, FLOOR - 14));
   engine.run(three, 0.02);
@@ -880,7 +880,7 @@ test('three of a kind consume only two fruit per step; four fruit form two pairs
   assertSane(four);
 });
 
-test('merged fruit spawned beside a wall or ceiling is clamped inside the crate', () => {
+test('merged axolotl spawned beside a wall or ceiling is clamped inside the tank', () => {
   const state = playing('edge-merge');
   const fromTier = tiers.MAX_TIER - 1;
   const ext = engine.tierExtents(fromTier, 0);
@@ -890,7 +890,7 @@ test('merged fruit spawned beside a wall or ceiling is clamped inside the crate'
   place(state, fromTier, WORLD.RIGHT, restY - h);
   engine.run(state, 0.05);
   const topTier = state.bodies.find((b) => b.tier === tiers.MAX_TIER);
-  assert.ok(topTier, 'a top-tier fruit was created');
+  assert.ok(topTier, 'a top-tier axolotl was created');
   const topExt = engine.bodyExtents(topTier);
   assert.ok(topTier.x + topExt.maxX <= WORLD.RIGHT + 1e-9);
   assert.ok(topTier.x + topExt.minX >= WORLD.LEFT - 1e-9);
@@ -898,10 +898,10 @@ test('merged fruit spawned beside a wall or ceiling is clamped inside the crate'
   assertSane(state);
 });
 
-test('overfill timer starts for countable fruit above the rim and ends the game after the grace period', () => {
+test('overfill timer starts for countable axolotl above the rim and ends the game after the grace period', () => {
   const state = playing('tower');
   placeTower(state, tiers.MAX_TIER, 3);
-  assert.equal(engine.countOverfull(state), 1, 'only the top fruit protrudes above the rim');
+  assert.equal(engine.countOverfull(state), 1, 'only the top axolotl protrudes above the rim');
   assert.deepEqual(engine.run(state, 1.0), []);
   assert.ok(Math.abs(state.overfillTimer - 1.0) < 0.02, `timer after 1s was ${state.overfillTimer}`);
   assert.equal(state.status, 'playing');
@@ -919,7 +919,7 @@ test('overfill timer starts for countable fruit above the rim and ends the game 
   assertSane(state);
 });
 
-test('freshly thrown fruit is exempt until it enters the crate or touches another fruit', () => {
+test('freshly thrown axolotl is exempt until it enters the tank or touches another axolotl', () => {
   const state = autoPlaying('incoming');
   state.spawnQueue = [state.spawnQueue[0]];
   const events = engine.step(state, FIXED_DT);
@@ -938,7 +938,7 @@ test('freshly thrown fruit is exempt until it enters the crate or touches anothe
   assert.equal(state.status, 'playing');
 });
 
-test('uncountable fruit above the rim does not advance the timer; touching another fruit makes it countable', () => {
+test('uncountable axolotl above the rim does not advance the timer; touching another axolotl makes it countable', () => {
   const floating = playing('floating');
   engine.setTilt(floating, 0, -1);
   const body = place(floating, tiers.MAX_TIER, WORLD.W / 2, RIM - 20, { countable: false });
@@ -956,31 +956,31 @@ test('uncountable fruit above the rim does not advance the timer; touching anoth
   engine.step(touching, FIXED_DT);
   assert.equal(tower[0].countable, true);
   assert.equal(tower[1].countable, true);
-  assert.equal(top.countable, true, 'contact with another fruit ends the incoming exemption');
+  assert.equal(top.countable, true, 'contact with another axolotl ends the incoming exemption');
   assert.ok(touching.overfillTimer > 0);
 });
 
-test('incoming fruit bumping each other overhead stay exempt; touching a countable fruit counts them', () => {
+test('incoming axolotl bumping each other overhead stay exempt; touching a countable axolotl counts them', () => {
   const bumped = playing('incoming-bump');
-  const cherry = place(bumped, 0, 180, RIM - 70, { countable: false });
-  const strawberry = place(bumped, 1, 180 + 14 + 19 - 2, RIM - 70, { countable: false });
+  const egg = place(bumped, 0, 180, RIM - 70, { countable: false });
+  const eyedegg = place(bumped, 1, 180 + 14 + 19 - 2, RIM - 70, { countable: false });
   engine.step(bumped, FIXED_DT);
-  assert.equal(cherry.touched, false, 'incoming fruit touching incoming fruit does not count as touching the pile');
-  assert.equal(strawberry.touched, false);
-  assert.equal(cherry.countable, false);
-  assert.equal(strawberry.countable, false);
+  assert.equal(egg.touched, false, 'incoming axolotl touching incoming axolotl does not count as touching the pile');
+  assert.equal(eyedegg.touched, false);
+  assert.equal(egg.countable, false);
+  assert.equal(eyedegg.countable, false);
   assert.equal(bumped.overfillTimer, 0);
   assertSane(bumped);
 
   const touched = playing('incoming-touch-countable');
-  place(touched, 1, 200, RIM - 70); // settled countable fruit above the rim for the test
+  place(touched, 1, 200, RIM - 70); // settled countable axolotl above the rim for the test
   const incoming = place(touched, 0, 200, RIM - 80, { countable: false });
   engine.step(touched, FIXED_DT);
-  assert.equal(incoming.countable, true, 'touching a countable fruit ends the incoming exemption');
+  assert.equal(incoming.countable, true, 'touching a countable axolotl ends the incoming exemption');
   assert.ok(touched.overfillTimer > 0);
 });
 
-test('merging two incoming fruit overhead keeps the newborn incoming; countable merges stay countable', () => {
+test('merging two incoming axolotl overhead keeps the newborn incoming; countable merges stay countable', () => {
   const incomingMerge = playing('incoming-merge');
   place(incomingMerge, 0, 180, RIM - 70, { countable: false });
   place(incomingMerge, 0, 208, RIM - 70, { countable: false });
@@ -1000,19 +1000,19 @@ test('merging two incoming fruit overhead keeps the newborn incoming; countable 
   assert.ok(countableMerge.overfillTimer > 0, 'a countable merge above the rim keeps the timer running');
 });
 
-test('tilted-up gravity holds thrown fruit at the ceiling until the 1 s fallback counts them', () => {
+test('tilted-up gravity holds thrown axolotl at the ceiling until the 1 s fallback counts them', () => {
   const state = autoPlaying('tilt-up-danger');
   state.spawnQueue = [state.spawnQueue[0]];
   engine.setTilt(state, 0, -1);
   engine.run(state, 0.4);
   assert.equal(state.bodies.length, 1);
   const body = state.bodies[0];
-  assert.ok(body.y < RIM, 'fruit held high by upward gravity');
-  assert.equal(body.countable, false, 'young thrown fruit is still exempt');
+  assert.ok(body.y < RIM, 'axolotl held high by upward gravity');
+  assert.equal(body.countable, false, 'young thrown axolotl is still exempt');
   assert.equal(state.overfillTimer, 0);
   engine.run(state, 0.8);
-  assert.equal(body.countable, true, 'fallback makes the pinned fruit countable');
-  assert.ok(state.overfillTimer > 0, 'pinned countable fruit starts the rot timer');
+  assert.equal(body.countable, true, 'fallback makes the pinned axolotl countable');
+  assert.ok(state.overfillTimer > 0, 'pinned countable axolotl starts the rot timer');
   assertSane(state);
 
   // The whole run then ends in game over if the player keeps everything pinned to the ceiling.
@@ -1049,15 +1049,15 @@ test('pausing freezes the overfill timer and resumes where it left off', () => {
   assert.equal(state.status, 'over');
 });
 
-test('addFruit validates its inputs and clamps inside the closed crate', () => {
+test('addAxolotl validates its inputs and clamps inside the closed tank', () => {
   const state = playing('validate');
-  assert.throws(() => engine.addFruit(state, -1, 224, 500), RangeError);
-  assert.throws(() => engine.addFruit(state, tiers.COUNT, 224, 500), RangeError);
-  assert.throws(() => engine.addFruit(state, 1.5, 224, 500), RangeError);
-  assert.throws(() => engine.addFruit(state, '1', 224, 500), RangeError);
-  assert.throws(() => engine.addFruit(state, 0, Number.NaN, 500), RangeError);
-  assert.throws(() => engine.addFruit(state, 0, 224, Infinity), RangeError);
-  const clamped = engine.addFruit(state, 0, -100, -1000);
+  assert.throws(() => engine.addAxolotl(state, -1, 224, 500), RangeError);
+  assert.throws(() => engine.addAxolotl(state, tiers.COUNT, 224, 500), RangeError);
+  assert.throws(() => engine.addAxolotl(state, 1.5, 224, 500), RangeError);
+  assert.throws(() => engine.addAxolotl(state, '1', 224, 500), RangeError);
+  assert.throws(() => engine.addAxolotl(state, 0, Number.NaN, 500), RangeError);
+  assert.throws(() => engine.addAxolotl(state, 0, 224, Infinity), RangeError);
+  const clamped = engine.addAxolotl(state, 0, -100, -1000);
   assert.ok(clamped.x >= WORLD.LEFT + clamped.r - EPS);
   assert.ok(clamped.y >= CEIL + clamped.r - EPS);
 });
@@ -1089,13 +1089,13 @@ test('the overfill grace expires at exactly OVERFILL_GRACE simulated seconds', (
 test('advance() at 120 Hz or 60 Hz matches exact run() over the same elapsed time', () => {
   function build() {
     const state = playing('advance-equals-run');
-    const melon = tierOf('watermelon');
+    const melon = tierOf('mosaic');
     const ext = engine.tierExtents(melon, 0);
     place(state, melon, 224, FLOOR - ext.maxY);
-    const orange = tierOf('orange');
-    const orangeR = tiers.LIST[orange].r;
-    place(state, orange, 150, FLOOR - orangeR);
-    place(state, orange, 330, FLOOR - orangeR);
+    const melanoid = tierOf('melanoid');
+    const orangeR = tiers.LIST[melanoid].r;
+    place(state, melanoid, 150, FLOOR - orangeR);
+    place(state, melanoid, 330, FLOOR - orangeR);
     engine.setTilt(state, 0.35, -0.2);
     return state;
   }
@@ -1122,23 +1122,23 @@ test('advance() at 120 Hz or 60 Hz matches exact run() over the same elapsed tim
 
 test('a merge above the rim does not reset the overfill timer', () => {
   const state = playing('merge-over-rim');
-  // Two countable Apples overlapping above the rim: they merge into a Pear that is still overfull.
-  const apple = tierOf('apple');
-  place(state, apple, WORLD.W / 2 - 60, RIM - 20);
-  place(state, apple, WORLD.W / 2 + 60, RIM - 20);
+  // Two countable Apples overlapping above the rim: they merge into a Piebald that is still overfull.
+  const copper = tierOf('copper');
+  place(state, copper, WORLD.W / 2 - 60, RIM - 20);
+  place(state, copper, WORLD.W / 2 + 60, RIM - 20);
   state.overfillTimer = 1.5;
   const events = engine.step(state, FIXED_DT);
-  assert.deepEqual(events.map((e) => [e.type, e.tier]), [['merge', apple + 1]]);
+  assert.deepEqual(events.map((e) => [e.type, e.tier]), [['merge', copper + 1]]);
   assert.equal(state.merges, 1);
-  assert.equal(state.score, tiers.pointsFor(apple + 1));
+  assert.equal(state.score, tiers.pointsFor(copper + 1));
   assert.ok(state.overfillTimer > 1.5, `timer continued from 1.5 to ${state.overfillTimer}`);
-  assert.ok(engine.countOverfull(state) >= 1, 'the larger merged fruit is still countable and overhanging');
+  assert.ok(engine.countOverfull(state) >= 1, 'the larger merged axolotl is still countable and overhanging');
   assertSane(state);
 });
 
 test('a vertical merge that saves the pile resets the overfill timer', () => {
   const state = playing('vertical-save');
-  // Bottom Cherry top sits 21 units below the rim; the touching top Cherry pokes 7 above it.
+  // Bottom Egg top sits 21 units below the rim; the touching top Egg pokes 7 above it.
   place(state, 0, 224, RIM + 35);
   place(state, 0, 224, RIM + 7);
   state.overfillTimer = 1.5;
@@ -1147,15 +1147,15 @@ test('a vertical merge that saves the pile resets the overfill timer', () => {
   assert.equal(state.score, 1);
   assert.equal(state.bodies.length, 1);
   assert.equal(state.bodies[0].tier, 1);
-  assert.ok(state.bodies[0].y - state.bodies[0].r >= RIM, 'Strawberry sits fully below the rim');
+  assert.ok(state.bodies[0].y - state.bodies[0].r >= RIM, 'Eyed egg sits fully below the rim');
   assert.equal(state.overfillTimer, 0, 'the timer resets because nothing is overfull any more');
   assert.equal(state.status, 'playing');
 });
 
-test('the 1 s fallback makes an untouched, still-floating incoming fruit countable', () => {
+test('the 1 s fallback makes an untouched, still-floating incoming axolotl countable', () => {
   const state = playing('fallback');
   engine.setTilt(state, 0, -1);
-  const body = engine.addFruit(state, 0, 240, CEIL + 100, { countable: false, vy: -400 });
+  const body = engine.addAxolotl(state, 0, 240, CEIL + 100, { countable: false, vy: -400 });
   engine.run(state, CONFIG.ENTER_FALLBACK - 0.02);
   assert.equal(body.countable, false);
   assert.ok(body.y - body.r < RIM, 'pinned near the ceiling above the rim');
@@ -1166,9 +1166,9 @@ test('the 1 s fallback makes an untouched, still-floating incoming fruit countab
   assert.ok(state.overfillTimer > 0);
 });
 
-test('throwing a batch onto a crate already packed near the ceiling stays sane and countable', () => {
+test('throwing a batch onto a tank already packed near the ceiling stays sane and countable', () => {
   const state = playing('spawn-overlap');
-  // Three top-tier Dragon fruits fill most of the crate height; the top one occupies the spawn zone.
+  // Three top-tier Emperor axolotls fill most of the tank height; the top one occupies the spawn zone.
   const tier = tiers.MAX_TIER;
   const ext = engine.tierExtents(tier, 0);
   const height = ext.maxY - ext.minY;
@@ -1182,7 +1182,7 @@ test('throwing a batch onto a crate already packed near the ceiling stays sane a
   assert.ok(spawn);
   engine.run(state, 1.0);
   const dropped = state.bodies.find((b) => b.id === spawn.bodyId);
-  assert.ok(dropped, 'spawned cherry still exists after being pushed out of the pile');
+  assert.ok(dropped, 'spawned egg still exists after being pushed out of the pile');
   assert.ok(dropped.x >= WORLD.LEFT + dropped.r - 0.05 && dropped.x <= WORLD.RIGHT - dropped.r + 0.05);
   assertSane(state);
 });
@@ -1228,7 +1228,7 @@ test('early dump skips the countdown only when playing, no boss wave, and no spa
   assert.deepEqual(engine.requestEarlyDump(state), { type: 'reject', reason: 'boss' });
 });
 
-test('every fifth batch is a boss wave with far-apart fuse fruit inside the safe area', () => {
+test('every fifth batch is a boss wave with far-apart fuse axolotl inside the safe area', () => {
   const state = autoPlaying('boss-schedule');
   engine.run(state, 1.0);
   for (let batch = 2; batch <= 4; batch++) {
@@ -1252,7 +1252,7 @@ test('every fifth batch is a boss wave with far-apart fuse fruit inside the safe
   assert.equal(state.bossRemaining, 2);
   assert.ok(Math.abs(state.bossTimer - (CONFIG.BOSS_TIME_LIMIT - FIXED_DT)) < 1e-9);
   const firstSpawn = events.find((e) => e.type === 'spawn' && e.boss);
-  assert.ok(firstSpawn, 'the first fuse fruit spawns on the same step the wave is scheduled');
+  assert.ok(firstSpawn, 'the first fuse axolotl spawns on the same step the wave is scheduled');
   assert.equal(state.spawnQueue.length, 1);
   const remaining = state.spawnQueue[0];
   assert.equal(remaining.boss, true);
@@ -1262,9 +1262,9 @@ test('every fifth batch is a boss wave with far-apart fuse fruit inside the safe
     assert.ok(spec.x >= WORLD.LEFT + r && spec.x <= WORLD.RIGHT - r);
     assert.ok(spec.y - r >= RIM && spec.y + r <= FLOOR);
   }
-  assert.ok(Math.hypot(firstSpawn.x - remaining.x, firstSpawn.y - remaining.y) > r * 4, 'first two fuse fruit spawn far apart');
+  assert.ok(Math.hypot(firstSpawn.x - remaining.x, firstSpawn.y - remaining.y) > r * 4, 'first two fuse axolotl spawn far apart');
 
-  // Countdown pauses while the boss wave is active; spawned boss fruit are inside the safe area.
+  // Countdown pauses while the boss wave is active; spawned boss axolotl are inside the safe area.
   const timerBefore = state.nextBatchTimer;
   const spawned = [firstSpawn];
   let guard = 0;
@@ -1291,12 +1291,12 @@ test('every fifth batch is a boss wave with far-apart fuse fruit inside the safe
   assert.equal(engine.bossCountFor(3), 6);
   assert.equal(engine.bossCountFor(999), CONFIG.BOSS_MAX_COUNT);
   assert.equal(engine.bossTimeForCount(2), CONFIG.BOSS_TIME_LIMIT);
-  assert.equal(engine.bossTimeForCount(4), CONFIG.BOSS_TIME_LIMIT + 2 * CONFIG.BOSS_TIME_PER_FRUIT);
+  assert.equal(engine.bossTimeForCount(4), CONFIG.BOSS_TIME_LIMIT + 2 * CONFIG.BOSS_TIME_PER_AXOLOTL);
   assert.equal(engine.bossTimeForCount(12), CONFIG.BOSS_MAX_TIME);
   assert.equal(engine.bossTimeForCount(999), CONFIG.BOSS_MAX_TIME);
   assertSane(state);
 
-  // Scheduling every boss round (2..12 fuse fruit) draws no RNG and places every fuse fruit
+  // Scheduling every boss round (2..12 fuse axolotl) draws no RNG and places every fuse axolotl
   // deterministically inside the safe area with clear spacing between neighbours.
   for (let round = 1; round <= engine.CONFIG.BOSS_MAX_COUNT / CONFIG.BOSS_COUNT_STEP; round++) {
     const s = engine.createGame({ seed: 'boss-layout-' + round });
@@ -1321,18 +1321,18 @@ test('every fifth batch is a boss wave with far-apart fuse fruit inside the safe
       const sp = specs[i];
       assert.equal(sp.boss, true);
       assert.equal(sp.tier, CONFIG.BOSS_TIER);
-      assert.ok(sp.x >= WORLD.LEFT + r2 && sp.x <= WORLD.RIGHT - r2, 'boss x inside crate');
+      assert.ok(sp.x >= WORLD.LEFT + r2 && sp.x <= WORLD.RIGHT - r2, 'boss x inside tank');
       assert.ok(sp.y - r2 >= RIM && sp.y + r2 <= FLOOR, 'boss y below rot line and above floor');
       for (let j = i + 1; j < specs.length; j++) {
         const d = Math.hypot(specs[i].x - specs[j].x, specs[i].y - specs[j].y);
-        assert.ok(d > r2 * 2 + 1, `round ${round} fuse fruit ${i}/${j} are separated (${d.toFixed(1)})`);
+        assert.ok(d > r2 * 2 + 1, `round ${round} fuse axolotl ${i}/${j} are separated (${d.toFixed(1)})`);
       }
     }
     assertSane(s);
   }
 });
 
-test('two touching fuse fruit annihilate instead of merging; clearing the wave awards the bonus and resumes batches', () => {
+test('two touching fuse axolotl annihilate instead of merging; clearing the wave awards the bonus and resumes batches', () => {
   const state = playing('boss-annihilate');
   state.batches = 5;
   state.bossRound = 1;
@@ -1346,7 +1346,7 @@ test('two touching fuse fruit annihilate instead of merging; clearing the wave a
   const r = tiers.LIST[CONFIG.BOSS_TIER].r;
   const a = place(state, CONFIG.BOSS_TIER, 180, FLOOR - r, { boss: true });
   const b = place(state, CONFIG.BOSS_TIER, 180 + 2 * r, FLOOR - r, { boss: true });
-  assert.equal(state.maxTier, 0, 'boss fruit do not count as ladder progress');
+  assert.equal(state.maxTier, 0, 'boss axolotl do not count as ladder progress');
   const events = engine.step(state, FIXED_DT);
   assert.deepEqual(events.map((e) => e.type), ['annihilate', 'boss-clear']);
   assert.equal(state.bodies.length, 0);
@@ -1361,7 +1361,7 @@ test('two touching fuse fruit annihilate instead of merging; clearing the wave a
   assert.equal(events[1].bonus, CONFIG.BOSS_CLEAR_BONUS);
   assertSane(state);
 
-  // A boss fruit never merges with a ladder fruit of the same tier index.
+  // A boss axolotl never merges with a ladder axolotl of the same tier index.
   const mixed = playing('boss-no-merge');
   mixed.batches = 5;
   mixed.bossRound = 1;
@@ -1377,7 +1377,7 @@ test('two touching fuse fruit annihilate instead of merging; clearing the wave a
   assert.equal(mixed.score, 0);
   assert.equal(mixed.bossRemaining, 4);
 
-  // Three touching fuse fruit consume only one pair per step; the third remains.
+  // Three touching fuse axolotl consume only one pair per step; the third remains.
   const three = playing('boss-three');
   three.batches = 5;
   three.bossRound = 1;
@@ -1436,7 +1436,7 @@ test('pausing freezes the boss timer and resuming continues it', () => {
   assertSane(state);
 });
 
-test('four fuse fruit can annihilate as two pairs on the same step, and a same-step pair beats expiry', () => {
+test('four fuse axolotl can annihilate as two pairs on the same step, and a same-step pair beats expiry', () => {
   const r = tiers.LIST[CONFIG.BOSS_TIER].r;
   const state = playing('boss-two-pairs');
   state.batches = 10;
@@ -1449,7 +1449,7 @@ test('four fuse fruit can annihilate as two pairs on the same step, and a same-s
   state.batchInterval = 8;
   const x0 = 110;
   for (const x of [x0, x0 + 2 * r, 260, 260 + 2 * r]) {
-    engine.addBossFruit(state, x, FLOOR - r);
+    engine.addBossAxolotl(state, x, FLOOR - r);
   }
   assert.equal(state.bodies.length, 4);
   const events = engine.step(state, FIXED_DT);
@@ -1470,8 +1470,8 @@ test('four fuse fruit can annihilate as two pairs on the same step, and a same-s
   lastStep.bossRemaining = 2;
   lastStep.bossTimeLimit = engine.bossTimeForCount(2);
   lastStep.bossTimer = FIXED_DT / 2;
-  const a = engine.addBossFruit(lastStep, 180, FLOOR - r);
-  const b = engine.addBossFruit(lastStep, 180 + 2 * r, FLOOR - r);
+  const a = engine.addBossAxolotl(lastStep, 180, FLOOR - r);
+  const b = engine.addBossAxolotl(lastStep, 180 + 2 * r, FLOOR - r);
   const evs = engine.step(lastStep, FIXED_DT);
   assert.ok(evs.some((e) => e.type === 'annihilate' && e.bodyIds.includes(a.id) && e.bodyIds.includes(b.id)));
   assert.ok(evs.some((e) => e.type === 'boss-clear'));
@@ -1489,7 +1489,7 @@ test('four fuse fruit can annihilate as two pairs on the same step, and a same-s
   expiry.bossRemaining = 2;
   expiry.bossTimeLimit = engine.bossTimeForCount(2);
   expiry.bossTimer = FIXED_DT / 2;
-  engine.addBossFruit(expiry, 180, FLOOR - r);
+  engine.addBossAxolotl(expiry, 180, FLOOR - r);
   const expiryEvents = engine.step(expiry, FIXED_DT);
   assert.ok(expiryEvents.some((e) => e.type === 'gameover' && e.reason === 'boss'));
   assert.equal(expiry.status, 'over');
@@ -1507,7 +1507,7 @@ test('overfill during a boss wave ends the run as overfill, not a boss failure',
   state.bossRemaining = 2;
   state.bossTimeLimit = engine.bossTimeForCount(2);
   state.bossTimer = 15;
-  // A three-Dragon tower pokes above the rim and drives the rot timer while the boss runs.
+  // A three-Emperor tower pokes above the rim and drives the rot timer while the boss runs.
   placeTower(state, tiers.MAX_TIER, 3);
   let events = [];
   const steps = Math.ceil(CONFIG.OVERFILL_GRACE / FIXED_DT) + 2;
@@ -1525,26 +1525,26 @@ test('overfill during a boss wave ends the run as overfill, not a boss failure',
   assertSane(state);
 });
 
-test('debug-added fuse fruit annihilates physically while counted waves still track their own pairs; addBossFruit validates input', () => {
-  assert.throws(() => engine.addBossFruit(playing('boss-add-bad'), Number.NaN, 500), /finite/);
-  assert.throws(() => engine.addBossFruit(playing('boss-add-bad'), 200, Infinity), /finite/);
+test('debug-added fuse axolotl annihilates physically while counted waves still track their own pairs; addBossAxolotl validates input', () => {
+  assert.throws(() => engine.addBossAxolotl(playing('boss-add-bad'), Number.NaN, 500), /finite/);
+  assert.throws(() => engine.addBossAxolotl(playing('boss-add-bad'), 200, Infinity), /finite/);
   const massState = playing('boss-mass');
   const normal = place(massState, 0, 100, 600);
-  assert.equal(normal.mass, tiers.LIST[0].r * tiers.LIST[0].r, 'ordinary fruit mass is r²');
-  const heavy = engine.addBossFruit(massState, 250, 500);
-  assert.equal(heavy.mass, tiers.LIST[CONFIG.BOSS_TIER].r * tiers.LIST[CONFIG.BOSS_TIER].r * CONFIG.BOSS_MASS_SCALE, 'fuse fruit mass is BOSS_MASS_SCALE × r²');
+  assert.equal(normal.mass, tiers.LIST[0].r * tiers.LIST[0].r, 'ordinary axolotl mass is r²');
+  const heavy = engine.addBossAxolotl(massState, 250, 500);
+  assert.equal(heavy.mass, tiers.LIST[CONFIG.BOSS_TIER].r * tiers.LIST[CONFIG.BOSS_TIER].r * CONFIG.BOSS_MASS_SCALE, 'fuse axolotl mass is BOSS_MASS_SCALE × r²');
   const state = playing('boss-add-physics');
   const r = tiers.LIST[CONFIG.BOSS_TIER].r;
-  // One fuse fruit drops from just above the other, so natural gravity brings them together.
-  engine.addBossFruit(state, 170, FLOOR - r);
-  engine.addBossFruit(state, 170, FLOOR - 3 * r - 0.5);
+  // One fuse axolotl drops from just above the other, so natural gravity brings them together.
+  engine.addBossAxolotl(state, 170, FLOOR - r);
+  engine.addBossAxolotl(state, 170, FLOOR - 3 * r - 0.5);
   assert.equal(state.bossActive, false);
   assert.equal(state.bossRemaining, 0);
   let annihilated = null;
   for (let i = 0; i < 120 && !annihilated; i++) {
     for (const ev of engine.step(state, FIXED_DT)) if (ev.type === 'annihilate') annihilated = ev;
   }
-  assert.ok(annihilated, 'two added fuse fruit annihilate through natural contact');
+  assert.ok(annihilated, 'two added fuse axolotl annihilate through natural contact');
   assert.equal(state.score, CONFIG.BOSS_PAIR_POINTS);
   assert.equal(state.merges, 0);
   assert.equal(state.bodies.length, 0);
@@ -1561,13 +1561,13 @@ test('debug-added fuse fruit annihilates physically while counted waves still tr
   wave.bossTimeLimit = engine.bossTimeForCount(2);
   wave.bossTimer = 15;
   wave.batchInterval = 8;
-  engine.addBossFruit(wave, 170, FLOOR - r);
-  engine.addBossFruit(wave, 170, FLOOR - 3 * r - 0.5);
+  engine.addBossAxolotl(wave, 170, FLOOR - r);
+  engine.addBossAxolotl(wave, 170, FLOOR - 3 * r - 0.5);
   let cleared = false;
   for (let i = 0; i < 120 && !cleared; i++) {
     for (const ev of engine.step(wave, FIXED_DT)) if (ev.type === 'boss-clear') cleared = true;
   }
-  assert.equal(cleared, true, 'natural fuse-fruit contact clears an active wave');
+  assert.equal(cleared, true, 'natural fuse-axolotl contact clears an active wave');
   assert.equal(wave.bossActive, false);
   assert.equal(wave.bossRemaining, 0);
   assert.equal(wave.score, CONFIG.BOSS_PAIR_POINTS + CONFIG.BOSS_CLEAR_BONUS);
@@ -1602,7 +1602,7 @@ test('dense settled piles keep pair overlaps small and spin stops (solver regres
       const ext = engine.tierExtents(tier, 0);
       const x = 80 + ((added * 67) % 288);
       const y = CEIL + CONFIG.SPAWN_TOP_PAD - ext.minY + (added % 3) * 34;
-      engine.addFruit(state, tier, x, y, { vy: 120, countable: false });
+      engine.addAxolotl(state, tier, x, y, { vy: 120, countable: false });
       added++;
       engine.run(state, 0.18);
     }
@@ -1627,12 +1627,12 @@ test('dense settled piles keep pair overlaps small and spin stops (solver regres
       if (drift > Math.PI) drift = Math.PI * 2 - drift;
       if (drift > maxDrift) maxDrift = drift;
     }
-    assert.ok(maxDrift < 0.05, `seed ${seed} settled fruit kept rotating by ${maxDrift.toFixed(3)} rad`);
+    assert.ok(maxDrift < 0.05, `seed ${seed} settled axolotl kept rotating by ${maxDrift.toFixed(3)} rad`);
     assertSane(state);
   }
 });
 
-test('long deterministic batch sessions terminate with a full crate and stay numerically sane', () => {
+test('long deterministic batch sessions terminate with a full tank and stay numerically sane', () => {
   for (const seed of ['session-a', 'session-b', 'session-c']) {
     const state = autoPlaying(seed);
     let steps = 0;

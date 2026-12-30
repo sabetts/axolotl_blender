@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const FJ = (global.FruitJumble = global.FruitJumble || {});
+  const AB = (global.AxolotlBlender = global.AxolotlBlender || {});
 
   /**
    * Zero-asset synth blips. AudioContext is created lazily and only after a user
@@ -139,5 +139,5 @@
     };
   }
 
-  FJ.audio = Object.freeze({ createAudio });
+  AB.audio = Object.freeze({ createAudio });
 })(globalThis);

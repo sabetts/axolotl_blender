@@ -1,47 +1,55 @@
 (function (global) {
   'use strict';
 
-  const FJ = (global.FruitJumble = global.FruitJumble || {});
+  const AB = (global.AxolotlBlender = global.AxolotlBlender || {});
 
   /**
-   * Static fruit ladder, smallest to largest.
+   * Axolotl life-stage ladder, smallest to largest. Two of a kind merge into the next stage:
+   * eggs hatch into a hatchling, which grows through colour morphs and textures until it
+   * reaches the Emperor axolotl.
+   *
    * `r` is the nominal collision radius in world units; `weight` is the relative chance of
-   * being thrown in with a batch (0 means the tier is merge-only).
+   * being dropped in a batch (0 means the tier is merge-only).
    * MERGE_POINTS[t] is awarded when a merge produces tier t.
+   * The palette fields are shared with the renderer:
+   *   color / dark / light — skin gradient stops
+   *   accent               — gills, fins and other soft appendages
+   *   iris                 — eye ring colour
    */
   const LIST = Object.freeze([
-    { id: 'cherry', name: 'Cherry', r: 14, weight: 34, color: '#da3940', dark: '#961d2c', light: '#ff7b70' },
-    { id: 'strawberry', name: 'Strawberry', r: 19, weight: 26, color: '#ee4c4f', dark: '#a2233a', light: '#ff9088' },
-    { id: 'grape', name: 'Grape', r: 25, weight: 19, color: '#8156c9', dark: '#4b2d86', light: '#b996f4' },
-    { id: 'lime', name: 'Lime', r: 32, weight: 13, color: '#7dbb3f', dark: '#3e7a2a', light: '#c6e86e' },
-    { id: 'lemon', name: 'Lemon', r: 40, weight: 8, color: '#f6c42f', dark: '#b17915', light: '#ffe982' },
-    { id: 'banana', name: 'Banana', r: 48, weight: 0, color: '#f7d84a', dark: '#b58a1f', light: '#fff4a6' },
-    { id: 'peach', name: 'Peach', r: 57, weight: 0, color: '#ff9b78', dark: '#c25a4e', light: '#ffd2b2' },
-    { id: 'orange', name: 'Orange', r: 67, weight: 0, color: '#f58a2c', dark: '#b15612', light: '#ffc25d' },
-    { id: 'apple', name: 'Apple', r: 78, weight: 0, color: '#d83b3d', dark: '#8c1e2a', light: '#ff7e70' },
-    { id: 'pear', name: 'Pear', r: 90, weight: 0, color: '#b8cc4a', dark: '#72852b', light: '#e5f08c' },
-    { id: 'pineapple', name: 'Pineapple', r: 102, weight: 0, color: '#e8b33c', dark: '#996717', light: '#ffe08b' },
-    { id: 'watermelon', name: 'Watermelon', r: 115, weight: 0, color: '#3f9b55', dark: '#1d6137', light: '#87d478' },
-    { id: 'dragonfruit', name: 'Dragon fruit', r: 124, weight: 0, color: '#e6437f', dark: '#9c1c50', light: '#ff9bc4' }
+    { id: 'egg', name: 'Egg', r: 14, weight: 34, color: '#cdeef0', dark: '#6fa9bd', light: '#ffffff', accent: '#ffd9a8', iris: '#2a1c33' },
+    { id: 'eyedegg', name: 'Eyed egg', r: 19, weight: 26, color: '#ffd9d2', dark: '#dd8f9c', light: '#fff6ee', accent: '#ff86ab', iris: '#2a1c33' },
+    { id: 'hatchling', name: 'Hatchling', r: 25, weight: 19, color: '#ffe2d0', dark: '#e29b8f', light: '#fff9f0', accent: '#ff7fa8', iris: '#2a1c33' },
+    { id: 'leucistic', name: 'Pink axolotl', r: 32, weight: 13, color: '#ffb1cc', dark: '#dd6292', light: '#ffe8f0', accent: '#ff5a92', iris: '#2a1c33' },
+    { id: 'golden', name: 'Golden axolotl', r: 40, weight: 8, color: '#ffd07a', dark: '#dd8b39', light: '#fff2cd', accent: '#ff9c55', iris: '#e8486a' },
+    { id: 'wild', name: 'Wild axolotl', r: 48, weight: 0, color: '#9aa85c', dark: '#586832', light: '#d8e09c', accent: '#7b8f46', iris: '#2a1c33' },
+    { id: 'melanoid', name: 'Melanoid', r: 57, weight: 0, color: '#5c4c6f', dark: '#281f37', light: '#9a88b5', accent: '#b088e0', iris: '#c9b3ff' },
+    { id: 'copper', name: 'Copper axolotl', r: 67, weight: 0, color: '#e08a50', dark: '#9b4f2b', light: '#ffc993', accent: '#ffb47c', iris: '#ffd27a' },
+    { id: 'glow', name: 'Glow axolotl', r: 78, weight: 0, color: '#b8e8b0', dark: '#4ea878', light: '#eaffdb', accent: '#7dff8f', iris: '#a6ff7a' },
+    { id: 'piebald', name: 'Piebald axolotl', r: 90, weight: 0, color: '#ffd2d9', dark: '#d98c9d', light: '#fff4f0', accent: '#ff8fb4', iris: '#47394e' },
+    { id: 'silver', name: 'Silver axolotl', r: 102, weight: 0, color: '#c8d5e8', dark: '#7d8db2', light: '#f3f7ff', accent: '#8aa5db', iris: '#5f7fd6' },
+    { id: 'mosaic', name: 'Mosaic axolotl', r: 115, weight: 0, color: '#67c7bf', dark: '#2d7d8a', light: '#d8fff3', accent: '#ff8a70', iris: '#2a1c33' },
+    { id: 'emperor', name: 'Emperor axolotl', r: 124, weight: 0, color: '#7b60d2', dark: '#38297a', light: '#dccbff', accent: '#ffd35a', iris: '#ffd35a' }
   ]);
 
-  // Collision silhouettes: each tier is approximated by a union of circles (in world units)
-  // whose extents match the drawn fruit body. Offsets rotate with the body angle.
+  // Collision silhouettes: each tier is a union of circles (in world units) whose extents match
+  // the drawn body. Offsets rotate with the body angle. Eggs, hatchlings and the classic round
+  // morphs are circles; the larger morphs have their own silhouettes (a stretched swimmer, a
+  // curled wild type, an upright teardrop, a tall capsule, a wide loaf and the Emperor's oval).
   const SHAPES = Object.freeze(
     LIST.map((t) => {
       const R = t.r;
       let circles;
-      if (t.id === 'strawberry') {
-        // Heart-berry silhouette: two wide upper shoulders and a narrower lower tip.
-        // Extents are ±0.94R wide and -0.80R..+0.88R tall; the leafy cap is decorative.
+      if (t.id === 'eyedegg') {
+        // Teardrop egg: wide shoulders, tapering to a rounded tip.
+        // Extents are ±0.94R wide and -0.80R..+0.88R tall.
         circles = [
           { x: -R * 0.3, y: -R * 0.16, r: R * 0.64 },
           { x: R * 0.3, y: -R * 0.16, r: R * 0.64 },
           { x: 0, y: R * 0.4, r: R * 0.48 }
         ];
-      } else if (t.id === 'lemon') {
-        // Lens (intersection of two overlapping circles), approximated by a five-circle
-        // chain: half-width 0.88R, half-height 0.60R.
+      } else if (t.id === 'golden') {
+        // Long lens-shaped swimmer: half-width 0.88R, half-height 0.60R.
         circles = [
           { x: -R * 0.7, y: 0, r: R * 0.18 },
           { x: -R * 0.4, y: 0, r: R * 0.48 },
@@ -49,10 +57,9 @@
           { x: R * 0.4, y: 0, r: R * 0.48 },
           { x: R * 0.7, y: 0, r: R * 0.18 }
         ];
-      } else if (t.id === 'banana') {
-        // Big curved crescent approximated by nine circles along a smile-shaped arc.
-        // Extents are ±1.21R wide and -0.53R..+0.70R tall: the hollow above the inner
-        // curve stays mostly open so neighbouring fruit can nest into the curve.
+      } else if (t.id === 'wild') {
+        // Curled wild type: a smile-shaped crescent approximated by nine circles along the arc.
+        // Extents are ±1.21R wide and -0.53R..+0.70R tall.
         circles = [
           { x: 0, y: R * 0.385, r: R * 0.314 },
           { x: -R * 0.302, y: R * 0.358, r: R * 0.311 },
@@ -64,15 +71,14 @@
           { x: -R * 1.083, y: -R * 0.403, r: R * 0.127 },
           { x: R * 1.083, y: -R * 0.403, r: R * 0.127 }
         ];
-      } else if (t.id === 'pear') {
+      } else if (t.id === 'piebald') {
+        // Upright teardrop: narrow head above a broad belly.
         circles = [
           { x: 0, y: -R * 0.4, r: R * 0.52 },
           { x: 0, y: R * 0.24, r: R * 0.73 }
         ];
-      } else if (t.id === 'pineapple') {
-        // Tall blockish rounded rectangle: one center circle plus three circles along the
-        // flat top edge and three along the bottom edge reproduce the 0.28R corner arcs and
-        // capsule body (half-width 0.58R, half-height 0.82R). Crown is decorative.
+      } else if (t.id === 'silver') {
+        // Tall rounded capsule: half-width 0.58R, half-height 0.82R.
         circles = [
           { x: 0, y: -R * 0.54, r: R * 0.28 },
           { x: -R * 0.3, y: -R * 0.54, r: R * 0.28 },
@@ -82,9 +88,8 @@
           { x: -R * 0.3, y: R * 0.54, r: R * 0.28 },
           { x: R * 0.3, y: R * 0.54, r: R * 0.28 }
         ];
-      } else if (t.id === 'watermelon') {
-        // Wide ellipse: half-width 1.14R, half-height 0.84R, with four diagonal filler
-        // circles so the shoulder curves match the drawn ellipse.
+      } else if (t.id === 'mosaic') {
+        // Wide loaf: half-width 1.14R, half-height 0.84R.
         circles = [
           { x: -R * 0.52, y: 0, r: R * 0.62 },
           { x: 0, y: 0, r: R * 0.84 },
@@ -94,9 +99,8 @@
           { x: R * 0.5, y: -R * 0.47, r: R * 0.3 },
           { x: R * 0.5, y: R * 0.47, r: R * 0.3 }
         ];
-      } else if (t.id === 'dragonfruit') {
-        // Upright oval: half-width 0.80R, half-height 0.92R, with four small diagonal
-        // circles matching the ellipse body. Leafy scales are decorative.
+      } else if (t.id === 'emperor') {
+        // Upright oval: half-width 0.80R, half-height 0.92R.
         circles = [
           { x: 0, y: -R * 0.3, r: R * 0.62 },
           { x: 0, y: 0, r: R * 0.8 },
@@ -115,7 +119,7 @@
 
   const MERGE_POINTS = Object.freeze(LIST.map((_, tier) => (tier === 0 ? 0 : (tier * (tier + 1)) / 2)));
 
-  FJ.tiers = Object.freeze({
+  AB.tiers = Object.freeze({
     LIST,
     SHAPES,
     COUNT: LIST.length,

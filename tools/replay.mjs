@@ -1,5 +1,5 @@
 /**
- * Replay and fixture tool for Fruit Jumble.
+ * Replay and fixture tool for Axolotl Blender.
  *
  * Verify the committed smoke fixture:
  *   node tools/replay.mjs --fixture tests/fixtures/smoke-replay.json
@@ -56,7 +56,7 @@ function parseArgs(argv) {
 }
 
 function help() {
-  console.log(`Fruit Jumble replay tool
+  console.log(`Axolotl Blender replay tool
 
 Usage:
   node tools/replay.mjs [--fixture PATH]        verify a fixture (default: tests/fixtures/smoke-replay.json)
