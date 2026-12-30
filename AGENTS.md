@@ -260,7 +260,9 @@ Subagent reviews are part of the workflow, not a formality.
 - [ ] New behaviour has unit/E2E coverage and no debug hook leaks outside `?debug=1`.
 - [ ] Screenshots regenerated and reviewed at 320×568, 390×844 and 1280×800; no overflow/clipping.
 - [ ] `README.md`, `AGENTS.md`, `docs/RULES.md`, `docs/TESTING.md`, `tools/README.md`,
-      `docs/REVIEWS.md` are accurate; `docs/screenshot-play.png` reflects the current art.
+      `docs/REVIEWS.md` are accurate; `docs/screenshot-play.png` and the README gallery
+      (`screenshot-start.png`, `screenshot-boss.png`, `screenshot-danger.png`) reflect the
+      current art.
 - [ ] Changes committed at logical points with the rebuilt `index.html`.
 
 ## Do-not-do list
