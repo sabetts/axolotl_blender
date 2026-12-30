@@ -68,7 +68,7 @@ export function createBot() {
     // inside the safe ring and should not trigger the proactive near-rim bias.
     const danger = bossMode ? state.overfillTimer > 0 : state.overfillTimer > 0 || dangerBodies(state).length > 0;
 
-    // Danger: push straight down and slightly toward the middle of the bin.
+    // Danger: push straight down and slightly toward the middle of the tank.
     if (danger) {
       let sx = 0;
       let sy = 0;

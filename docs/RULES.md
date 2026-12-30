@@ -64,7 +64,7 @@ drawn outside or over the collision silhouette and never collide. `engine.tierEx
 `engine.bodyExtents` and `engine.bodyCircles` are the geometry source of truth. The E2E audit
 checks that the drawn torso reaches the silhouette within 0.94–1.22× sideways/below and up to
 1.35R on top (decorative plumes), that at least 93% of each compound silhouette is covered by
-art, and that decorative art never exceeds 30% of the silhouette's in-bounds footprint (the wild
+art, and that at most 30% of the in-bounds drawn art lies outside the collision union (the wild
 axolotl's separate head lobe and gills account for most of that allowance).
 
 ## World and constants
@@ -148,8 +148,8 @@ starts `ready` with no bodies, `nextId = 1`, and `rngState = hashSeed(seed)` (de
     `start()`, not by `step`, so it emits no `batch` event);
   - if `spawnQueue` is non-empty, subtract `dt` from `spawnTimer`; at `<= 0` shift one spec and
     create the body. Normal spawns appear at
-    `y = TOP_Y + SPAWN_TOP_PAD - tierExtents(tier, 0).minY` (just above the ceiling until they
-    fall in) with `countable = false`; fuse axolotls appear at their spec position with
+    `y = TOP_Y + SPAWN_TOP_PAD - tierExtents(tier, 0).minY` (silhouette top just under the lid
+    at `TOP_Y + 4`) with `countable = false`; fuse axolotls appear at their spec position with
     `countable = true, boss = true` and are clamped inside the tank. Emit
     `{type:'spawn', bodyId, tier, x, y, r, batch, boss}` and `spawnTimer += SPAWN_STAGGER`
     (the remainder carries so spawns average exactly 0.085 s on the 1/120 s grid). Non-boss
@@ -197,8 +197,8 @@ starts `ready` with no bodies, `nextId = 1`, and `rngState = hashSeed(seed)` (de
   iteration 0 and, after the solver/merges, top the attacker's outward rebound up to
   `AXOLOTL_RESTITUTION (0.30) * approach`. Same-tier contacts below tier 12 merge and skip this
   bounce; fast Emperor-to-Emperor contacts still bounce.
-- Merge: when two non-boss countable bodies of the same tier `< MAX_TIER` touch, the pair is
-  recorded in deterministic body-id order. Each body participates in at most one merge per
+- Merge: when two non-boss bodies (countable or incoming) of the same tier `< MAX_TIER` touch,
+  the pair is recorded in deterministic body-id order. Each body participates in at most one merge per
   step. The result spawns at the clamped midpoint with mass-weighted velocity minus a pop impulse
   `MERGE_POP * (0.75 + r / 180)`, the circular-mean angle, spin `(a.spin + b.spin) * 0.4`, and
   `countable = a.countable || b.countable`, `age = max(a.age, b.age)`. A deterministic shockwave
@@ -259,8 +259,9 @@ one-frame bob never flashes the warning; the engine timer itself starts immediat
     golden crown).
 - **Fuse axolotl**: dark violet body with glowing cyan fissures, magenta/cyan gills, slit-pupil
   yellow eyes and a soft plasma aura. Same collision circle (tier 3) as a Pink axolotl.
-- **Ragdoll appendages**: every post-egg stage has a cosmetic rig of pendulums — six gills (three
-  per side, except the one-sided Golden and Wild rigs), two or more legs, and a two-segment tail.
+- **Ragdoll appendages**: every hatched stage (Hatchling onward; Egg and Eyed egg have no
+  rig) has a cosmetic rig of pendulums — six gills (three per side, except the one-sided Golden
+  and Wild rigs), two legs, and a two-segment tail.
   Each appendage is simulated as a damped spring in **world angle space**, anchored to its
   body: the spring pulls toward `body.angle + restAngle`, damping is relative to the body's
   `spin`, and gravity (`engine.gravityDir`) applies a pendulum torque. When an axolotl is flung,
@@ -270,11 +271,25 @@ one-frame bob never flashes the warning; the engine timer itself starts immediat
   initialises fresh at rest for newborn bodies, drops entries when bodies disappear and resets
   on a new game. Reduced motion skips the sim and draws appendages at their rest angles.
   `renderer.getRagdollDebug()` (wired to `__axolotlBlender.ragdoll()` in debug mode) exposes the
-  current world angles plus rest angles and is cosmetic only.
+  current world angles plus rest angles and is cosmetic only. Tails are drawn as their own layer
+  over the torso from a hip/rim root, so the swing stays visible even when the curl sits inside
+  the silhouette; every hatched rig except the Wild morph has tail rest art that reaches past
+  the torso silhouette on at least one side (Wild's tail lies along its crescent arm instead and
+  is still visible because tails draw over the torso). Gills sit behind the torso, legs in front.
+- **Clipping**: water, danger wash/line, bodies and FX are all clipped to the rounded tank
+  interior (glass to glass, lid to floor), so decorative gills/legs/tails pressed against a wall
+  tuck behind the side frame instead of painting over it.
+- **Diagnostic export**: `AB.render.drawLimbs(ctx, tierIndex, R, opts)` draws only the
+  appendages (rest pose, optionally `{boss:true}`, `{part:'gills'|'tail'|'legs'}`, or
+  `{pxPerUnit}` for the cached-sprite path). The E2E limb audit compares the live and cached
+  paths for every morph and measures tail protrusion.
 - **Caching**: the static backdrop and tank are cached offscreen per view; torso art is cached
-  per tier at device resolution (`1.35R` half-size) while appendages are drawn live. Preview
-  canvases (start ladder, menu fuse preview, results biggest morph) draw the full axolotl
-  dynamically at rest.
+  per tier at device resolution (`1.35R` half-size). Each gill, leg and tail segment is cached
+  as a small root-local sprite per morph/limb/pixel size and drawn rotated about its anchor each
+  frame (the tail's fin membrane stays live because it spans both segments); the limb cache is
+  cleared with the scene cache and bounded at 220 entries. Preview canvases (start ladder, menu
+  fuse preview, results biggest morph) draw the full axolotl dynamically at rest. Under reduced
+  motion appendages are still drawn, at their rest angles, with no simulation.
 - **Collision audit**: the E2E silhouette test rasterises `drawAxolotl` for every tier and
   enforces the extents/coverage allowances listed under Collision silhouettes.
 

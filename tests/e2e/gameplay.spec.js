@@ -26,12 +26,12 @@ function formatClock(seconds) {
 async function addMergingPair(page, tier = 0, x = 180) {
   return page.evaluate(
     ({ tier, x }) => {
-      const fj = window.__axolotlBlender;
-      const floor = fj.world.FLOOR_Y;
-      const r = fj.tiers[tier].r;
-      fj.addAxolotl(tier, x, floor - r);
-      fj.addAxolotl(tier, x + 2 * r, floor - r);
-      return fj.step(0.08);
+      const ab = window.__axolotlBlender;
+      const floor = ab.world.FLOOR_Y;
+      const r = ab.tiers[tier].r;
+      ab.addAxolotl(tier, x, floor - r);
+      ab.addAxolotl(tier, x + 2 * r, floor - r);
+      return ab.step(0.08);
     },
     { tier, x }
   );
@@ -175,14 +175,14 @@ test.describe('phone gameplay', () => {
     // A real merge updates score, best, biggest axolotl and the over card later.
     await page.evaluate(() => window.__axolotlBlender.freeze(true));
     const merged = await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
-      fj.setTilt(0, 0);
-      fj.clearSpawns();
-      const floor = fj.world.FLOOR_Y;
-      const r = fj.tiers[0].r;
-      fj.addAxolotl(0, 150, floor - r);
-      fj.addAxolotl(0, 150 + 2 * r, floor - r);
-      return fj.step(0.12);
+      const ab = window.__axolotlBlender;
+      ab.setTilt(0, 0);
+      ab.clearSpawns();
+      const floor = ab.world.FLOOR_Y;
+      const r = ab.tiers[0].r;
+      ab.addAxolotl(0, 150, floor - r);
+      ab.addAxolotl(0, 150 + 2 * r, floor - r);
+      return ab.step(0.12);
     });
     expect(merged.merges).toBeGreaterThanOrEqual(1);
     expect(merged.score).toBeGreaterThanOrEqual(1);
@@ -194,7 +194,7 @@ test.describe('phone gameplay', () => {
     expect(errors).toEqual([]);
   });
 
-  test('batches arrive on the countdown, update the HUD, and upward tilt can lift axolotl to the ceiling', async ({ page }) => {
+  test('batches arrive on the countdown, update the HUD, and upward tilt can lift axolotls to the lid', async ({ page }) => {
     const errors = watchErrors(page);
     await openDebug(page, { seed: 'e2e-batches' });
     await hideDebugPanel(page);
@@ -205,7 +205,7 @@ test.describe('phone gameplay', () => {
     expect(snap.batches).toBe(1);
     expect(snap.bodies.length).toBeGreaterThan(0);
     expect(snap.pendingSpawns).toBeGreaterThan(0);
-    // Freshly thrown axolotl overhead are still incoming (even if they bump or merge), so no warning yet.
+    // Freshly dropped axolotls overhead are still incoming (even if they bump or merge), so no warning yet.
     expect(snap.overfillTimer).toBe(0);
     await expect(page.locator('#danger')).toBeHidden();
     await expect(page.getByTestId('next-name')).toHaveText(snap.nextBatchTimer.toFixed(1) + 's');
@@ -220,7 +220,7 @@ test.describe('phone gameplay', () => {
     await expect(page.locator('#live')).toContainText('Batch 2 incoming');
     expect(snap.pendingSpawns).toBeGreaterThan(0);
 
-    // Tilting fully up pulls existing axolotl from the floor to the ceiling and starts the rot timer.
+    // Tilting fully up pulls countable axolotls from the floor to the lid and starts the drying timer.
     await page.evaluate(() => window.__axolotlBlender.setTilt(0, -1));
     snap = await debugStep(page, 1.1);
     expect(snap.status).toBe('playing');
@@ -282,7 +282,7 @@ test.describe('phone gameplay', () => {
     const playPoint = await worldToClient(page, 224, 430);
     const afterThumb = await page.evaluate(
       ({ marginPoint, playPoint }) => {
-        const fj = window.__axolotlBlender;
+        const ab = window.__axolotlBlender;
         const canvas = document.getElementById('game');
         const pe = (type, id, primary, pt, buttons) =>
           new PointerEvent(type, {
@@ -299,7 +299,7 @@ test.describe('phone gameplay', () => {
         canvas.dispatchEvent(pe('pointerdown', 21, true, marginPoint, 1));
         canvas.dispatchEvent(pe('pointerdown', 22, false, playPoint, 1));
         canvas.dispatchEvent(pe('pointermove', 22, false, { x: playPoint.x + 80, y: playPoint.y }, 1));
-        return fj.snapshot().tiltX;
+        return ab.snapshot().tiltX;
       },
       { marginPoint, playPoint }
     );
@@ -317,7 +317,7 @@ test.describe('phone gameplay', () => {
     const b = await worldToClient(page, 360, 430);
     const result = await page.evaluate(
       ({ a, b }) => {
-        const fj = window.__axolotlBlender;
+        const ab = window.__axolotlBlender;
         const canvas = document.getElementById('game');
         const pe = (type, id, primary, pt, buttons) =>
           new PointerEvent(type, {
@@ -335,7 +335,7 @@ test.describe('phone gameplay', () => {
         canvas.dispatchEvent(pe('pointerdown', 12, false, b, 1));
         canvas.dispatchEvent(pe('pointermove', 12, false, b, 1));
         canvas.dispatchEvent(pe('pointerup', 12, false, b, 0));
-        const afterSecond = fj.snapshot().tiltX;
+        const afterSecond = ab.snapshot().tiltX;
         canvas.dispatchEvent(pe('pointermove', 11, true, { x: a.x + 80, y: a.y }, 1));
         return { afterSecond };
       },
@@ -439,7 +439,7 @@ test.describe('phone gameplay', () => {
     await page.keyboard.press('p');
     await expect(page.locator('#overlay')).toHaveAttribute('data-screen', 'menu');
     await expect(page.locator('#card-menu')).toBeVisible();
-    await expect(page.getByTestId('rot-legend')).toContainText('Waterline');
+    await expect(page.getByTestId('waterline-legend')).toContainText('Waterline');
     await expect(page.getByTestId('resume')).toBeFocused();
     expect(await page.evaluate(() => document.getElementById('hud').inert && document.getElementById('game').inert)).toBe(true);
     expect((await snapshot(page)).status).toBe('paused');
@@ -523,15 +523,17 @@ test.describe('phone gameplay', () => {
     await page.locator('#btn-menu').click();
     await expect(page.locator('#card-menu')).toBeVisible();
     const beforeRestart = await snapshot(page);
-    await debugStep(page, 0.4);
+    expect((await debugStep(page, 0.4)).time).toBe(beforeRestart.time);
     await page.getByTestId('restart').click();
     await expect(page.locator('#card-menu')).toBeVisible();
     await expect(page.getByTestId('restart')).toHaveText('Tap again to start over');
-    expect((await snapshot(page)).status).toBe('paused');
+    const armed = await snapshot(page);
+    expect(armed.status).toBe('paused');
+    expect(armed.time).toBe(beforeRestart.time);
+    // While the dialog is open and the run is paused, debug stepping cannot advance the clock.
     await debugStep(page, 0.4);
     const pausedSnap = await snapshot(page);
-    expect(pausedSnap.time).toBe((await snapshot(page)).time);
-    expect(pausedSnap.score).toBeGreaterThanOrEqual(0);
+    expect(pausedSnap.time).toBe(armed.time);
     await page.getByTestId('restart').click();
     await expect(page.locator('#overlay')).toBeHidden();
     await expect.poll(async () => (await snapshot(page)).status).toBe('playing');
@@ -575,15 +577,15 @@ test.describe('phone gameplay', () => {
 
     // Freeze the realtime loop and earn exactly one point by merging two cherries.
     const merged = await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
-      fj.freeze(true);
-      fj.setTilt(0, 0);
-      fj.clearSpawns();
-      const floor = fj.world.FLOOR_Y;
-      const r = fj.tiers[0].r;
-      fj.addAxolotl(0, 150, floor - r);
-      fj.addAxolotl(0, 150 + 2 * r, floor - r);
-      return fj.step(1.2);
+      const ab = window.__axolotlBlender;
+      ab.freeze(true);
+      ab.setTilt(0, 0);
+      ab.clearSpawns();
+      const floor = ab.world.FLOOR_Y;
+      const r = ab.tiers[0].r;
+      ab.addAxolotl(0, 150, floor - r);
+      ab.addAxolotl(0, 150 + 2 * r, floor - r);
+      return ab.step(1.2);
     });
     expect(merged.score).toBe(1);
     expect(merged.merges).toBe(1);
@@ -653,6 +655,8 @@ test.describe('phone gameplay', () => {
     await page.addInitScript(() => {
       localStorage.setItem('shakeit.best.v1', '4321');
       localStorage.setItem('shakeit.muted.v1', '1');
+      localStorage.setItem('fruitjumble.best.v1', '4322');
+      localStorage.setItem('fruitjumble.muted.v1', '1');
     });
     await openDebug(page, { seed: 'e2e-storage-keys' });
     await hideDebugPanel(page);
@@ -668,9 +672,12 @@ test.describe('phone gameplay', () => {
     const stored = await page.evaluate(() => ({
       best: localStorage.getItem('axolotlblender.best.v1'),
       muted: localStorage.getItem('axolotlblender.muted.v1'),
-      legacyBest: localStorage.getItem('shakeit.best.v1')
+      legacyBest: localStorage.getItem('shakeit.best.v1'),
+      legacyMuted: localStorage.getItem('shakeit.muted.v1'),
+      oldFruitBest: localStorage.getItem('fruitjumble.best.v1'),
+      oldFruitMuted: localStorage.getItem('fruitjumble.muted.v1')
     }));
-    expect(stored).toEqual({ best: '1', muted: '1', legacyBest: '4321' });
+    expect(stored).toEqual({ best: '1', muted: '1', legacyBest: '4321', legacyMuted: '1', oldFruitBest: '4322', oldFruitMuted: '1' });
     expect(errors).toEqual([]);
   });
 
@@ -688,10 +695,10 @@ test.describe('phone gameplay', () => {
     await hideDebugPanel(page);
     await startPlaying(page);
     const prepared = await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
-      fj.freeze(true);
-      fj.clearSpawns();
-      return fj.snapshot();
+      const ab = window.__axolotlBlender;
+      ab.freeze(true);
+      ab.clearSpawns();
+      return ab.snapshot();
     });
     expect(prepared.status).toBe('playing');
     const snap = await addMergingPair(page, 0, 180);
@@ -742,18 +749,18 @@ test.describe('phone gameplay', () => {
 
     // Presentation debounce: below the shared 0.1 s threshold the pill stays hidden; at/above it appears.
     const thresholds = await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
+      const ab = window.__axolotlBlender;
       const pill = document.getElementById('danger');
-      fj.freeze(true);
-      fj.setOverfill(0.05);
-      const below = { hidden: pill.hidden, timer: fj.snapshot().overfillTimer };
-      fj.setOverfill(0.1);
+      ab.freeze(true);
+      ab.setOverfill(0.05);
+      const below = { hidden: pill.hidden, timer: ab.snapshot().overfillTimer };
+      ab.setOverfill(0.1);
       const at = { hidden: pill.hidden };
-      fj.setOverfill(0.2);
-      fj.setOverfill(0);
+      ab.setOverfill(0.2);
+      ab.setOverfill(0);
       const cleared = { hidden: pill.hidden };
-      fj.setOverfill(0.2);
-      fj.freeze(false);
+      ab.setOverfill(0.2);
+      ab.freeze(false);
       return { below, at, cleared };
     });
     expect(thresholds.below).toEqual({ hidden: true, timer: 0.05 });
@@ -815,13 +822,13 @@ test.describe('phone gameplay', () => {
     await hideDebugPanel(page);
     await startPlaying(page);
     const setup = await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
-      fj.clearBodies();
-      const floor = fj.world.FLOOR_Y;
-      const r = fj.tiers[0].r;
-      const a = fj.addAxolotl(0, 90, floor - r);
-      const b = fj.addAxolotl(0, 240, floor - r);
-      return { ids: [a.id, b.id], merges: fj.snapshot().merges };
+      const ab = window.__axolotlBlender;
+      ab.clearBodies();
+      const floor = ab.world.FLOOR_Y;
+      const r = ab.tiers[0].r;
+      const a = ab.addAxolotl(0, 90, floor - r);
+      const b = ab.addAxolotl(0, 240, floor - r);
+      return { ids: [a.id, b.id], merges: ab.snapshot().merges };
     });
     await dragTilt(page, 90, 0, { release: false });
     await expect.poll(async () => {
@@ -910,15 +917,15 @@ test.describe('phone gameplay', () => {
     await hideDebugPanel(page);
     await startPlaying(page);
     const result = await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
-      fj.freeze(true);
-      fj.setTilt(0, 0);
-      fj.clearSpawns();
-      const rim = fj.world.RIM_Y;
-      fj.addAxolotl(0, 150, rim - 40);
-      fj.addAxolotl(0, 178, rim - 40);
-      fj.setOverfill(fj.config.OVERFILL_GRACE - fj.config.FIXED_DT);
-      const snap = fj.step(fj.config.FIXED_DT);
+      const ab = window.__axolotlBlender;
+      ab.freeze(true);
+      ab.setTilt(0, 0);
+      ab.clearSpawns();
+      const rim = ab.world.RIM_Y;
+      ab.addAxolotl(0, 150, rim - 40);
+      ab.addAxolotl(0, 178, rim - 40);
+      ab.setOverfill(ab.config.OVERFILL_GRACE - ab.config.FIXED_DT);
+      const snap = ab.step(ab.config.FIXED_DT);
       return {
         status: snap.status,
         score: snap.score,
@@ -942,9 +949,9 @@ test.describe('phone gameplay', () => {
     await hideDebugPanel(page);
     await startPlaying(page);
     await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
-      fj.freeze(true);
-      fj.setTilt(0, 0);
+      const ab = window.__axolotlBlender;
+      ab.freeze(true);
+      ab.setTilt(0, 0);
     });
 
     // While batch 1 is still dropping, the card shows Landing… and is not actionable.
@@ -1008,12 +1015,12 @@ test.describe('phone gameplay', () => {
     await hideDebugPanel(page);
     await startPlaying(page);
     const scheduled = await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
-      fj.freeze(true);
-      fj.setTilt(0, 0);
-      fj.clearSpawns();
-      for (let i = 0; i < 4; i++) fj.nextBatch();
-      return fj.snapshot();
+      const ab = window.__axolotlBlender;
+      ab.freeze(true);
+      ab.setTilt(0, 0);
+      ab.clearSpawns();
+      for (let i = 0; i < 4; i++) ab.nextBatch();
+      return ab.snapshot();
     });
     expect(scheduled.batches).toBe(5);
     expect(scheduled.bossActive).toBe(true);
@@ -1073,11 +1080,11 @@ test.describe('phone gameplay', () => {
 
     // A controlled touching fuse pair annihilates, clears the wave, awards 75 total and restores HUD.
     await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
-      const floor = fj.world.FLOOR_Y;
-      const r = fj.tiers[fj.config.BOSS_TIER].r;
-      fj.addBossAxolotl(180, floor - r);
-      fj.addBossAxolotl(180 + 2 * r, floor - r);
+      const ab = window.__axolotlBlender;
+      const floor = ab.world.FLOOR_Y;
+      const r = ab.tiers[ab.config.BOSS_TIER].r;
+      ab.addBossAxolotl(180, floor - r);
+      ab.addBossAxolotl(180 + 2 * r, floor - r);
     });
     snap = await debugStep(page, 0.02);
     await waitFrames(page, 2);
@@ -1104,13 +1111,13 @@ test.describe('phone gameplay', () => {
     await hideDebugPanel(page);
     await startPlaying(page);
     const scheduled = await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
-      fj.freeze(true);
-      fj.setTilt(0, 0);
-      fj.clearSpawns();
-      for (let i = 0; i < 4; i++) fj.nextBatch();
-      fj.clearSpawns(); // leave the two fuse axolotls unspawned; the countdown still runs out
-      return fj.snapshot();
+      const ab = window.__axolotlBlender;
+      ab.freeze(true);
+      ab.setTilt(0, 0);
+      ab.clearSpawns();
+      for (let i = 0; i < 4; i++) ab.nextBatch();
+      ab.clearSpawns(); // leave the two fuse axolotls unspawned; the countdown still runs out
+      return ab.snapshot();
     });
     expect(scheduled.bossActive).toBe(true);
     const snap = await debugStep(page, scheduled.bossTimeLimit + 0.2);
@@ -1137,11 +1144,11 @@ test.describe('phone gameplay', () => {
     await hideDebugPanel(page);
     await startPlaying(page);
     await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
-      fj.freeze(true);
-      fj.setTilt(0, 0);
-      fj.clearSpawns();
-      for (let i = 0; i < 4; i++) fj.nextBatch();
+      const ab = window.__axolotlBlender;
+      ab.freeze(true);
+      ab.setTilt(0, 0);
+      ab.clearSpawns();
+      for (let i = 0; i < 4; i++) ab.nextBatch();
     });
     let snap = await debugStep(page, 0.4);
     expect(snap.bossActive).toBe(true);
@@ -1208,12 +1215,12 @@ test.describe('articulated axolotls', () => {
     await hideDebugPanel(page);
     await startPlaying(page);
     const body = await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
-      fj.setTilt(0, 0);
-      fj.clearSpawns();
-      fj.freeze(false);
+      const ab = window.__axolotlBlender;
+      ab.setTilt(0, 0);
+      ab.clearSpawns();
+      ab.freeze(false);
       // Drop a pink axolotl spinning fast so every limb trails behind the body rotation.
-      return fj.addAxolotl(3, 224, 330, { spin: 11, vy: -260, vx: 90 });
+      return ab.addAxolotl(3, 224, 330, { spin: 11, vy: -260, vx: 90 });
     });
     await expect.poll(async () => {
       const state = await page.evaluate(() => ({
@@ -1242,14 +1249,14 @@ test.describe('articulated axolotls', () => {
 
     // A fresh merge gives the newborn its own resting pose rather than inheriting stale limbs.
     const merged = await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
-      fj.freeze(true);
-      fj.clearBodies();
-      const floor = fj.world.FLOOR_Y;
-      const r = fj.tiers[3].r;
-      fj.addAxolotl(3, 170, floor - r);
-      fj.addAxolotl(3, 170 + 2 * r, floor - r);
-      const snap = fj.step(1.2);
+      const ab = window.__axolotlBlender;
+      ab.freeze(true);
+      ab.clearBodies();
+      const floor = ab.world.FLOOR_Y;
+      const r = ab.tiers[3].r;
+      ab.addAxolotl(3, 170, floor - r);
+      ab.addAxolotl(3, 170 + 2 * r, floor - r);
+      const snap = ab.step(1.2);
       return { bodies: snap.bodies };
     });
     expect(merged.bodies.length).toBe(1);
@@ -1261,6 +1268,64 @@ test.describe('articulated axolotls', () => {
     expect(errors).toEqual([]);
   });
 
+  test('one-sided morph rigs, fuse axolotls, pose pruning, reduced-motion toggle and new-game reset', async ({ page }) => {
+    const errors = watchErrors(page);
+    await openDebug(page, { seed: 'e2e-ragdoll-rigs' });
+    await hideDebugPanel(page);
+    await startPlaying(page);
+    const ids = await page.evaluate(() => {
+      const ab = window.__axolotlBlender;
+      ab.freeze(true);
+      ab.setTilt(0, 0);
+      ab.clearBodies();
+      return {
+        golden: ab.addAxolotl(4, 120, 300).id,
+        wild: ab.addAxolotl(5, 320, 300).id,
+        boss: ab.addBossAxolotl(224, 480).id
+      };
+    });
+    await waitFrames(page, 3);
+    const rigs = await page.evaluate(() => window.__axolotlBlender.ragdoll());
+    const byId = (id) => rigs.find((p) => p.id === id);
+    // Golden and Wild are drawn in profile, so they have a single fan of three gills.
+    expect(byId(ids.golden)).toBeTruthy();
+    expect(byId(ids.golden).gills.length).toBe(3);
+    expect(byId(ids.wild)).toBeTruthy();
+    expect(byId(ids.wild).gills.length).toBe(3);
+    expect(byId(ids.boss).boss).toBe(true);
+    expect(byId(ids.boss).gills.length).toBe(6);
+    for (const id of Object.values(ids)) {
+      expect(byId(id).legs.length).toBe(2);
+      expect(byId(id).tail.length).toBe(2);
+      expect(byId(id).restGills.length).toBe(byId(id).gills.length);
+      expect(byId(id).restLegs.length).toBe(2);
+      expect(byId(id).restTail.length).toBe(2);
+    }
+
+    // Removing bodies prunes their ragdoll poses on the next render.
+    await page.evaluate(() => window.__axolotlBlender.clearBodies());
+    await waitFrames(page, 3);
+    expect(await page.evaluate(() => window.__axolotlBlender.ragdoll())).toEqual([]);
+    await page.evaluate(() => window.__axolotlBlender.addAxolotl(3, 200, 300));
+    await waitFrames(page, 3);
+    expect((await page.evaluate(() => window.__axolotlBlender.ragdoll())).length).toBe(1);
+
+    // Toggling reduced motion mid-run clears live poses and stops simulating...
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await waitFrames(page, 3);
+    expect(await page.evaluate(() => window.__axolotlBlender.ragdoll())).toEqual([]);
+    // ...and switching back resumes with fresh poses.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await waitFrames(page, 3);
+    expect((await page.evaluate(() => window.__axolotlBlender.ragdoll())).length).toBe(1);
+
+    // A new game resets ragdoll state.
+    await page.evaluate(() => window.__axolotlBlender.newGame('e2e-ragdoll-reset'));
+    await waitFrames(page, 3);
+    expect(await page.evaluate(() => window.__axolotlBlender.ragdoll())).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
   test('reduced motion draws axolotls in their rest pose without ragdoll simulation', async ({ page }) => {
     const errors = watchErrors(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -1268,11 +1333,11 @@ test.describe('articulated axolotls', () => {
     await hideDebugPanel(page);
     await startPlaying(page);
     await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
-      fj.setTilt(0, 0);
-      fj.clearBodies();
-      fj.freeze(false);
-      fj.addAxolotl(3, 224, 360, { spin: 10, vy: -240 });
+      const ab = window.__axolotlBlender;
+      ab.setTilt(0, 0);
+      ab.clearBodies();
+      ab.freeze(false);
+      ab.addAxolotl(3, 224, 360, { spin: 10, vy: -240 });
     });
     await waitFrames(page, 12);
     expect(await page.evaluate(() => window.__axolotlBlender.snapshot().bodies.length)).toBe(1);
@@ -1291,15 +1356,15 @@ test.describe('reduced motion preference', () => {
     expect(await page.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
     await startPlaying(page);
     const result = await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
-      fj.freeze(true);
-      fj.setTilt(0, 0);
-      const floor = fj.world.FLOOR_Y;
-      const r = fj.tiers[0].r;
-      fj.addAxolotl(0, 150, floor - r);
-      fj.addAxolotl(0, 150 + 2 * r, floor - r);
+      const ab = window.__axolotlBlender;
+      ab.freeze(true);
+      ab.setTilt(0, 0);
+      const floor = ab.world.FLOOR_Y;
+      const r = ab.tiers[0].r;
+      ab.addAxolotl(0, 150, floor - r);
+      ab.addAxolotl(0, 150 + 2 * r, floor - r);
       // 0.04 s is below the debug clear threshold, so the merge's cosmetic FX remain inspectable.
-      const snap = fj.step(0.04);
+      const snap = ab.step(0.04);
       return { status: snap.status, score: snap.score, merges: snap.merges, fx: snap.fx };
     });
     expect(result.status).toBe('playing');

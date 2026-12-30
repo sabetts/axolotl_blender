@@ -5,8 +5,8 @@
 
   /**
    * Axolotl life-stage ladder, smallest to largest. Two of a kind merge into the next stage:
-   * eggs hatch into a hatchling, which grows through colour morphs and textures until it
-   * reaches the Emperor axolotl.
+   * an Egg becomes an Eyed egg, hatches into a Hatchling, then grows through colour morphs and
+   * textures until it reaches the Emperor axolotl.
    *
    * `r` is the nominal collision radius in world units; `weight` is the relative chance of
    * being dropped in a batch (0 means the tier is merge-only).

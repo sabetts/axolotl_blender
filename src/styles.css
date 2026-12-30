@@ -89,7 +89,7 @@ button {
   height: 100dvh;
   max-height: 980px;
   /* viewport-fit=cover lets the stage reach the edges; reserve the home-indicator inset so
-     floor-level fruit and the bottom UI never sit under it. */
+     floor-level axolotls and the bottom UI never sit under it. */
   padding-right: env(safe-area-inset-right, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   padding-left: env(safe-area-inset-left, 0px);
@@ -788,7 +788,7 @@ button {
   margin-top: 13px;
 }
 
-.rot-legend {
+.waterline-legend {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -800,7 +800,7 @@ button {
   border-radius: 16px;
 }
 
-.rot-mini {
+.waterline-mini {
   position: relative;
   flex: 0 0 auto;
   width: 58px;
@@ -811,7 +811,7 @@ button {
   border-radius: 10px;
 }
 
-.rot-mini-line {
+.waterline-mini-line {
   position: absolute;
   top: 20px;
   right: 3px;
@@ -819,7 +819,7 @@ button {
   border-top: 3px dashed #e0455f;
 }
 
-.rot-mini-cue {
+.waterline-mini-cue {
   position: absolute;
   top: 3px;
   right: 3px;
@@ -830,13 +830,13 @@ button {
   letter-spacing: 0.01em;
 }
 
-.rot-mini-fruit {
+.waterline-mini-blob {
   position: absolute;
   border: 1.5px solid var(--ink);
   border-radius: 50%;
 }
 
-.rot-mini-fruit-over {
+.waterline-mini-blob-over {
   top: 5px;
   left: 13px;
   width: 14px;
@@ -844,7 +844,7 @@ button {
   background: #ff9dbf;
 }
 
-.rot-mini-fruit-a {
+.waterline-mini-blob-a {
   bottom: 5px;
   left: 7px;
   width: 12px;
@@ -852,7 +852,7 @@ button {
   background: #ffd07a;
 }
 
-.rot-mini-fruit-b {
+.waterline-mini-blob-b {
   bottom: 4px;
   left: 19px;
   width: 16px;
@@ -860,7 +860,7 @@ button {
   background: #ffb1cc;
 }
 
-.rot-mini-fruit-c {
+.waterline-mini-blob-c {
   bottom: 3px;
   left: 31px;
   width: 20px;
@@ -879,7 +879,7 @@ button {
   margin-top: -6px;
 }
 
-.rot-copy {
+.legend-copy {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -890,7 +890,7 @@ button {
   line-height: 1.3;
 }
 
-.rot-copy strong {
+.legend-copy strong {
   color: var(--ink);
   font-family: var(--display);
   font-size: 0.84rem;
@@ -1057,7 +1057,7 @@ button {
   max-width: 100%;
 }
 
-.over-fruit {
+.over-axolotl {
   display: block;
   flex: 0 0 auto;
   width: 40px;
@@ -1065,7 +1065,15 @@ button {
 }
 
 .result-biggest strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: visible;
   font-size: clamp(0.9rem, 3.7vw, 1.04rem);
+  line-height: 1.08;
+  text-align: left;
+  text-overflow: clip;
+  overflow-wrap: break-word;
+  white-space: normal;
 }
 
 /* ---------- Debug panel ---------- */
@@ -1146,7 +1154,7 @@ button {
 }
 
 @media (max-height: 640px) {
-  /* Keep the top pills compact and clear of the crate lid on 320x568. */
+  /* Keep the top pills compact and clear of the tank hood on 320x568. */
   .pills {
     top: 6px;
     gap: 4px;
@@ -1238,18 +1246,18 @@ button {
     font-size: 1.7rem;
   }
 
-  .card-menu .rot-legend {
+  .card-menu .waterline-legend {
     margin: 6px 0 8px;
     padding: 6px 8px;
     gap: 8px;
   }
 
-  .card-menu .rot-copy {
+  .card-menu .legend-copy {
     font-size: 0.7rem;
     line-height: 1.25;
   }
 
-  .card-menu .rot-copy strong {
+  .card-menu .legend-copy strong {
     font-size: 0.8rem;
   }
 
@@ -1269,6 +1277,22 @@ button {
 
   .next-label {
     letter-spacing: 0.01em;
+  }
+
+  /* Long "Biggest axolotl" names wrap and the tiles stay inside the 320px card. */
+  .result-biggest strong {
+    font-size: 0.86rem;
+  }
+
+  .over-axolotl {
+    width: 34px;
+    height: 34px;
+  }
+
+  .best-badge {
+    padding: 1px 5px 2px;
+    font-size: 0.58rem;
+    letter-spacing: 0.04em;
   }
 }
 

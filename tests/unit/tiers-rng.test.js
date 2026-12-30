@@ -41,6 +41,16 @@ test('axolotl ladder is ordered, sized for the tank and starts with five dealabl
     if (i < tiers.DROPPABLE_COUNT) assert.ok(t.weight > 0, `${t.id} is dealable`);
     else assert.equal(t.weight, 0, `${t.id} is merge-only`);
   }
+  assert.deepEqual(
+    tiers.LIST.map((t) => t.r),
+    [14, 19, 25, 32, 40, 48, 57, 67, 78, 90, 102, 115, 124],
+    'radii are pinned: changing them changes physics, fixtures and balance'
+  );
+  assert.deepEqual(
+    tiers.LIST.map((t) => t.weight),
+    [34, 26, 19, 13, 8, 0, 0, 0, 0, 0, 0, 0, 0],
+    'batch weights are pinned'
+  );
   assert.equal(tiers.WEIGHTS.reduce((a, b) => a + b, 0), 100);
   // The largest morph must fit between the walls with room to spare, and two cannot sit side by side.
   assert.ok(tiers.LIST.at(-1).r * 2 < 364);
@@ -73,6 +83,8 @@ test('axolotl ladder is ordered, sized for the tank and starts with five dealabl
 test('mulberry32 sequence is pinned for replay stability', () => {
   const state = { rngState: rng.hashSeed('axolotl-blender') };
   assert.equal(state.rngState, 850279074);
+  assert.equal(rng.hashSeed(), 850279074, 'default seed fallback is the axolotl-blender seed');
+  assert.equal(rng.hashSeed(null), 850279074);
   assert.deepEqual([rng.next(state), rng.next(state), rng.next(state)], [
     0.29241228150203824,
     0.47867070883512497,

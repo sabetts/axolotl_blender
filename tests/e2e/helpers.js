@@ -132,25 +132,25 @@ export async function touchDragTilt(page, dx, dy, { steps = 6, release = true } 
 /** Build a deterministic, attractive mid-game board with real merges via the debug hook. */
 export async function playDemoBoard(page) {
   await page.evaluate(() => {
-    const fj = window.__axolotlBlender;
-    fj.clearSpawns();
+    const ab = window.__axolotlBlender;
+    ab.clearSpawns();
     const { WORLD } = window.AxolotlBlender.engine;
     const floor = WORLD.FLOOR_Y;
-    // Two hatchling pairs merge into pink axolotls, two egg pairs into eyed eggs.
-    fj.addAxolotl(3, 76, floor - 32);
-    fj.addAxolotl(3, 140, floor - 32);
-    fj.addAxolotl(3, 250, floor - 32);
-    fj.addAxolotl(3, 314, floor - 32);
-    fj.addAxolotl(0, 177, floor - 14);
-    fj.addAxolotl(0, 205, floor - 14);
-    fj.addAxolotl(0, 350, floor - 14);
-    fj.addAxolotl(0, 378, floor - 14);
-    fj.step(0.45);
-    // A few bigger axolotl tumbling in above the merged pile for colour and scale.
-    fj.addAxolotl(5, 118, floor - 310);
-    fj.addAxolotl(7, 332, floor - 340);
-    fj.addAxolotl(2, 224, floor - 150);
-    fj.step(0.9);
+    // Two Pink axolotl pairs merge into Golden axolotls, two Egg pairs into Eyed eggs.
+    ab.addAxolotl(3, 76, floor - 32);
+    ab.addAxolotl(3, 140, floor - 32);
+    ab.addAxolotl(3, 250, floor - 32);
+    ab.addAxolotl(3, 314, floor - 32);
+    ab.addAxolotl(0, 177, floor - 14);
+    ab.addAxolotl(0, 205, floor - 14);
+    ab.addAxolotl(0, 350, floor - 14);
+    ab.addAxolotl(0, 378, floor - 14);
+    ab.step(0.45);
+    // A few bigger morphs tumbling in above the merged pile for colour and scale.
+    ab.addAxolotl(5, 118, floor - 310);
+    ab.addAxolotl(7, 332, floor - 340);
+    ab.addAxolotl(2, 224, floor - 150);
+    ab.step(0.9);
   });
   await waitFrames(page, 2);
 }

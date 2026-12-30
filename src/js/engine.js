@@ -273,7 +273,7 @@
     return Math.min(CONFIG.BOSS_MAX_TIME, CONFIG.BOSS_TIME_LIMIT + extra * CONFIG.BOSS_TIME_PER_AXOLOTL);
   }
 
-  /** Special fuse axolotl spawn around an ellipse inside the safe crate area, all far apart. */
+  /** Special fuse axolotl spawn around an ellipse inside the safe water area, all far apart. */
   function drawBossSpecs(count) {
     const radius = tiers.LIST[CONFIG.BOSS_TIER].r;
     const pad = CONFIG.BOSS_RING_PAD;
@@ -399,7 +399,7 @@
   }
 
   /**
-   * Add a axolotl directly. Used by debug tools, tests and fixtures; regular play only
+   * Add an axolotl directly. Used by debug tools, tests and fixtures; regular play only
    * creates axolotl through batch spawns and merges.
    */
   function addAxolotl(state, tierIndex, x, y, options) {
@@ -741,7 +741,7 @@
       }
     }
 
-    // Release queued batch axolotl one by one from the top of the crate. Decrement first and
+    // Release queued batch axolotls one by one from the top of the tank. Decrement first and
     // carry the remainder so spawns average SPAWN_STAGGER (0.085 s) on the 1/120 s grid.
     if (state.spawnQueue.length > 0) {
       state.spawnTimer -= dt;
@@ -971,7 +971,7 @@
       }
     }
 
-    // "Bin full" rule: countable axolotl sticking above the rim starts one shared timer.
+    // Drying rule: a countable axolotl sticking above the waterline starts one shared timer.
     let anyOver = false;
     for (let i = 0; i < state.bodies.length; i++) {
       const body = state.bodies[i];

@@ -34,7 +34,7 @@ test('merge scale pop peaks mid-animation and returns to 1 after its short lifet
   assert.equal(effects.getDebug().pops, 0);
 });
 
-test('larger axolotl get a gentler scale pop so bursts stay near the bin', () => {
+test('larger axolotls get a gentler scale pop so bursts stay near the tank', () => {
   const small = fx.createFx();
   small.emitMerge(mergeEvent(1, 1));
   for (let i = 0; i < 3; i++) small.update(0.04);
@@ -81,4 +81,66 @@ test('boss spawn, annihilation and clear effects respect reduced motion', () => 
   assert.ok(rstate.texts >= 2);
   assert.equal(rstate.particles, 0);
   assert.equal(rstate.shaking, false);
+});
+
+test('merge and boss effects use the axolotl morph palette', () => {
+  const merge = fx.createFx();
+  const def = tiers.LIST[5];
+  merge.emitMerge(mergeEvent(5, 11));
+  const mergeColors = merge.getFeedbackColors();
+  assert.ok(mergeColors.includes(def.light), 'merge ring/text uses the new morph light colour');
+  assert.ok(mergeColors.includes(def.color), 'merge particles use the new morph body colour');
+  assert.ok(mergeColors.includes(def.accent), 'merge particles use the new morph accent colour');
+  assert.ok(mergeColors.includes('#eafcff'), 'merge particles include water-white bubbles');
+
+  const boss = fx.createFx();
+  boss.emitBossSpawn({ x: 100, y: 300, r: 32 });
+  const spawnColors = boss.getFeedbackColors();
+  assert.ok(spawnColors.includes('#7df6ff'), 'fuse spawn ring is cyan');
+  assert.ok(spawnColors.includes('#ff7ad9'), 'fuse spawn particles are magenta');
+
+  const burst = fx.createFx();
+  burst.emitAnnihilate({ x: 150, y: 500, r: 32, gained: 25 });
+  const burstColors = burst.getFeedbackColors();
+  assert.ok(burstColors.includes('#7df6ff') && burstColors.includes('#ff7ad9'), 'fuse burst palette is cyan/magenta');
+  assert.ok(burstColors.includes('#eaffff'), 'fuse burst score text is ice white');
+
+  const clear = fx.createFx();
+  clear.emitBossClear({ x: 150, y: 500, r: 32, bonus: 50 });
+  const clearColors = clear.getFeedbackColors();
+  assert.ok(clearColors.includes('#ffe45c'), 'boss clear uses gold');
+  assert.ok(clearColors.includes('#eaffff'), 'boss clear num recolour is ice white');
+});
+
+test('higher tiers emit more merge particles', () => {
+  const small = fx.createFx();
+  small.emitMerge(mergeEvent(1, 1));
+  const big = fx.createFx();
+  big.emitMerge(mergeEvent(10, 1));
+  const smallDebug = small.getDebug();
+  const bigDebug = big.getDebug();
+  assert.equal(smallDebug.rings, 1);
+  assert.equal(bigDebug.rings, 1);
+  assert.ok(smallDebug.particles > 0 && bigDebug.particles > smallDebug.particles, 'higher tiers emit more particles');
+});
+
+test('merge chain counts quick consecutive merges, resets after a pause, and clear() wipes all effects', () => {
+  const effects = fx.createFx();
+  effects.emitMerge(mergeEvent(1, 1));
+  assert.equal(effects.getDebug().chain, 1);
+  effects.update(0.1);
+  effects.emitMerge(mergeEvent(2, 2));
+  assert.equal(effects.getDebug().chain, 2, 'merges within 0.85 s chain together');
+  // fx.update() clamps each call to 0.05 s, so step a full second to pass the 0.85 s chain window.
+  for (let i = 0; i < 20; i++) effects.update(0.05);
+  effects.emitMerge(mergeEvent(1, 3));
+  assert.equal(effects.getDebug().chain, 1, 'chain restarts after a quiet gap');
+  effects.emitMerge(mergeEvent(3, 4));
+  assert.ok(effects.getDebug().pops > 0 && effects.getDebug().particles > 0);
+  effects.clear();
+  const d = effects.getDebug();
+  assert.equal(d.particles + d.rings + d.texts + d.pops, 0, 'clear removes every cosmetic effect');
+  assert.equal(d.chain, 0);
+  assert.equal(d.shaking, false);
+  assert.equal(effects.getPopScale(4), 1);
 });

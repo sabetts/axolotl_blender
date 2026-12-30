@@ -194,8 +194,8 @@
       ]),
       legs: legPair([{ rx: -0.64, ry: 0.46, rest: 2.4, len: legLen, width: 0.082, bend: -0.22 }]),
       tail: tailSegs([
-        { rx: 0.3, ry: 0.66, rest: 1.62, len: 0.18, width: 0.115 },
-        { rest: 2.35, len: 0.22, width: 0.065 }
+        { rx: 0.34, ry: 0.66, rest: 1.5, len: 0.2, width: 0.125 },
+        { rest: 2.3, len: 0.24, width: 0.07 }
       ])
     };
   }
@@ -246,8 +246,8 @@
       ]),
       legs: legPair([{ rx: -0.52, ry: 0.52, rest: 2.42, len: 0.24, width: 0.07, bend: -0.18 }]),
       tail: tailSegs([
-        { rx: 0.1, ry: 0.8, rest: 1.85, len: 0.1, width: 0.09 },
-        { rest: 2.3, len: 0.12, width: 0.055 }
+        { rx: 0.22, ry: 0.76, rest: 1.35, len: 0.16, width: 0.09 },
+        { rest: 2.2, len: 0.18, width: 0.055 }
       ])
     };
   }
@@ -261,8 +261,8 @@
       ]),
       legs: legPair([{ rx: -0.42, ry: 0.62, rest: 2.42, len: 0.18, width: 0.06, bend: -0.2 }]),
       tail: tailSegs([
-        { rx: 0.06, ry: 0.74, rest: 1.85, len: 0.07, width: 0.075 },
-        { rest: 2.35, len: 0.08, width: 0.05 }
+        { rx: 0.12, ry: 0.72, rest: 1.5, len: 0.11, width: 0.075 },
+        { rest: 2.3, len: 0.09, width: 0.045 }
       ])
     };
   }
@@ -276,8 +276,8 @@
       ]),
       legs: legPair([{ rx: -0.56, ry: 0.54, rest: 2.4, len: 0.24, width: 0.075, bend: -0.2 }]),
       tail: tailSegs([
-        { rx: 0.92, ry: 0.16, rest: 0.22, len: 0.14, width: 0.09 },
-        { rest: -0.5, len: 0.15, width: 0.055 }
+        { rx: 0.96, ry: 0.26, rest: 0.28, len: 0.16, width: 0.09 },
+        { rest: -0.42, len: 0.18, width: 0.055 }
       ])
     };
     const gillColors = ['#ff8a70', '#ffd35a', '#9a86ee', '#58d6c8', '#ff9fc0', '#ffe08a'];
@@ -297,8 +297,8 @@
       ]),
       legs: legPair([{ rx: -0.48, ry: 0.62, rest: 2.42, len: 0.22, width: 0.07, bend: -0.2 }]),
       tail: tailSegs([
-        { rx: 0.12, ry: 0.84, rest: 1.85, len: 0.08, width: 0.08 },
-        { rest: 2.35, len: 0.09, width: 0.05 }
+        { rx: 0.12, ry: 0.84, rest: 1.75, len: 0.1, width: 0.085 },
+        { rest: 2.4, len: 0.095, width: 0.05 }
       ])
     };
     for (const g of rig.gills) {
@@ -350,9 +350,12 @@
   // ---------- appendage drawing ----------
 
   function drawGill(ctx, R, s, seg, ang, pal) {
+    drawGillAt(ctx, R, s, seg, ang, pal, seg.rx * R, seg.ry * R);
+  }
+
+  /** Draw a gill with its root at (rootX, rootY) and rest direction `ang` in the current frame. */
+  function drawGillAt(ctx, R, s, seg, ang, pal, rootX, rootY) {
     const fine = Math.max(0.7 / s, R * 0.02);
-    const rootX = seg.rx * R;
-    const rootY = seg.ry * R;
     const len = seg.len * R;
     const gx = Math.cos(ang);
     const gy = Math.sin(ang);
@@ -379,9 +382,11 @@
     ctx.lineWidth = Math.max(0.6 / s, R * 0.05);
     ctx.stroke();
 
-    // Feathery fronds along the outer part of the stalk.
+    // Feathery fronds along the outer part of the stalk: both sides of one step share a path
+    // and colour to keep the per-frame path count low on phones.
     const fr = (seg.feather === undefined ? 0.5 : seg.feather) * len;
-    const steps = R < 30 ? [0.5, 0.76] : [0.4, 0.58, 0.76, 0.92];
+    const steps = R < 30 ? [0.52, 0.8] : [0.46, 0.68, 0.88];
+    ctx.fillStyle = featherCol;
     for (let k = 0; k < steps.length; k++) {
       const t = steps[k];
       const it = 1 - t;
@@ -394,22 +399,21 @@
       ty /= tl;
       const sx = -ty;
       const sy = tx;
-      const fl = fr * (0.66 + 0.34 * Math.sin((Math.PI * (k + 0.7)) / (steps.length + 0.4)));
+      const fl = fr * (0.72 + 0.28 * Math.sin((Math.PI * (k + 0.7)) / (steps.length + 0.4)));
+      ctx.fillStyle = k % 2 === 0 ? featherCol : stalkCol;
+      ctx.beginPath();
       for (const side of [-1, 1]) {
-        const bx = px + tx * fl * 0.62;
-        const by = py + ty * fl * 0.62;
-        const ox = px + sx * side * fl * 0.98 + tx * fl * 0.22;
-        const oy = py + sy * side * fl * 0.98 + ty * fl * 0.22;
-        const ix = px + sx * side * fl * 0.3 + tx * fl * 0.34;
-        const iy = py + sy * side * fl * 0.3 + ty * fl * 0.34;
-        ctx.beginPath();
+        const bx = px + tx * fl * 0.66;
+        const by = py + ty * fl * 0.66;
+        const ox = px + sx * side * fl * 1.0 + tx * fl * 0.24;
+        const oy = py + sy * side * fl * 1.0 + ty * fl * 0.24;
+        const ix = px + sx * side * fl * 0.32 + tx * fl * 0.36;
+        const iy = py + sy * side * fl * 0.32 + ty * fl * 0.36;
         ctx.moveTo(px, py);
         ctx.quadraticCurveTo(ox, oy, bx, by);
         ctx.quadraticCurveTo(ix, iy, px, py);
-        ctx.closePath();
-        ctx.fillStyle = (k + (side > 0 ? 1 : 0)) % 2 === 0 ? featherCol : stalkCol;
-        ctx.fill();
       }
+      ctx.fill();
     }
     // Round tip bulb.
     ctx.beginPath();
@@ -422,9 +426,12 @@
   }
 
   function drawLeg(ctx, R, s, seg, ang, pal) {
+    drawLegAt(ctx, R, s, seg, ang, pal, seg.rx * R, seg.ry * R);
+  }
+
+  /** Draw a leg with its root at (rx, ry) and rest direction `ang` in the current frame. */
+  function drawLegAt(ctx, R, s, seg, ang, pal, rx, ry) {
     const fine = Math.max(0.7 / s, R * 0.02);
-    const rx = seg.rx * R;
-    const ry = seg.ry * R;
     const len = seg.len * R;
     const w = (seg.width || 0.07) * R;
     const kneeX = rx + Math.cos(ang) * len * 0.55;
@@ -445,22 +452,50 @@
     ctx.strokeStyle = seg.color || pal.color;
     ctx.lineWidth = w * 2;
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.24)';
-    ctx.lineWidth = w * 0.5;
-    ctx.stroke();
 
     const tx = Math.cos(fa);
     const ty = Math.sin(fa);
     const nx = -ty;
     const ny = tx;
+    // Three toe pads in one shared path: one fill and one outline stroke per leg.
+    ctx.beginPath();
+    const toeR = w * 0.42;
     for (let k = 0; k < 3; k++) {
       const side = k - 1;
       const reach = w * (k === 1 ? 1.5 : 1.1);
       const cx = fx + tx * reach + nx * side * w * 0.92;
       const cy = fy + ty * reach + ny * side * w * 0.92;
+      ctx.moveTo(cx + toeR, cy);
+      ctx.arc(cx, cy, toeR, 0, TAU);
+    }
+    ctx.fillStyle = seg.tip || pal.light;
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = fine;
+    ctx.stroke();
+  }
+
+  function drawTailSegment(ctx, R, s, seg, pal, withTip) {
+    const w = seg.width * R;
+    const len = seg.len * R;
+    const fine = Math.max(0.7 / s, R * 0.02);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(len, 0);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = w * 2 + fine * 2;
+    ctx.stroke();
+    ctx.strokeStyle = pal.color;
+    ctx.lineWidth = w * 2;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = w * 0.5;
+    ctx.stroke();
+    if (withTip) {
       ctx.beginPath();
-      ctx.arc(cx, cy, w * 0.42, 0, TAU);
-      ctx.fillStyle = seg.tip || pal.light;
+      ctx.arc(len, 0, w, 0, TAU);
+      ctx.fillStyle = pal.color;
       ctx.fill();
       ctx.strokeStyle = INK;
       ctx.lineWidth = fine;
@@ -468,7 +503,14 @@
     }
   }
 
-  function drawTail(ctx, R, s, segs, angles, pal) {
+  function tailSegmentBounds(seg, R, withTip) {
+    const len = seg.len * R;
+    const w = seg.width * R;
+    const pad = w + 0.07 * R;
+    return { x: -pad, y: -pad, w: len + pad * 2 + (withTip ? w * 0.4 : 0), h: pad * 2 };
+  }
+
+  function drawTail(ctx, R, s, segs, angles, pal, limbs) {
     const fine = Math.max(0.7 / s, R * 0.02);
     const P = [{ x: segs[0].rx * R, y: segs[0].ry * R }];
     for (let i = 0; i < segs.length; i++) {
@@ -486,7 +528,7 @@
     const pMid = P[last - 1];
     const pEnd = P[last];
 
-    // Fin membrane on the outer side of the curl.
+    // Fin membrane on the outer side of the curl (depends on both segment angles, so it stays live).
     ctx.beginPath();
     ctx.moveTo(p0.x, p0.y);
     const mc = { x: (p0.x + pEnd.x) / 2 + n.x * w0 * 1.35, y: (p0.y + pEnd.y) / 2 + n.y * w0 * 1.35 };
@@ -503,52 +545,85 @@
     ctx.lineWidth = fine;
     ctx.stroke();
 
-    // Spine: ink outline pass, colour pass, soft highlight.
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    for (let pass = 0; pass < 3; pass++) {
-      for (let i = 0; i < segs.length; i++) {
-        const w = segs[i].width * R;
-        ctx.beginPath();
-        ctx.moveTo(P[i].x, P[i].y);
-        ctx.lineTo(P[i + 1].x, P[i + 1].y);
-        if (pass === 0) {
-          ctx.strokeStyle = INK;
-          ctx.lineWidth = w * 2 + fine * 2;
-        } else if (pass === 1) {
-          ctx.strokeStyle = pal.color;
-          ctx.lineWidth = w * 2;
-        } else {
-          ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-          ctx.lineWidth = w * 0.5;
-        }
-        ctx.stroke();
+    // Spine: cached rigid capsules rotated about each joint (or drawn live for previews).
+    for (let i = 0; i < segs.length; i++) {
+      const a = angles[i];
+      const withTip = i === segs.length - 1;
+      if (limbs) {
+        const sp = limbs.sprite('t' + i, R, tailSegmentBounds(segs[i], R, withTip), (octx, ss) => drawTailSegment(octx, R, ss, segs[i], pal, withTip));
+        ctx.save();
+        ctx.translate(P[i].x, P[i].y);
+        ctx.rotate(a);
+        ctx.drawImage(sp.canvas, sp.x, sp.y, sp.w, sp.h);
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.translate(P[i].x, P[i].y);
+        ctx.rotate(a);
+        drawTailSegment(ctx, R, s, segs[i], pal, withTip);
+        ctx.restore();
       }
     }
-    // Rounded tip.
-    ctx.beginPath();
-    ctx.arc(pEnd.x, pEnd.y, Math.max(1.0 / s, w1), 0, TAU);
-    ctx.fillStyle = pal.color;
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = fine;
-    ctx.stroke();
   }
 
-  function drawRigBack(ctx, rig, pal, R, s, bodyAngle, pose) {
+  /** Conservative root-local bounds (in world units) for a gill sprite. */
+  function gillBounds(seg, R) {
+    const len = seg.len * R;
+    const fr = (seg.feather === undefined ? 0.5 : seg.feather) * len;
+    const pad = 0.1 * len + 0.05 * R;
+    const halfH = fr + 0.2 * len + pad;
+    return { x: -pad, y: -halfH, w: len + 2 * pad + 0.07 * R, h: halfH * 2 };
+  }
+
+  /** Conservative root-local bounds (in world units) for a leg sprite. */
+  function legBounds(seg, R) {
+    const len = seg.len * R;
+    const w = (seg.width || 0.07) * R;
+    const bend = Math.abs(seg.bend === undefined ? -0.2 : seg.bend);
+    const halfH = Math.sin(Math.min(1.2, bend)) * len + w * 2.9 + 0.05 * R;
+    const side = w * 1.9 + 0.05 * R;
+    return { x: -side, y: -halfH, w: len + 2 * side, h: halfH * 2 };
+  }
+
+  function drawRigBack(ctx, rig, pal, R, s, bodyAngle, pose, limbs) {
     for (let i = 0; i < rig.gills.length; i++) {
-      const ang = pose ? wrapAngle(pose.gp[i] - bodyAngle) : rig.gills[i].rest;
-      drawGill(ctx, R, s, rig.gills[i], ang, pal);
+      const seg = rig.gills[i];
+      const ang = pose ? wrapAngle(pose.gp[i] - bodyAngle) : seg.rest;
+      if (limbs) {
+        // Limbs are cached as root-local sprites and simply rotated about their root.
+        const sp = limbs.sprite('g' + i, R, gillBounds(seg, R), (octx, ss) => drawGillAt(octx, R, ss, seg, 0, pal, 0, 0));
+        ctx.save();
+        ctx.translate(seg.rx * R, seg.ry * R);
+        ctx.rotate(ang);
+        ctx.drawImage(sp.canvas, sp.x, sp.y, sp.w, sp.h);
+        ctx.restore();
+      } else {
+        drawGill(ctx, R, s, seg, ang, pal);
+      }
     }
+  }
+
+  /** Tail is drawn over the torso from a hip/rim root so its swing stays clearly visible. */
+  function drawRigTail(ctx, rig, pal, R, s, bodyAngle, pose, limbs) {
     const angles = [];
     for (let i = 0; i < rig.tail.length; i++) angles.push(pose ? wrapAngle(pose.tp[i] - bodyAngle) : rig.tail[i].rest);
-    drawTail(ctx, R, s, rig.tail, angles, pal);
+    drawTail(ctx, R, s, rig.tail, angles, pal, limbs);
   }
 
-  function drawRigFront(ctx, rig, pal, R, s, bodyAngle, pose) {
+  function drawRigFront(ctx, rig, pal, R, s, bodyAngle, pose, limbs) {
     for (let i = 0; i < rig.legs.length; i++) {
-      const ang = pose ? wrapAngle(pose.lp[i] - bodyAngle) : rig.legs[i].rest;
-      drawLeg(ctx, R, s, rig.legs[i], ang, pal);
+      const seg = rig.legs[i];
+      const ang = pose ? wrapAngle(pose.lp[i] - bodyAngle) : seg.rest;
+      if (limbs) {
+        const sp = limbs.sprite('l' + i, R, legBounds(seg, R), (octx, ss) => drawLegAt(octx, R, ss, seg, 0, pal, 0, 0));
+        ctx.save();
+        ctx.translate(seg.rx * R, seg.ry * R);
+        ctx.rotate(ang);
+        ctx.drawImage(sp.canvas, sp.x, sp.y, sp.w, sp.h);
+        ctx.restore();
+      } else {
+        drawLeg(ctx, R, s, seg, ang, pal);
+      }
     }
   }
 
@@ -1422,6 +1497,7 @@
     if (rig) {
       drawRigBack(ctx, rig, def, R, s, bodyAngle, pose || null);
       drawTorso(ctx, tierIndex, R, s);
+      drawRigTail(ctx, rig, def, R, s, bodyAngle, pose || null);
       drawRigFront(ctx, rig, def, R, s, bodyAngle, pose || null);
     } else {
       drawTorso(ctx, tierIndex, R, s);
@@ -1450,6 +1526,7 @@
     const bodyAngle = angle || 0;
     drawRigBack(ctx, rig, BOSS_PAL, R, s, bodyAngle, pose || null);
     drawBossTorso(ctx, R, s, Math.max(1.2 / s, R * 0.052), Math.max(0.8 / s, R * 0.024));
+    drawRigTail(ctx, rig, BOSS_PAL, R, s, bodyAngle, pose || null);
     drawRigFront(ctx, rig, BOSS_PAL, R, s, bodyAngle, pose || null);
     ctx.restore();
   }
@@ -1833,6 +1910,63 @@
     ctx.restore();
   }
 
+  // Articulated limbs are cached as small root-local sprites per morph, limb and pixel size so
+  // spinning bodies only pay for a rotated drawImage per gill/leg instead of rebuilding feathers.
+  const limbCache = new Map();
+
+  function makeLimbProvider(tierKey, pxPerUnit) {
+    return {
+      sprite(kindKey, R, bounds, paint) {
+        const pxR = Math.round(R * pxPerUnit * 10) / 10;
+        const key = `${tierKey}:${kindKey}:${pxR}`;
+        let sp = limbCache.get(key);
+        if (sp) return sp;
+        if (limbCache.size >= 220) limbCache.clear();
+        const s = Math.max(0.25, pxR / R);
+        const pw = Math.max(1, Math.ceil(bounds.w * s));
+        const ph = Math.max(1, Math.ceil(bounds.h * s));
+        const off = document.createElement('canvas');
+        off.width = pw;
+        off.height = ph;
+        const octx = off.getContext('2d');
+        octx.setTransform(s, 0, 0, s, -bounds.x * s, -bounds.y * s);
+        octx.lineJoin = 'round';
+        octx.lineCap = 'round';
+        paint(octx, s);
+        sp = { canvas: off, x: bounds.x, y: bounds.y, w: pw / s, h: ph / s };
+        limbCache.set(key, sp);
+        return sp;
+      }
+    };
+  }
+
+  /**
+   * Draw only the appendages (gills, tail, legs) of a morph in its rest pose, centred on (x, y).
+   * `opts.pxPerUnit` switches to the cached limb-sprite path used during play and `opts.part`
+   * selects 'all' | 'gills' | 'tail' | 'legs'; used by the limb audit to prove sprites do not
+   * clip or shift the art and that tails stay clearly visible.
+   */
+  function drawLimbs(ctx, tierIndex, R, opts) {
+    const o = opts || {};
+    const boss = !!o.boss;
+    const rig = boss ? getBossRig() : getRig(tierIndex);
+    if (!rig) return false;
+    const pal = boss ? BOSS_PAL : tiers.LIST[tierIndex];
+    const limbs = o.pxPerUnit ? makeLimbProvider(boss ? 'boss' : tierIndex, o.pxPerUnit) : null;
+    const bodyAngle = o.angle || 0;
+    ctx.save();
+    ctx.translate(o.x || 0, o.y || 0);
+    if (bodyAngle) ctx.rotate(bodyAngle);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    const part = o.part || 'all';
+    if (part === 'all' || part === 'gills') drawRigBack(ctx, rig, pal, R, 1, bodyAngle, null, limbs);
+    if (part === 'all' || part === 'tail') drawRigTail(ctx, rig, pal, R, 1, bodyAngle, null, limbs);
+    if (part === 'all' || part === 'legs') drawRigFront(ctx, rig, pal, R, 1, bodyAngle, null, limbs);
+    ctx.restore();
+    return true;
+  }
+
   function createRenderer(options) {
     const canvas = options && options.canvas;
     let view = { cssW: 1, cssH: 1, dpr: 1, scale: 1, ox: 0, oy: 0 };
@@ -1913,7 +2047,10 @@
     function getSceneCanvas(v) {
       const key = `${v.pw}x${v.ph}|${v.dpr.toFixed(3)}|${v.cssW.toFixed(2)}x${v.cssH.toFixed(2)}|${v.scale.toFixed(5)}|${v.ox.toFixed(2)}|${v.oy.toFixed(2)}`;
       if (sceneCache && sceneCache.key === key) return sceneCache.canvas;
-      if (sceneCache) spriteCache.clear();
+      if (sceneCache) {
+        spriteCache.clear();
+        limbCache.clear();
+      }
       const off = document.createElement('canvas');
       off.width = v.pw;
       off.height = v.ph;
@@ -2007,8 +2144,12 @@
     }
 
     function advanceRagdolls(state, dt, reducedMotion) {
-      const simulate = !reducedMotion && dt > 0 && state.status === 'playing';
-      if (reducedMotion) return;
+      if (reducedMotion) {
+        // Rest poses are drawn directly; drop any live poses so debug/state never goes stale.
+        if (ragdolls.size > 0) ragdolls.clear();
+        return;
+      }
+      const simulate = dt > 0 && state.status === 'playing';
       const grav = AB.engine.gravityDir(state.tiltX, state.tiltY);
       const gravAngle = Math.atan2(grav.y, grav.x);
       presentIds.clear();
@@ -2042,7 +2183,7 @@
     function drawBodyLive(ctx, b, pose, v) {
       const def = tiers.LIST[b.tier];
       const R = def.r;
-      const rig = pose ? (b.boss ? getBossRig() : getRig(b.tier)) : null;
+      const rig = b.boss ? getBossRig() : getRig(b.tier);
       ctx.save();
       ctx.translate(b.x, b.y);
       if (b.angle) ctx.rotate(b.angle);
@@ -2059,10 +2200,14 @@
       }
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
-      if (rig) drawRigBack(ctx, rig, b.boss ? BOSS_PAL : def, R, 1, b.angle, pose);
+      const limbs = rig ? makeLimbProvider(b.boss ? 'boss' : b.tier, v.dpr * v.scale) : null;
+      if (rig) drawRigBack(ctx, rig, b.boss ? BOSS_PAL : def, R, 1, b.angle, pose, limbs);
       const sprite = b.boss ? getBossSprite(v) : getTorsoSprite(b.tier, v);
       ctx.drawImage(sprite.canvas, -sprite.halfWorld, -sprite.halfWorld, sprite.halfWorld * 2, sprite.halfWorld * 2);
-      if (rig) drawRigFront(ctx, rig, b.boss ? BOSS_PAL : def, R, 1, b.angle, pose);
+      if (rig) {
+        drawRigTail(ctx, rig, b.boss ? BOSS_PAL : def, R, 1, b.angle, pose, limbs);
+        drawRigFront(ctx, rig, b.boss ? BOSS_PAL : def, R, 1, b.angle, pose, limbs);
+      }
       ctx.restore();
     }
 
@@ -2094,12 +2239,14 @@
       ctx.save();
       if (shake.x || shake.y) ctx.translate(shake.x, shake.y);
 
-      // Animated water first (clipped to the tank interior so waves never spill over the glass).
+      // Everything inside the glass is clipped to the tank interior so decorative gills, legs and
+      // tails pressed against a wall tuck behind the frame instead of drawing over it.
       ctx.save();
       roundRect(ctx, TANK.LEFT, TANK.TOP, TANK.RIGHT - TANK.LEFT, TANK.FLOOR - TANK.TOP, [16, 16, 22, 22]);
       ctx.clip();
+
+      // Animated water first (waves never spill over the glass).
       drawWaterLayer(ctx, state, options);
-      ctx.restore();
 
       drawDangerWash(ctx, state, options);
 
@@ -2118,7 +2265,9 @@
       // Draw larger axolotls behind smaller ones for a tidier pile (reuse scratch array).
       orderedBodies.length = 0;
       for (let i = 0; i < state.bodies.length; i++) orderedBodies.push(state.bodies[i]);
-      orderedBodies.sort((a, b) => b.r - a.r || a.id - b.id);
+      // Larger behind smaller; at equal radius lower bodies draw in front so a tail hanging from
+      // the axolotl above tucks behind the one below instead of draping over its face.
+      orderedBodies.sort((a, b) => b.r - a.r || a.y - b.y || a.id - b.id);
       for (let i = 0; i < orderedBodies.length; i++) {
         const b = orderedBodies[i];
         const pop = fx && fx.getPopScale ? fx.getPopScale(b.id) : 1;
@@ -2134,6 +2283,7 @@
       }
       drawDangerLine(ctx, state, options);
       if (fx && fx.draw) fx.draw(ctx);
+      ctx.restore(); // tank interior clip
       ctx.restore();
     }
 
@@ -2247,5 +2397,5 @@
     });
   }
 
-  AB.render = Object.freeze({ createRenderer, drawAxolotl, drawBossAxolotl, DANGER_VISIBLE_AFTER, WORLD_BOTTOM_MARGIN });
+  AB.render = Object.freeze({ createRenderer, drawAxolotl, drawBossAxolotl, drawLimbs, DANGER_VISIBLE_AFTER, WORLD_BOTTOM_MARGIN });
 })(globalThis);

@@ -8,7 +8,7 @@
 
   const BEST_KEY = 'axolotlblender.best.v1';
   const MUTE_KEY = 'axolotlblender.muted.v1';
-  // The engine timer starts immediately, but the loud "clear the line" warning appears after a beat
+  // The engine timer starts immediately, but the loud "back in the water" warning appears after a beat
   // so a one-frame bob above the rim does not flash the pill and red pulse. One shared constant
   // lives in the renderer (single source of truth for UI danger presentation).
   const DANGER_PILL_THRESHOLD = AB.render.DANGER_VISIBLE_AFTER;
@@ -95,7 +95,7 @@
       overBiggest: $('over-biggest'),
       overBatches: $('over-batches'),
       overTime: $('over-time'),
-      overFruit: $('over-fruit'),
+      overAxolotl: $('over-axolotl'),
       newBest: $('new-best'),
       live: $('live')
     };
@@ -446,7 +446,7 @@
       if (el.overEyebrow) el.overEyebrow.textContent = state.overReason === 'boss' ? 'Boss wave failed!' : 'Too dry!';
       el.overSummary.textContent = prefix + summary;
       el.live.textContent = prefix + 'Game over. ' + summary;
-      renderer.drawPreview(el.overFruit, state.maxTier);
+      renderer.drawPreview(el.overAxolotl, state.maxTier);
     }
 
     function showOverlay(name) {
@@ -1063,7 +1063,7 @@
       if (!state) return;
       if (overlayScreen === 'start') renderer.drawLadder(el.ladder);
       if (overlayScreen === 'menu' && el.bossMini) renderer.drawBossPreview(el.bossMini);
-      if (overlayScreen === 'over') renderer.drawPreview(el.overFruit, state.maxTier);
+      if (overlayScreen === 'over') renderer.drawPreview(el.overAxolotl, state.maxTier);
     }
 
     function onVisibilityChange() {

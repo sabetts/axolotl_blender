@@ -206,6 +206,92 @@ test('axolotl art matches its collision silhouette within decorative allowances'
   expect(errors).toEqual([]);
 });
 
+test('cached limb sprites match live-drawn gills, legs and tails for every morph', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openGame(page, '?seed=limb-audit');
+  const result = await page.evaluate(() => {
+    const { tiers, render } = window.AxolotlBlender;
+    const R = 60;
+    const size = 460;
+    const alphaBox = (data) => {
+      let minX = size, maxX = -1, minY = size, maxY = -1, count = 0;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          if (data[(y * size + x) * 4 + 3] > 16) {
+            count++;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      return { minX, maxX, minY, maxY, count };
+    };
+    const draw = (tier, opts) => {
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      const ok = render.drawLimbs(ctx, tier, R, { x: size / 2 + 0.37, y: size / 2 + 0.21, ...opts });
+      return { ok, box: alphaBox(ctx.getImageData(0, 0, size, size).data) };
+    };
+    const cases = [];
+    for (let i = 0; i < tiers.COUNT; i++) cases.push({ tier: i, boss: false, name: tiers.LIST[i].id });
+    cases.push({ tier: 3, boss: true, name: 'boss' });
+    return cases.map((c) => {
+      const live = draw(c.tier, { boss: c.boss });
+      const cached = draw(c.tier, { boss: c.boss, pxPerUnit: 1 });
+      const tail = draw(c.tier, { boss: c.boss, part: 'tail' });
+      const tierIndex = c.boss ? 3 : c.tier;
+      const tierR = tiers.LIST[tierIndex].r;
+      const ext = window.AxolotlBlender.engine.tierExtents(tierIndex, 0);
+      return {
+        name: c.name,
+        ok: live.ok && cached.ok,
+        live: live.box,
+        cached: cached.box,
+        tail: tail.box,
+        half: size / 2,
+        R,
+        ext: { minX: ext.minX / tierR, maxX: ext.maxX / tierR, minY: ext.minY / tierR, maxY: ext.maxY / tierR }
+      };
+    });
+  });
+  let withLimbs = 0;
+  for (const item of result) {
+    if (item.name === 'egg' || item.name === 'eyedegg') {
+      expect(item.ok, `${item.name} has no appendages yet`).toBe(false);
+      continue;
+    }
+    withLimbs++;
+    expect(item.ok, `${item.name} draws appendages`).toBe(true);
+    expect(item.live.count, `${item.name} live limbs draw pixels`).toBeGreaterThan(400);
+    expect(item.live.maxX, `${item.name} live limbs have an alpha box`).toBeGreaterThanOrEqual(item.live.minX);
+    // The cached sprite path must cover the same area as the live vector path (no clipped toes,
+    // gills or tail fins) and stay within a few pixels on every edge.
+    for (const key of ['minX', 'maxX', 'minY', 'maxY']) {
+      expect(Math.abs(item.cached[key] - item.live[key]), `${item.name} cached ${key} matches live draw`).toBeLessThanOrEqual(3);
+    }
+    expect(Math.abs(item.cached.count - item.live.count) / item.live.count, `${item.name} cached limb area matches live draw`).toBeLessThan(0.15);
+    // Every hatched rig has a visible tail: its rest art must reach past the torso silhouette on
+    // at least one side (the Wild morph's tail lies along its crescent arm, so it is exempt).
+    expect(item.tail.count, `${item.name} tail draws pixels`).toBeGreaterThan(150);
+    if (item.name !== 'wild') {
+      const R = item.R;
+      const spans = {
+        left: (item.half - item.tail.minX) / R + item.ext.minX,
+        right: (item.tail.maxX + 1 - item.half) / R - item.ext.maxX,
+        bottom: (item.tail.maxY + 1 - item.half) / R - item.ext.maxY
+      };
+      const reach = Math.max(spans.left, spans.right, spans.bottom);
+      expect(reach, `${item.name} tail protrudes beyond its torso silhouette`).toBeGreaterThan(0.05);
+    }
+  }
+  expect(withLimbs).toBe(12); // Hatchling..Emperor plus the fuse axolotl rig
+  expect(errors).toEqual([]);
+});
+
 test('the waterline danger line is hidden during normal play and appears only during danger', async ({ page }) => {
   const errors = watchErrors(page);
   await openDebug(page, { seed: 'line-only-danger' });
@@ -240,9 +326,9 @@ test('the waterline danger line is hidden during normal play and appears only du
   };
   expect(await redPixels(), 'no permanent red danger line across the tank in normal play').toBe(0);
   await page.evaluate(() => {
-    const fj = window.__axolotlBlender;
-    fj.dangerDemo();
-    fj.freeze(true);
+    const ab = window.__axolotlBlender;
+    ab.dangerDemo();
+    ab.freeze(true);
   });
   await waitFrames(page, 2);
   expect(await redPixels(), 'the red danger line appears during the warning').toBeGreaterThan(20);
@@ -343,8 +429,8 @@ test.describe('390x844 phone screenshots', () => {
 
     await page.locator('#btn-menu').click();
     await expect(page.locator('#card-menu')).toBeVisible();
-    await expect(page.getByTestId('rot-legend')).toBeVisible();
-    await expect(page.getByTestId('rot-legend')).toContainText('Waterline');
+    await expect(page.getByTestId('waterline-legend')).toBeVisible();
+    await expect(page.getByTestId('waterline-legend')).toContainText('Waterline');
     await expect(page.getByTestId('boss-legend')).toBeVisible();
     await expect(page.getByTestId('boss-legend')).toContainText('Fuse axolotls');
     await waitFrames(page, 2);
@@ -378,12 +464,12 @@ test.describe('390x844 phone screenshots', () => {
     await hideDebugPanel(page);
     await startPlaying(page);
     await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
-      fj.freeze(true);
-      fj.setTilt(0, 0);
-      fj.clearSpawns();
-      for (let i = 0; i < 4; i++) fj.nextBatch();
-      fj.step(0.45);
+      const ab = window.__axolotlBlender;
+      ab.freeze(true);
+      ab.setTilt(0, 0);
+      ab.clearSpawns();
+      for (let i = 0; i < 4; i++) ab.nextBatch();
+      ab.step(0.45);
     });
     await waitFrames(page, 2);
     const snap = await snapshot(page);
@@ -419,10 +505,10 @@ test.describe('390x844 phone screenshots', () => {
     // Freeze after the demo so the screenshot/assertions cannot race the real 5 s timer;
     // the real timer is resumed below and separately covered by the gameplay spec.
     await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
-      fj.freeze(false);
-      fj.dangerDemo();
-      fj.freeze(true);
+      const ab = window.__axolotlBlender;
+      ab.freeze(false);
+      ab.dangerDemo();
+      ab.freeze(true);
     });
     await expect(page.locator('#danger')).toBeVisible();
     await expect(page.locator('#danger .danger-label')).toHaveText('Back in the water!');
@@ -606,9 +692,9 @@ test.describe('320x568 small phone layout', () => {
     await expect(page.locator('#overlay')).toBeHidden();
 
     await page.evaluate(() => {
-      const fj = window.__axolotlBlender;
-      fj.dangerDemo();
-      fj.freeze(true);
+      const ab = window.__axolotlBlender;
+      ab.dangerDemo();
+      ab.freeze(true);
     });
     await expect(page.locator('#danger')).toBeVisible();
     const geometry = await page.evaluate(() => {
@@ -625,6 +711,96 @@ test.describe('320x568 small phone layout', () => {
     expect(geometry.clipped).toBe(false);
     expect(geometry.label).toBe('Back in the water!');
     await expectNoHorizontalOverflow(page);
+  });
+  test('game-over card fits every biggest-axolotl name at 320x568 without truncation', async ({ page }) => {
+    const errors = watchErrors(page);
+    await openDebug(page, { seed: 'visual-small-over' });
+    await hideDebugPanel(page);
+    await startPlaying(page);
+    const names = await page.evaluate(() => window.__axolotlBlender.tiers.map((t) => t.name));
+    expect(names.length).toBe(13);
+
+    // First a visible "New best!" badge at 320: merge two eggs to score 1 and end the run.
+    await page.evaluate(async () => {
+      const ab = window.__axolotlBlender;
+      ab.newGame('over-small-best');
+      // Freeze before Play resolves so batch 1 cannot spawn and raise maxTier behind our back.
+      ab.freeze(true);
+      ab.start();
+      for (let i = 0; i < 160 && ab.snapshot().status !== 'playing'; i++) await new Promise((r) => setTimeout(r, 25));
+      ab.setTilt(0, 0);
+      ab.clearBodies();
+      const floor = ab.world.FLOOR_Y;
+      const r = ab.tiers[0].r;
+      ab.addAxolotl(0, 150, floor - r);
+      ab.addAxolotl(0, 150 + 2 * r, floor - r);
+      ab.step(1.2);
+      ab.forceGameOver();
+    });
+    await expect(page.locator('#card-over')).toBeVisible();
+    await expect(page.locator('#new-best')).toBeVisible();
+    await expect(page.getByTestId('over-biggest')).toHaveText('Eyed egg');
+    const bestFit = await page.evaluate(() => {
+      const tileRect = document.getElementById('new-best').closest('.result-tile').getBoundingClientRect();
+      const badgeRect = document.getElementById('new-best').getBoundingClientRect();
+      const card = document.getElementById('card-over').getBoundingClientRect();
+      const overlay = document.getElementById('overlay');
+      return {
+        badgeInsideTile: badgeRect.left >= tileRect.left - 0.5 && badgeRect.right <= tileRect.right + 0.5 && badgeRect.bottom <= tileRect.bottom + 0.5,
+        cardInViewport: card.top >= 0 && card.bottom <= window.innerHeight + 0.5 && card.left >= 0 && card.right <= window.innerWidth + 0.5,
+        overlayNoScroll: overlay.scrollHeight <= overlay.clientHeight + 1
+      };
+    });
+    expect(bestFit, 'new-best badge fits its tile at 320x568').toEqual({ badgeInsideTile: true, cardInViewport: true, overlayNoScroll: true });
+
+    for (let tier = 0; tier < names.length; tier++) {
+      await page.evaluate(async (t) => {
+        const ab = window.__axolotlBlender;
+        ab.newGame('over-small-' + t);
+        // Freeze before Play resolves so batch 1 cannot spawn and raise maxTier behind our back.
+        ab.freeze(true);
+        ab.start();
+        for (let i = 0; i < 160 && ab.snapshot().status !== 'playing'; i++) await new Promise((r) => setTimeout(r, 25));
+        ab.clearBodies();
+        ab.addAxolotl(t, 224, 400);
+        ab.forceGameOver();
+      }, tier);
+      await expect(page.locator('#card-over')).toBeVisible();
+      await expect(page.getByTestId('over-biggest')).toHaveText(names[tier]);
+      const fit = await page.evaluate(() => {
+        const name = document.getElementById('over-biggest');
+        const tile = name.closest('.result-tile').getBoundingClientRect();
+        const card = document.getElementById('card-over').getBoundingClientRect();
+        const overlay = document.getElementById('overlay');
+        const badge = document.getElementById('new-best');
+        const badgeTile = badge.closest('.result-tile').getBoundingClientRect();
+        const badgeRect = badge.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(name);
+        const rects = Array.from(range.getClientRects()).filter((r) => r.width > 0.5 || r.height > 0.5);
+        const style = getComputedStyle(name);
+        const textInside = rects.length > 0 && rects.every((r) => r.left >= tile.left - 0.5 && r.right <= tile.right + 0.5 && r.bottom <= tile.bottom + 0.5 && r.top >= tile.top - 0.5);
+        const nameBox = name.getBoundingClientRect();
+        return {
+          textInside,
+          notEllipsized: style.textOverflow === 'clip',
+          nameInsideTile: nameBox.left >= tile.left - 0.5 && nameBox.right <= tile.right + 0.5,
+          cardInViewport: card.top >= 0 && card.bottom <= window.innerHeight + 0.5 && card.left >= 0 && card.right <= window.innerWidth + 0.5,
+          overlayNoScroll: overlay.scrollHeight <= overlay.clientHeight + 1,
+          badgeInsideTile: badge.hidden || (badgeRect.left >= badgeTile.left - 0.5 && badgeRect.right <= badgeTile.right + 0.5)
+        };
+      });
+      expect(fit, `over card layout for "${names[tier]}" at 320x568`).toEqual({
+        textInside: true,
+        notEllipsized: true,
+        nameInsideTile: true,
+        cardInViewport: true,
+        overlayNoScroll: true,
+        badgeInsideTile: true
+      });
+    }
+    await page.screenshot({ path: shot('small-over.png'), animations: 'disabled' });
+    expect(errors).toEqual([]);
   });
 });
 

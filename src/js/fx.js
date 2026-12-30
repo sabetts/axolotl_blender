@@ -75,7 +75,7 @@
         }
         shake = Math.min(7, Math.max(shake, 1.4 + event.tier * 0.42));
         // Brief scale pop on the new axolotl; skipped under reduced motion. Tapered for big
-        // axolotl so a burst near a wall or the floor does not balloon far past the bin.
+        // axolotls so a burst near a wall or the floor does not balloon far past the tank.
         const amp = 0.34 * Math.min(1, 48 / def.r);
         pops.push({ id: event.bodyId, life: 0.24, ttl: 0.24, amp });
       } else {
@@ -171,7 +171,7 @@
         text: '+' + event.bonus,
         combo: 'CLEAR!',
         size: 26,
-        color: '#ffd23f',
+        color: '#eaffff',
         life: 1.3,
         ttl: 1.3
       });
@@ -343,6 +343,15 @@
       return 1;
     }
 
+    /** Unique colours currently in use by cosmetic effects (diagnostics/tests only). */
+    function getFeedbackColors() {
+      const set = new Set();
+      for (const p of particles) set.add(p.color);
+      for (const r of rings) set.add(r.color);
+      for (const t of texts) set.add(t.color);
+      return Array.from(set);
+    }
+
     function getDebug() {
       return {
         reducedMotion,
@@ -366,6 +375,7 @@
       clear,
       getPopScale,
       getDebug,
+      getFeedbackColors,
       getShake: () => ({ x: shakeX, y: shakeY }),
       getChain: () => chain,
       setReducedMotion(value) {
