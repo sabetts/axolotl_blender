@@ -111,17 +111,27 @@ dependency). The game itself has zero runtime dependencies and makes zero networ
 
 ### Deploying to GitHub Pages
 
-`.github/workflows/pages.yml` builds and deploys the game on every push to `main` or `master`
-(and can be run manually from the Actions tab):
+`.github/workflows/pages.yml` (workflow **Deploy Axolotl Blender to GitHub Pages**) verifies,
+packages and deploys the game on every push to `main` or `master`, and can be started by hand
+from the Actions tab with **Run workflow**:
 
-1. Push this repository to GitHub.
-2. In **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**.
-3. Push to `main`/`master` or run **Deploy to GitHub Pages** from the **Actions** tab. The
-   workflow verifies the committed `index.html` is fresh, runs the unit tests, uploads the
-   single-file game (plus `.nojekyll`) and deploys it to `https://<user>.github.io/<repo>/`.
+1. Push this repository to GitHub (add your remote with
+   `git remote add origin git@github.com:<user>/<repo>.git && git push -u origin main`).
+2. In **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**
+   (one-time; `configure-pages` needs this to be enabled).
+3. Push to `main`/`master` or run the workflow from the **Actions** tab. The `build` job checks
+   out the repo, sets up Node 22 with npm caching, runs `npm ci`, verifies the committed
+   `index.html` is fresh (`npm run check:build`), runs all 92 unit tests (`npm run test:unit`,
+   including the replay fixture), rebuilds the single-file game, asserts the artifact is the
+   expected self-contained **Axolotl Blender** page, and uploads `_site/` (`index.html` plus
+   `.nojekyll`) as the Pages artifact. The `deploy` job then publishes it to
+   `https://<user>.github.io/<repo>/` using the `github-pages` environment with `pages: write`
+   and `id-token: write`; deployments are serialized on the `pages` concurrency group.
 
-Pull requests trigger the build/check/test job only — deploys are skipped for PRs. E2E tests are
-not run in CI (no browser install step).
+Pull requests run the same verify/package job only — deploys are skipped for PRs, and PR runs
+use their own concurrency group so they never block a deployment. E2E tests are not run in CI
+(no browser install step). To rehearse the packaging locally, run
+`npm run check:build && npm run test:unit && npm run build` (the `_site/` folder is gitignored).
 
 ## Features
 

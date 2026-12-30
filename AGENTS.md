@@ -173,6 +173,12 @@ Every module attaches to `globalThis.AxolotlBlender`.
   `tests/unit/tiers-rng.test.js`; UI/input/timing/ragdoll → Playwright; build/tooling → unit.
 - E2E tests load the built artifact via `file://` with the request guard; do not replace with a
   dev server.
+- `.github/workflows/pages.yml` (**Deploy Axolotl Blender to GitHub Pages**): on pushes to
+  `main`/`master`, PRs and manual dispatch it runs `npm ci`, `npm run check:build`,
+  `npm run test:unit` and `npm run build` on Node 22, asserts `index.html` is the self-contained
+  Axolotl Blender page, and packages `_site/index.html` + `.nojekyll`. Non-PR runs deploy to
+  GitHub Pages (`pages: write`, `id-token: write`, serialized on the `pages` concurrency group);
+  PRs only verify. Keep the title assertion and payload checks if the template changes.
 - `tools/simulate.mjs` must fail non-zero on non-terminating or insane games. Current baseline
   (`--games 25 --seed review`): 25/25 finished, 0 failures, median time 288.7 s, score 4,628,
   batches 45, boss waves 9, merges 422; top tiers Piebald 12 / Silver 10 / Glow 3; endings
