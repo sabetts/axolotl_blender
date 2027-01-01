@@ -206,7 +206,7 @@ test('axolotl art matches its collision silhouette within decorative allowances'
   expect(errors).toEqual([]);
 });
 
-test('cached limb sprites match live-drawn gills, legs and tails for every morph', async ({ page }) => {
+test('cached limb sprites match live-drawn gills, arms, legs and tails for every morph', async ({ page }) => {
   const errors = watchErrors(page);
   await openGame(page, '?seed=limb-audit');
   const result = await page.evaluate(() => {
@@ -243,6 +243,8 @@ test('cached limb sprites match live-drawn gills, legs and tails for every morph
       const live = draw(c.tier, { boss: c.boss });
       const cached = draw(c.tier, { boss: c.boss, pxPerUnit: 1 });
       const tail = draw(c.tier, { boss: c.boss, part: 'tail' });
+      const arms = draw(c.tier, { boss: c.boss, part: 'arms' });
+      const legs = draw(c.tier, { boss: c.boss, part: 'legs' });
       const tierIndex = c.boss ? 3 : c.tier;
       const tierR = tiers.LIST[tierIndex].r;
       const ext = window.AxolotlBlender.engine.tierExtents(tierIndex, 0);
@@ -252,6 +254,8 @@ test('cached limb sprites match live-drawn gills, legs and tails for every morph
         live: live.box,
         cached: cached.box,
         tail: tail.box,
+        arms: arms.box,
+        legs: legs.box,
         half: size / 2,
         R,
         ext: { minX: ext.minX / tierR, maxX: ext.maxX / tierR, minY: ext.minY / tierR, maxY: ext.maxY / tierR }
@@ -277,6 +281,8 @@ test('cached limb sprites match live-drawn gills, legs and tails for every morph
     // Every hatched rig has a visible tail: its rest art must reach past the torso silhouette on
     // at least one side (the Wild morph's tail lies along its crescent arm, so it is exempt).
     expect(item.tail.count, `${item.name} tail draws pixels`).toBeGreaterThan(150);
+    expect(item.arms.count, `${item.name} arms draw pixels`).toBeGreaterThan(150);
+    expect(item.legs.count, `${item.name} legs draw pixels`).toBeGreaterThan(150);
     if (item.name !== 'wild') {
       const R = item.R;
       const spans = {

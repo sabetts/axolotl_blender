@@ -44,13 +44,14 @@ anything else; a shared `afterEach` fails any test that recorded a blocked reque
   (clear via fuse pair, timeout failure, overfill during boss), game over and persistence,
   storage keys and blocked storage, sound toggles, danger warning and debounce, same-step merge
   announcements, motion permission/fallback, reduced motion, **articulated axolotls** (ragdoll
-  gills, legs and tail lag while spinning, settle at rest, newborn pose; reduced motion skips
-  the sim).
+  head, gills, jointed arms, legs and tail lag while spinning; child elbow/knee/tail joints
+  bend relative to their parents; limbs settle at rest; newborn pose; full-body rig counts;
+  reduced motion skips the sim).
 - `visual.spec.js` (11 tests): silhouette audit for all 13 morphs (torso extents, compound
   coverage, decorative allowances — see `docs/RULES.md`), cached-limb audit (sprite-drawn gills,
-  legs and tails match live vector drawing for every morph and fuse axolotl; every hatched rig's
-  tail protrudes beyond its torso except the Wild morph, whose tail lies along its crescent
-  arm), waterline danger-line visibility, 390×844 screenshots
+  arms, legs and tails match live vector drawing for every morph and fuse axolotl; every hatched
+  rig's tail protrudes beyond its collision silhouette except the Wild morph), waterline
+  danger-line visibility, 390×844 screenshots
   (start, play, menu, boss, danger, game over), 320×568 layout/overflow checks (start, play,
   menu, danger pill/debug panel, and a game-over pass over all 13 "Biggest axolotl" names plus
   a visible "New best!" badge) and a 1280×800 desktop layout check (start + play).
@@ -77,7 +78,7 @@ ab.setOverfill(seconds);       // jump the drying timer (presentation tool)
 ab.dangerDemo();               // empty tank + three stacked Emperors above the waterline
 ab.forceGameOver();
 ab.freeze(true|false);         // pause the realtime loop without changing status
-ab.ragdoll();                  // cosmetic ragdoll snapshot: [{id, tier, boss, gills, legs, tail, restGills, restLegs, restTail}]
+ab.ragdoll();                  // cosmetic ragdoll snapshot: [{id, tier, boss, head, restHead, gills, arms, legs, tail, restGills, restArms, restLegs, restTail}]
 ab.world; ab.config; ab.tiers; ab.version;
 ```
 

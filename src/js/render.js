@@ -82,7 +82,7 @@
 
   // ---------- faces ----------
 
-  function drawEye(ctx, x, y, r, iris, s) {
+  function drawEye(ctx, x, y, r, iris, s, slit) {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, TAU);
     ctx.fillStyle = iris || '#2a1c33';
@@ -90,10 +90,18 @@
     ctx.strokeStyle = INK;
     ctx.lineWidth = Math.max(0.9 / s, r * 0.16);
     ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(x, y + r * 0.06, r * 0.55, 0, TAU);
-    ctx.fillStyle = '#1b1324';
-    ctx.fill();
+    if (slit) {
+      // Fuse axolotl: vertical slit pupil instead of a round baby pupil.
+      ctx.beginPath();
+      ctx.ellipse(x, y + r * 0.03, r * 0.22, r * 0.58, 0, 0, TAU);
+      ctx.fillStyle = '#1b1324';
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(x, y + r * 0.06, r * 0.55, 0, TAU);
+      ctx.fillStyle = '#1b1324';
+      ctx.fill();
+    }
     ctx.beginPath();
     ctx.arc(x - r * 0.3, y - r * 0.34, Math.max(0.62 / s, r * 0.29), 0, TAU);
     ctx.fillStyle = 'rgba(255,255,255,0.95)';
@@ -133,30 +141,46 @@
       ctx.ellipse(side * bx, ey + er * 1.5, er * 1.0, er * 0.56, 0, 0, TAU);
       ctx.fill();
     }
-    drawEye(ctx, -ex, ey, er, o.iris || def.iris, s);
-    drawEye(ctx, ex, ey, er, o.iris || def.iris, s);
+    drawEye(ctx, -ex, ey, er, o.iris || def.iris, s, o.slit);
+    drawEye(ctx, ex, ey, er, o.iris || def.iris, s, o.slit);
     if (o.noMouth) return;
     const mx = (o.mx || 0) * R;
     const my = (o.my === undefined ? o.ey + o.er * 0.98 : o.my) * R;
     const mr = (o.mr === undefined ? o.er * 1.15 : o.mr) * R;
+    if (o.jagged) {
+      // Fuse axolotl: wild zig-zag grin.
+      const y0 = my - mr * 0.35;
+      const sw = mr * 0.95;
+      ctx.beginPath();
+      ctx.moveTo(mx - sw, y0);
+      ctx.lineTo(mx - sw * 0.5, y0 + mr * 0.42);
+      ctx.lineTo(mx, y0);
+      ctx.lineTo(mx + sw * 0.5, y0 + mr * 0.42);
+      ctx.lineTo(mx + sw, y0);
+      ctx.strokeStyle = o.mouth || '#ffe45c';
+      ctx.lineWidth = Math.max(1.1 / s, R * 0.05);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      return;
+    }
     drawSmile(ctx, mx, my, mr, o.mouth || INK, Math.max(1.0 / s, R * 0.042), o.tongue);
   }
 
   // ---------- ragdoll rigs ----------
-  // Every appendage is a damped pendulum simulated in WORLD angle space, anchored to the body.
-  // Rest angles are body-local; the spring pulls toward body.angle + rest, damping is relative
-  // to the body's spin, and the local gravity vector gives gills, legs and tail real weight.
-  // Spring tuning is deliberately soft and underdamped (~0.2–0.25 damping ratio) so limbs
-  // visibly flop, sway and droop instead of looking rigidly glued to the torso.
+  // Every hatched axolotl is a jointed ragdoll: a swaying head on a neck spring, two two-joint
+  // arms, two two-joint legs, a three-joint tail and feathery gills, all driven by damped
+  // pendulums simulated in world-angle space. Rest angles are body-local; the spring pulls each
+  // joint toward its parent (or the body for root joints), damping is relative to the parent's
+  // spin, and the local gravity/acceleration field gives limbs real weight and fling.
   const GILL_RIG = { k: 30, c: 2.0, grav: 26, width: 0.034, feather: 0.56, bend: 0.14 };
-  const LEG_RIG = { k: 46, c: 2.9, grav: 34 };
+  const HEAD_RIG = { k: 78, c: 4.2, grav: 5 };
+  const UPPER_LIMB_RIG = { k: 46, c: 2.6, grav: 30 };
+  const LOWER_LIMB_RIG = { k: 34, c: 2.4, grav: 34 };
   const TAIL_RIG = { k: 22, c: 1.6, grav: 20 };
 
   function rawGill(spec) {
     return Object.assign({}, GILL_RIG, spec);
-  }
-  function rawLeg(spec) {
-    return Object.assign({ k: LEG_RIG.k, c: LEG_RIG.c, grav: LEG_RIG.grav, width: 0.07, bend: -0.2 }, spec);
   }
   function mirrorGill(spec) {
     return Object.assign({}, spec, {
@@ -165,164 +189,346 @@
       bend: -(spec.bend === undefined ? GILL_RIG.bend : spec.bend)
     });
   }
-  function mirrorLeg(spec) {
-    return Object.assign({}, spec, {
-      rx: -spec.rx,
-      rest: wrapAngle(Math.PI - spec.rest),
-      bend: -(spec.bend === undefined ? -0.2 : spec.bend)
-    });
-  }
   /** Build six gills (left outer/mid/inner then the mirrored right trio) from left-side specs. */
   function gillFan(specs) {
     const left = specs.map((sp) => rawGill(sp));
     return left.concat(left.map(mirrorGill));
   }
-  function legPair(specs) {
-    const left = specs.map((sp) => rawLeg(sp));
-    return left.concat(left.map(mirrorLeg));
+  function rawChainSpec(spec) {
+    const segs = spec.segs.map((sg, i) =>
+      Object.assign({}, i === 0 ? UPPER_LIMB_RIG : LOWER_LIMB_RIG, sg, {
+        k: sg.k === undefined ? (i === 0 ? UPPER_LIMB_RIG.k : LOWER_LIMB_RIG.k) : sg.k,
+        c: sg.c === undefined ? (i === 0 ? UPPER_LIMB_RIG.c : LOWER_LIMB_RIG.c) : sg.c,
+        grav: sg.grav === undefined ? (i === 0 ? UPPER_LIMB_RIG.grav : LOWER_LIMB_RIG.grav) : sg.grav
+      })
+    );
+    return { rx: spec.rx, ry: spec.ry, segs };
+  }
+  function mirrorChain(chain) {
+    return {
+      rx: -chain.rx,
+      ry: chain.ry,
+      segs: chain.segs.map((sg) =>
+        Object.assign({}, sg, {
+          rest: wrapAngle(Math.PI - sg.rest),
+          bend: -(sg.bend === undefined ? 0 : sg.bend)
+        })
+      )
+    };
+  }
+  function pairChains(spec) {
+    const left = rawChainSpec(spec);
+    return [left, mirrorChain(left)];
   }
   function tailSegs(list) {
     return list.map((seg, i) =>
-      Object.assign({ k: TAIL_RIG.k * (i ? 0.85 : 1), c: TAIL_RIG.c * (i ? 0.85 : 1), grav: TAIL_RIG.grav * (i ? 0.8 : 1) }, seg)
+      Object.assign({}, seg, {
+        k: seg.k === undefined ? TAIL_RIG.k * (i ? 0.85 : 1) : seg.k,
+        c: seg.c === undefined ? TAIL_RIG.c * (i ? 0.85 : 1) : seg.c,
+        grav: seg.grav === undefined ? TAIL_RIG.grav * (i ? 0.8 : 1) : seg.grav
+      })
     );
   }
 
-  function chibiRig(gillLen, legLen) {
-    return {
-      gills: gillFan([
-        { rx: -0.68, ry: -0.42, rest: -2.78, len: gillLen * 1.0 },
-        { rx: -0.56, ry: -0.58, rest: -2.32, len: gillLen * 1.12 },
-        { rx: -0.4, ry: -0.72, rest: -1.86, len: gillLen * 1.0 }
-      ]),
-      legs: legPair([{ rx: -0.64, ry: 0.46, rest: 2.4, len: legLen, width: 0.082, bend: -0.22 }]),
-      tail: tailSegs([
-        { rx: 0.34, ry: 0.66, rest: 1.5, len: 0.2, width: 0.125 },
-        { rest: 2.3, len: 0.24, width: 0.07 }
+  // ---------- morph geometry shared by rig and art ----------
+  // All distances are in units of the tier's nominal radius R. Every hatched morph has a separate
+  // head sprite riding on a neck joint, a body sprite, and jointed arms, legs, tail and gills.
+  // The proportions are tuned so the rest-pose art still matches the engine's collision
+  // silhouettes (with limbs/fins as bounded decoration).
+  const UPRIGHT = {
+    hatchling: {
+      head: { x: 0, y: -0.1, rx: 0.78, ry: 0.7 },
+      neck: { x: 0, y: 0.34 },
+      body: { x: 0, y: 0.3, rx: 0.76, ry: 0.56 },
+      gills: { len: 0.36 },
+      arms: { len: 0.19, w: 0.072 },
+      legs: { len: 0.19, w: 0.07 },
+      tail: { len: 0.26, w: 0.07, rest: [0.55, 0.85, 1.15] }
+    },
+    leucistic: {
+      head: { x: 0, y: -0.3, rx: 0.75, ry: 0.56 },
+      neck: { x: 0, y: 0.1 },
+      body: { x: 0, y: 0.28, rx: 0.8, ry: 0.63 },
+      gills: { len: 0.42 },
+      arms: { len: 0.2, w: 0.072 },
+      legs: { len: 0.21, w: 0.072 },
+      tail: { len: 0.24, w: 0.07, rest: [0.55, 0.85, 1.15] }
+    },
+    melanoid: {
+      head: { x: 0, y: -0.3, rx: 0.75, ry: 0.56 },
+      neck: { x: 0, y: 0.1 },
+      body: { x: 0, y: 0.28, rx: 0.8, ry: 0.63 },
+      gills: { len: 0.4 },
+      arms: { len: 0.2, w: 0.072 },
+      legs: { len: 0.21, w: 0.072 },
+      tail: { len: 0.24, w: 0.07, rest: [0.55, 0.85, 1.15] }
+    },
+    copper: {
+      head: { x: 0, y: -0.3, rx: 0.75, ry: 0.56 },
+      neck: { x: 0, y: 0.1 },
+      body: { x: 0, y: 0.28, rx: 0.8, ry: 0.63 },
+      gills: { len: 0.42 },
+      arms: { len: 0.2, w: 0.072 },
+      legs: { len: 0.21, w: 0.072 },
+      tail: { len: 0.24, w: 0.07, rest: [0.55, 0.85, 1.15] }
+    },
+    glow: {
+      head: { x: 0, y: -0.3, rx: 0.75, ry: 0.56 },
+      neck: { x: 0, y: 0.1 },
+      body: { x: 0, y: 0.28, rx: 0.8, ry: 0.63 },
+      gills: { len: 0.44 },
+      arms: { len: 0.2, w: 0.072 },
+      legs: { len: 0.21, w: 0.072 },
+      tail: { len: 0.24, w: 0.07, rest: [0.55, 0.85, 1.15] }
+    },
+    piebald: {
+      head: { x: 0, y: -0.41, rx: 0.55, ry: 0.5 },
+      neck: { x: 0, y: 0.08 },
+      body: { x: 0, y: 0.25, rx: 0.73, ry: 0.72 },
+      gills: { len: 0.29 },
+      arms: { len: 0.11, w: 0.052 },
+      legs: { len: 0.14, w: 0.06 },
+      tail: { len: 0.17, w: 0.06, rest: [0.65, 0.95, 1.25] }
+    },
+    silver: {
+      head: { x: 0, y: -0.42, rx: 0.6, ry: 0.42 },
+      neck: { x: 0, y: -0.04 },
+      body: { x: 0, y: 0.22, rx: 0.61, ry: 0.6 },
+      gills: { len: 0.15 },
+      arms: { len: 0.075, w: 0.044, rootX: 0.78 },
+      legs: { len: 0.115, w: 0.052 },
+      tail: { len: 0.13, w: 0.05, rest: [0.85, 1.15, 1.45], rootX: 0.6, rootY: 0.62 }
+    },
+    mosaic: {
+      head: { x: 0, y: -0.16, rx: 0.98, ry: 0.66 },
+      neck: { x: 0, y: 0.2 },
+      body: { x: 0, y: 0.28, rx: 0.98, ry: 0.56 },
+      gills: { len: 0.35 },
+      arms: { len: 0.17, w: 0.075 },
+      legs: { len: 0.135, w: 0.07 },
+      tail: { len: 0.25, w: 0.07, rest: [0.35, 0.6, 0.85] }
+    },
+    emperor: {
+      head: { x: 0, y: -0.36, rx: 0.72, ry: 0.54 },
+      neck: { x: 0, y: 0.04 },
+      body: { x: 0, y: 0.24, rx: 0.82, ry: 0.66 },
+      gills: { len: 0.31 },
+      arms: { len: 0.115, w: 0.052 },
+      legs: { len: 0.145, w: 0.06 },
+      tail: { len: 0.17, w: 0.065, rest: [0.55, 0.85, 1.15] }
+    }
+  };
+
+  const GOLDEN_SPEC = {
+    head: { x: -0.48, y: -0.02, rx: 0.38, ry: 0.43 },
+    neck: { x: -0.22, y: 0.02 },
+    body: { x: 0, y: 0, rx: 0.88, ry: 0.6 }
+  };
+  const WILD_SPEC = {
+    head: { x: -0.66, y: -0.04, rx: 0.44, ry: 0.4 },
+    neck: { x: -0.42, y: 0.06 },
+    body: { x: 0, y: 0, rx: 1.18, ry: 0.68 }
+  };
+
+  const FACES = {
+    hatchling: { ex: 0.3, ey: -0.02, er: 0.15, my: 0.2, mr: 0.12, blush: 'rgba(255,120,120,0.3)' },
+    leucistic: { ex: 0.29, ey: 0.01, er: 0.135, my: 0.2, mr: 0.115, tongue: '#ff8fb0' },
+    melanoid: { ex: 0.29, ey: 0.01, er: 0.13, my: 0.2, mr: 0.11, mouth: 'rgba(238,224,255,0.9)', blush: 'rgba(170,120,240,0.3)' },
+    copper: { ex: 0.29, ey: 0.01, er: 0.13, my: 0.2, mr: 0.11, blush: 'rgba(255,110,90,0.3)', tongue: '#ff8a70' },
+    glow: { ex: 0.29, ey: 0.01, er: 0.135, my: 0.2, mr: 0.115, blush: 'rgba(110,235,150,0.32)' },
+    piebald: { ex: 0.21, ey: -0.02, er: 0.11, my: 0.15, mr: 0.095, blush: 'rgba(255,110,140,0.3)', tongue: '#ff9ab8' },
+    silver: { ex: 0.23, ey: -0.02, er: 0.09, my: 0.13, mr: 0.085, blush: 'rgba(150,170,255,0.34)' },
+    mosaic: { ex: 0.36, ey: 0.0, er: 0.12, my: 0.23, mr: 0.15, blush: 'rgba(255,120,130,0.32)', tongue: '#ff8a70' },
+    emperor: { ex: 0.3, ey: 0.01, er: 0.105, my: 0.245, mr: 0.12, blush: 'rgba(255,140,190,0.3)', tongue: '#ff8fb0' },
+    boss: { ex: 0.29, ey: 0.0, er: 0.145, my: 0.26, mr: 0.15, blush: 'rgba(255,110,220,0.34)', slit: true, jagged: true, iris: '#ffe45c', mouth: '#ffe45c' }
+  };
+
+  function uprightSpec(id) {
+    const u = UPRIGHT[id] || UPRIGHT.leucistic;
+    return { id, head: u.head, neck: u.neck, body: u.body, cfg: u };
+  }
+
+  const ART_SPECS = [];
+  function getArtSpec(tierIndex) {
+    if (ART_SPECS[tierIndex] !== undefined && ART_SPECS[tierIndex] !== null) return ART_SPECS[tierIndex];
+    const def = tiers.LIST[tierIndex];
+    if (!def) return null;
+    let spec = null;
+    if (def.id === 'golden') spec = Object.assign({ id: def.id }, GOLDEN_SPEC);
+    else if (def.id === 'wild') spec = Object.assign({ id: def.id }, WILD_SPEC);
+    else if (UPRIGHT[def.id]) spec = uprightSpec(def.id);
+    ART_SPECS[tierIndex] = spec;
+    return spec;
+  }
+
+  function uprightRig(tierIndex) {
+    const spec = getArtSpec(tierIndex);
+    const c = spec.cfg;
+    const head = spec.head;
+    const body = spec.body;
+    const gills = gillFan([
+      { rx: -head.rx * 0.82, ry: -head.ry * 0.22, rest: -2.95, len: c.gills.len, feather: 0.54 },
+      { rx: -head.rx * 0.62, ry: -head.ry * 0.62, rest: -2.45, len: c.gills.len * 1.12, feather: 0.56 },
+      { rx: -head.rx * 0.34, ry: -head.ry * 0.82, rest: -1.95, len: c.gills.len * 0.95, feather: 0.54 }
+    ]);
+    const arms = pairChains({
+      rx: -body.rx * (c.arms.rootX || 0.86),
+      ry: body.y - body.ry * 0.22,
+      segs: [
+        { rest: 2.3, len: c.arms.len, width: c.arms.w },
+        { rest: 2.72, len: c.arms.len * 0.85, width: c.arms.w * 0.88 }
+      ]
+    });
+    const legs = pairChains({
+      rx: -body.rx * 0.48,
+      ry: body.y + body.ry * 0.62,
+      segs: [
+        { rest: 1.88, len: c.legs.len, width: c.legs.w },
+        { rest: 1.6, len: c.legs.len * 0.86, width: c.legs.w * 0.86 }
+      ]
+    });
+    const tr = c.tail.rest;
+    const tail = {
+      rx: body.rx * (c.tail.rootX === undefined ? 0.72 : c.tail.rootX),
+      ry: body.y + body.ry * (c.tail.rootY === undefined ? 0.5 : c.tail.rootY),
+      segs: tailSegs([
+        { rest: tr[0], len: c.tail.len, width: c.tail.w },
+        { rest: tr[1], len: c.tail.len * 0.85, width: c.tail.w * 0.8 },
+        { rest: tr[2], len: c.tail.len * 0.65, width: c.tail.w * 0.6 }
       ])
+    };
+    return {
+      head: Object.assign({ rest: -Math.PI / 2 }, HEAD_RIG),
+      gills,
+      arms,
+      legs,
+      tail
     };
   }
 
   function goldenRig() {
-    const gills = [
-      rawGill({ rx: -0.6, ry: -0.08, rest: -3.02, len: 0.3, bend: -0.12, feather: 0.54 }),
-      rawGill({ rx: -0.52, ry: -0.3, rest: -2.62, len: 0.34, bend: -0.12, feather: 0.56 }),
-      rawGill({ rx: -0.4, ry: -0.46, rest: -2.15, len: 0.32, bend: -0.1, feather: 0.54 })
-    ];
+    const spec = GOLDEN_SPEC;
+    const head = spec.head;
     return {
-      gills,
-      legs: [
-        rawLeg({ rx: -0.26, ry: 0.4, rest: 1.95, len: 0.22, width: 0.055, bend: 0.16 }),
-        rawLeg({ rx: 0.28, ry: 0.34, rest: 1.4, len: 0.2, width: 0.05, bend: 0.12 })
+      head: Object.assign({ rest: -Math.PI / 2 }, HEAD_RIG),
+      gills: [
+        rawGill({ rx: -0.12, ry: -0.06, rest: -3.02, len: 0.26, bend: -0.12, feather: 0.54 }),
+        rawGill({ rx: -0.04, ry: -0.28, rest: -2.62, len: 0.3, bend: -0.12, feather: 0.56 }),
+        rawGill({ rx: 0.08, ry: -0.44, rest: -2.15, len: 0.28, bend: -0.1, feather: 0.54 })
       ],
-      tail: tailSegs([
-        { rx: 0.6, ry: 0.1, rest: -0.05, len: 0.2, width: 0.085 },
-        { rest: -0.6, len: 0.19, width: 0.05 }
-      ])
+      arms: [
+        rawChainSpec({
+          rx: -0.34,
+          ry: 0.36,
+          segs: [
+            { rest: 1.95, len: 0.115, width: 0.05 },
+            { rest: 2.3, len: 0.1, width: 0.044 }
+          ]
+        }),
+        rawChainSpec({
+          rx: -0.16,
+          ry: 0.4,
+          segs: [
+            { rest: 2.05, len: 0.11, width: 0.048 },
+            { rest: 2.4, len: 0.095, width: 0.042 }
+          ]
+        })
+      ],
+      legs: [
+        rawChainSpec({
+          rx: 0.1,
+          ry: 0.36,
+          segs: [
+            { rest: 1.35, len: 0.12, width: 0.052 },
+            { rest: 1.65, len: 0.1, width: 0.046 }
+          ]
+        }),
+        rawChainSpec({
+          rx: 0.32,
+          ry: 0.3,
+          segs: [
+            { rest: 1.15, len: 0.11, width: 0.05 },
+            { rest: 1.45, len: 0.09, width: 0.044 }
+          ]
+        })
+      ],
+      tail: {
+        rx: 0.62,
+        ry: 0.02,
+        segs: tailSegs([
+          { rest: -0.05, len: 0.15, width: 0.075 },
+          { rest: -0.32, len: 0.125, width: 0.058 },
+          { rest: -0.62, len: 0.1, width: 0.044 }
+        ])
+      }
     };
   }
 
   function wildRig() {
     return {
+      head: Object.assign({ rest: -Math.PI / 2 }, HEAD_RIG),
       gills: [
-        rawGill({ rx: -0.92, ry: -0.12, rest: 3.05, len: 0.34, bend: 0.1, feather: 0.54 }),
-        rawGill({ rx: -0.84, ry: -0.34, rest: -2.62, len: 0.38, bend: 0.1, feather: 0.56 }),
-        rawGill({ rx: -0.68, ry: -0.46, rest: -2.05, len: 0.36, bend: 0.1, feather: 0.54 })
+        rawGill({ rx: -0.26, ry: -0.06, rest: 3.05, len: 0.3, bend: 0.1, feather: 0.54 }),
+        rawGill({ rx: -0.18, ry: -0.28, rest: -2.62, len: 0.33, bend: 0.1, feather: 0.56 }),
+        rawGill({ rx: -0.02, ry: -0.4, rest: -2.05, len: 0.31, bend: 0.1, feather: 0.54 })
+      ],
+      arms: [
+        rawChainSpec({
+          rx: -0.5,
+          ry: 0.26,
+          segs: [
+            { rest: 2.1, len: 0.13, width: 0.05 },
+            { rest: 2.45, len: 0.11, width: 0.044 }
+          ]
+        }),
+        rawChainSpec({
+          rx: 0.3,
+          ry: 0.46,
+          segs: [
+            { rest: 1.25, len: 0.13, width: 0.05 },
+            { rest: 1.6, len: 0.11, width: 0.044 }
+          ]
+        })
       ],
       legs: [
-        rawLeg({ rx: -0.34, ry: 0.52, rest: 1.1, len: 0.22, width: 0.055, bend: 0.2 }),
-        rawLeg({ rx: 0.2, ry: 0.52, rest: 0.85, len: 0.22, width: 0.05, bend: 0.15 })
+        rawChainSpec({
+          rx: -0.28,
+          ry: 0.5,
+          segs: [
+            { rest: 1.35, len: 0.105, width: 0.05 },
+            { rest: 1.65, len: 0.088, width: 0.044 }
+          ]
+        }),
+        rawChainSpec({
+          rx: 0.08,
+          ry: 0.52,
+          segs: [
+            { rest: 1.42, len: 0.098, width: 0.048 },
+            { rest: 1.72, len: 0.082, width: 0.042 }
+          ]
+        })
       ],
-      tail: tailSegs([
-        { rx: 0.46, ry: 0.46, rest: -0.55, len: 0.36, width: 0.11 },
-        { rest: -1.0, len: 0.34, width: 0.06 }
-      ])
+      tail: {
+        rx: 1.02,
+        ry: -0.18,
+        segs: tailSegs([
+          { rest: -0.05, len: 0.12, width: 0.06 },
+          { rest: -0.35, len: 0.105, width: 0.048 },
+          { rest: -0.7, len: 0.085, width: 0.036 }
+        ])
+      }
     };
-  }
-
-  function piebaldRig() {
-    return {
-      gills: gillFan([
-        { rx: -0.42, ry: -0.42, rest: -2.72, len: 0.38, feather: 0.54 },
-        { rx: -0.34, ry: -0.58, rest: -2.25, len: 0.44, feather: 0.56 },
-        { rx: -0.22, ry: -0.7, rest: -1.82, len: 0.4, feather: 0.54 }
-      ]),
-      legs: legPair([{ rx: -0.52, ry: 0.52, rest: 2.42, len: 0.24, width: 0.07, bend: -0.18 }]),
-      tail: tailSegs([
-        { rx: 0.22, ry: 0.76, rest: 1.35, len: 0.16, width: 0.09 },
-        { rest: 2.2, len: 0.18, width: 0.055 }
-      ])
-    };
-  }
-
-  function silverRig() {
-    return {
-      gills: gillFan([
-        { rx: -0.34, ry: -0.6, rest: -2.95, len: 0.28, feather: 0.54 },
-        { rx: -0.32, ry: -0.68, rest: -2.4, len: 0.34, feather: 0.56 },
-        { rx: -0.24, ry: -0.74, rest: -1.95, len: 0.36, feather: 0.54 }
-      ]),
-      legs: legPair([{ rx: -0.42, ry: 0.62, rest: 2.42, len: 0.18, width: 0.06, bend: -0.2 }]),
-      tail: tailSegs([
-        { rx: 0.12, ry: 0.72, rest: 1.5, len: 0.11, width: 0.075 },
-        { rest: 2.3, len: 0.09, width: 0.045 }
-      ])
-    };
-  }
-
-  function mosaicRig() {
-    const rig = {
-      gills: gillFan([
-        { rx: -0.62, ry: -0.44, rest: -2.85, len: 0.38, feather: 0.54 },
-        { rx: -0.5, ry: -0.6, rest: -2.32, len: 0.42, feather: 0.56 },
-        { rx: -0.34, ry: -0.72, rest: -1.86, len: 0.38, feather: 0.54 }
-      ]),
-      legs: legPair([{ rx: -0.56, ry: 0.54, rest: 2.4, len: 0.24, width: 0.075, bend: -0.2 }]),
-      tail: tailSegs([
-        { rx: 0.96, ry: 0.26, rest: 0.28, len: 0.16, width: 0.09 },
-        { rest: -0.42, len: 0.18, width: 0.055 }
-      ])
-    };
-    const gillColors = ['#ff8a70', '#ffd35a', '#9a86ee', '#58d6c8', '#ff9fc0', '#ffe08a'];
-    for (let i = 0; i < rig.gills.length; i++) {
-      rig.gills[i].color = gillColors[i];
-      rig.gills[i].featherColor = '#fff6e6';
-    }
-    return rig;
-  }
-
-  function emperorRig() {
-    const rig = {
-      gills: gillFan([
-        { rx: -0.46, ry: -0.5, rest: -2.82, len: 0.38, feather: 0.54 },
-        { rx: -0.38, ry: -0.66, rest: -2.3, len: 0.44, feather: 0.56 },
-        { rx: -0.24, ry: -0.78, rest: -1.86, len: 0.4, feather: 0.54 }
-      ]),
-      legs: legPair([{ rx: -0.48, ry: 0.62, rest: 2.42, len: 0.22, width: 0.07, bend: -0.2 }]),
-      tail: tailSegs([
-        { rx: 0.12, ry: 0.84, rest: 1.75, len: 0.1, width: 0.085 },
-        { rest: 2.4, len: 0.095, width: 0.05 }
-      ])
-    };
-    for (const g of rig.gills) {
-      g.color = '#ffd35a';
-      g.featherColor = '#fff0b8';
-    }
-    return rig;
   }
 
   const RIGS = [];
   function getRig(tierIndex) {
     if (RIGS[tierIndex] !== undefined) return RIGS[tierIndex];
-    const id = tiers.LIST[tierIndex].id;
+    const def = tiers.LIST[tierIndex];
     let rig = null;
-    if (id === 'hatchling') rig = chibiRig(0.36, 0.28);
-    else if (id === 'leucistic' || id === 'melanoid' || id === 'copper' || id === 'glow') rig = chibiRig(0.44, 0.3);
-    else if (id === 'golden') rig = goldenRig();
-    else if (id === 'wild') rig = wildRig();
-    else if (id === 'piebald') rig = piebaldRig();
-    else if (id === 'silver') rig = silverRig();
-    else if (id === 'mosaic') rig = mosaicRig();
-    else if (id === 'emperor') rig = emperorRig();
+    if (!def || def.id === 'egg' || def.id === 'eyedegg') rig = null;
+    else if (def.id === 'golden') rig = goldenRig();
+    else if (def.id === 'wild') rig = wildRig();
+    else rig = uprightRig(tierIndex);
     RIGS[tierIndex] = rig;
     return rig;
   }
@@ -338,298 +544,25 @@
   let bossRig = null;
   function getBossRig() {
     if (!bossRig) {
-      bossRig = chibiRig(0.44, 0.3);
+      bossRig = uprightRig(CONFIG.BOSS_TIER);
       const colors = ['#6cf6ff', '#ff6ad5', '#6cf6ff', '#ff6ad5', '#6cf6ff', '#ff6ad5'];
       for (let i = 0; i < bossRig.gills.length; i++) {
         bossRig.gills[i].color = colors[i];
         bossRig.gills[i].featherColor = i % 2 ? '#ffd6fa' : '#f4ffff';
       }
-      for (const leg of bossRig.legs) leg.color = BOSS_PAL.light;
+      const tint = (list) => {
+        for (const chain of list) {
+          for (const seg of chain.segs) {
+            seg.color = BOSS_PAL.light;
+            seg.tip = BOSS_PAL.feather;
+          }
+        }
+      };
+      tint(bossRig.arms);
+      tint(bossRig.legs);
     }
     return bossRig;
   }
-
-  // ---------- appendage drawing ----------
-
-  function drawGill(ctx, R, s, seg, ang, pal) {
-    drawGillAt(ctx, R, s, seg, ang, pal, seg.rx * R, seg.ry * R);
-  }
-
-  /** Draw a gill with its root at (rootX, rootY) and rest direction `ang` in the current frame. */
-  function drawGillAt(ctx, R, s, seg, ang, pal, rootX, rootY) {
-    const fine = Math.max(0.7 / s, R * 0.02);
-    const len = seg.len * R;
-    const gx = Math.cos(ang);
-    const gy = Math.sin(ang);
-    const nx = -gy;
-    const ny = gx;
-    const bend = (seg.bend === undefined ? 0.14 : seg.bend) * len;
-    const cx = rootX + gx * len * 0.5 + nx * bend;
-    const cy = rootY + gy * len * 0.5 + ny * bend;
-    const tipX = rootX + gx * len;
-    const tipY = rootY + gy * len;
-    const stalkCol = seg.color || pal.accent;
-    const featherCol = seg.featherColor || pal.feather || pal.light;
-
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    // Stalk: ink halo then colour.
-    ctx.beginPath();
-    ctx.moveTo(rootX, rootY);
-    ctx.quadraticCurveTo(cx, cy, tipX, tipY);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = Math.max(1.0 / s, R * 0.082);
-    ctx.stroke();
-    ctx.strokeStyle = stalkCol;
-    ctx.lineWidth = Math.max(0.6 / s, R * 0.05);
-    ctx.stroke();
-
-    // Feathery fronds along the outer part of the stalk: both sides of one step share a path
-    // and colour to keep the per-frame path count low on phones.
-    const fr = (seg.feather === undefined ? 0.5 : seg.feather) * len;
-    const steps = R < 30 ? [0.52, 0.8] : [0.46, 0.68, 0.88];
-    ctx.fillStyle = featherCol;
-    for (let k = 0; k < steps.length; k++) {
-      const t = steps[k];
-      const it = 1 - t;
-      const px = it * it * rootX + 2 * it * t * cx + t * t * tipX;
-      const py = it * it * rootY + 2 * it * t * cy + t * t * tipY;
-      let tx = 2 * it * (cx - rootX) + 2 * t * (tipX - cx);
-      let ty = 2 * it * (cy - rootY) + 2 * t * (tipY - cy);
-      const tl = Math.hypot(tx, ty) || 1;
-      tx /= tl;
-      ty /= tl;
-      const sx = -ty;
-      const sy = tx;
-      const fl = fr * (0.72 + 0.28 * Math.sin((Math.PI * (k + 0.7)) / (steps.length + 0.4)));
-      ctx.fillStyle = k % 2 === 0 ? featherCol : stalkCol;
-      ctx.beginPath();
-      for (const side of [-1, 1]) {
-        const bx = px + tx * fl * 0.66;
-        const by = py + ty * fl * 0.66;
-        const ox = px + sx * side * fl * 1.0 + tx * fl * 0.24;
-        const oy = py + sy * side * fl * 1.0 + ty * fl * 0.24;
-        const ix = px + sx * side * fl * 0.32 + tx * fl * 0.36;
-        const iy = py + sy * side * fl * 0.32 + ty * fl * 0.36;
-        ctx.moveTo(px, py);
-        ctx.quadraticCurveTo(ox, oy, bx, by);
-        ctx.quadraticCurveTo(ix, iy, px, py);
-      }
-      ctx.fill();
-    }
-    // Round tip bulb.
-    ctx.beginPath();
-    ctx.arc(tipX, tipY, Math.max(0.9 / s, R * 0.048), 0, TAU);
-    ctx.fillStyle = stalkCol;
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = fine;
-    ctx.stroke();
-  }
-
-  function drawLeg(ctx, R, s, seg, ang, pal) {
-    drawLegAt(ctx, R, s, seg, ang, pal, seg.rx * R, seg.ry * R);
-  }
-
-  /** Draw a leg with its root at (rx, ry) and rest direction `ang` in the current frame. */
-  function drawLegAt(ctx, R, s, seg, ang, pal, rx, ry) {
-    const fine = Math.max(0.7 / s, R * 0.02);
-    const len = seg.len * R;
-    const w = (seg.width || 0.07) * R;
-    const kneeX = rx + Math.cos(ang) * len * 0.55;
-    const kneeY = ry + Math.sin(ang) * len * 0.55;
-    const fa = ang + (seg.bend === undefined ? -0.2 : seg.bend);
-    const fx = kneeX + Math.cos(fa) * len * 0.45;
-    const fy = kneeY + Math.sin(fa) * len * 0.45;
-
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(rx, ry);
-    ctx.lineTo(kneeX, kneeY);
-    ctx.lineTo(fx, fy);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = w * 2 + fine * 2;
-    ctx.stroke();
-    ctx.strokeStyle = seg.color || pal.color;
-    ctx.lineWidth = w * 2;
-    ctx.stroke();
-
-    const tx = Math.cos(fa);
-    const ty = Math.sin(fa);
-    const nx = -ty;
-    const ny = tx;
-    // Three toe pads in one shared path: one fill and one outline stroke per leg.
-    ctx.beginPath();
-    const toeR = w * 0.42;
-    for (let k = 0; k < 3; k++) {
-      const side = k - 1;
-      const reach = w * (k === 1 ? 1.5 : 1.1);
-      const cx = fx + tx * reach + nx * side * w * 0.92;
-      const cy = fy + ty * reach + ny * side * w * 0.92;
-      ctx.moveTo(cx + toeR, cy);
-      ctx.arc(cx, cy, toeR, 0, TAU);
-    }
-    ctx.fillStyle = seg.tip || pal.light;
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = fine;
-    ctx.stroke();
-  }
-
-  function drawTailSegment(ctx, R, s, seg, pal, withTip) {
-    const w = seg.width * R;
-    const len = seg.len * R;
-    const fine = Math.max(0.7 / s, R * 0.02);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(len, 0);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = w * 2 + fine * 2;
-    ctx.stroke();
-    ctx.strokeStyle = pal.color;
-    ctx.lineWidth = w * 2;
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-    ctx.lineWidth = w * 0.5;
-    ctx.stroke();
-    if (withTip) {
-      ctx.beginPath();
-      ctx.arc(len, 0, w, 0, TAU);
-      ctx.fillStyle = pal.color;
-      ctx.fill();
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = fine;
-      ctx.stroke();
-    }
-  }
-
-  function tailSegmentBounds(seg, R, withTip) {
-    const len = seg.len * R;
-    const w = seg.width * R;
-    const pad = w + 0.07 * R;
-    return { x: -pad, y: -pad, w: len + pad * 2 + (withTip ? w * 0.4 : 0), h: pad * 2 };
-  }
-
-  function drawTail(ctx, R, s, segs, angles, pal, limbs) {
-    const fine = Math.max(0.7 / s, R * 0.02);
-    const P = [{ x: segs[0].rx * R, y: segs[0].ry * R }];
-    for (let i = 0; i < segs.length; i++) {
-      const a = angles[i];
-      const prev = P[i];
-      P.push({ x: prev.x + Math.cos(a) * segs[i].len * R, y: prev.y + Math.sin(a) * segs[i].len * R });
-    }
-    const last = P.length - 1;
-    const a1 = Math.atan2(P[last].y - P[last - 1].y, P[last].x - P[last - 1].x);
-    const t = { x: Math.cos(a1), y: Math.sin(a1) };
-    const n = { x: Math.sin(a1), y: -Math.cos(a1) };
-    const w0 = segs[0].width * R;
-    const w1 = segs[segs.length - 1].width * R;
-    const p0 = P[0];
-    const pMid = P[last - 1];
-    const pEnd = P[last];
-
-    // Fin membrane on the outer side of the curl (depends on both segment angles, so it stays live).
-    ctx.beginPath();
-    ctx.moveTo(p0.x, p0.y);
-    const mc = { x: (p0.x + pEnd.x) / 2 + n.x * w0 * 1.35, y: (p0.y + pEnd.y) / 2 + n.y * w0 * 1.35 };
-    const fTip = { x: pEnd.x + n.x * w1 * 2.0 + t.x * w1 * 0.55, y: pEnd.y + n.y * w1 * 2.0 + t.y * w1 * 0.55 };
-    ctx.quadraticCurveTo(mc.x, mc.y, fTip.x, fTip.y);
-    ctx.quadraticCurveTo(pEnd.x + t.x * w1 * 1.7 + n.x * w1 * 0.65, pEnd.y + t.y * w1 * 1.7 + n.y * w1 * 0.65, pEnd.x + t.x * w1 * 1.35, pEnd.y + t.y * w1 * 1.35);
-    ctx.quadraticCurveTo(pMid.x + t.x * w1 * 0.5, pMid.y + t.y * w1 * 0.5, pMid.x, pMid.y);
-    ctx.closePath();
-    ctx.fillStyle = pal.accent;
-    ctx.globalAlpha = 0.78;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = fine;
-    ctx.stroke();
-
-    // Spine: cached rigid capsules rotated about each joint (or drawn live for previews).
-    for (let i = 0; i < segs.length; i++) {
-      const a = angles[i];
-      const withTip = i === segs.length - 1;
-      if (limbs) {
-        const sp = limbs.sprite('t' + i, R, tailSegmentBounds(segs[i], R, withTip), (octx, ss) => drawTailSegment(octx, R, ss, segs[i], pal, withTip));
-        ctx.save();
-        ctx.translate(P[i].x, P[i].y);
-        ctx.rotate(a);
-        ctx.drawImage(sp.canvas, sp.x, sp.y, sp.w, sp.h);
-        ctx.restore();
-      } else {
-        ctx.save();
-        ctx.translate(P[i].x, P[i].y);
-        ctx.rotate(a);
-        drawTailSegment(ctx, R, s, segs[i], pal, withTip);
-        ctx.restore();
-      }
-    }
-  }
-
-  /** Conservative root-local bounds (in world units) for a gill sprite. */
-  function gillBounds(seg, R) {
-    const len = seg.len * R;
-    const fr = (seg.feather === undefined ? 0.5 : seg.feather) * len;
-    const pad = 0.1 * len + 0.05 * R;
-    const halfH = fr + 0.2 * len + pad;
-    return { x: -pad, y: -halfH, w: len + 2 * pad + 0.07 * R, h: halfH * 2 };
-  }
-
-  /** Conservative root-local bounds (in world units) for a leg sprite. */
-  function legBounds(seg, R) {
-    const len = seg.len * R;
-    const w = (seg.width || 0.07) * R;
-    const bend = Math.abs(seg.bend === undefined ? -0.2 : seg.bend);
-    const halfH = Math.sin(Math.min(1.2, bend)) * len + w * 2.9 + 0.05 * R;
-    const side = w * 1.9 + 0.05 * R;
-    return { x: -side, y: -halfH, w: len + 2 * side, h: halfH * 2 };
-  }
-
-  function drawRigBack(ctx, rig, pal, R, s, bodyAngle, pose, limbs) {
-    for (let i = 0; i < rig.gills.length; i++) {
-      const seg = rig.gills[i];
-      const ang = pose ? wrapAngle(pose.gp[i] - bodyAngle) : seg.rest;
-      if (limbs) {
-        // Limbs are cached as root-local sprites and simply rotated about their root.
-        const sp = limbs.sprite('g' + i, R, gillBounds(seg, R), (octx, ss) => drawGillAt(octx, R, ss, seg, 0, pal, 0, 0));
-        ctx.save();
-        ctx.translate(seg.rx * R, seg.ry * R);
-        ctx.rotate(ang);
-        ctx.drawImage(sp.canvas, sp.x, sp.y, sp.w, sp.h);
-        ctx.restore();
-      } else {
-        drawGill(ctx, R, s, seg, ang, pal);
-      }
-    }
-  }
-
-  /** Tail is drawn over the torso from a hip/rim root so its swing stays clearly visible. */
-  function drawRigTail(ctx, rig, pal, R, s, bodyAngle, pose, limbs) {
-    const angles = [];
-    for (let i = 0; i < rig.tail.length; i++) angles.push(pose ? wrapAngle(pose.tp[i] - bodyAngle) : rig.tail[i].rest);
-    drawTail(ctx, R, s, rig.tail, angles, pal, limbs);
-  }
-
-  function drawRigFront(ctx, rig, pal, R, s, bodyAngle, pose, limbs) {
-    for (let i = 0; i < rig.legs.length; i++) {
-      const seg = rig.legs[i];
-      const ang = pose ? wrapAngle(pose.lp[i] - bodyAngle) : seg.rest;
-      if (limbs) {
-        const sp = limbs.sprite('l' + i, R, legBounds(seg, R), (octx, ss) => drawLegAt(octx, R, ss, seg, 0, pal, 0, 0));
-        ctx.save();
-        ctx.translate(seg.rx * R, seg.ry * R);
-        ctx.rotate(ang);
-        ctx.drawImage(sp.canvas, sp.x, sp.y, sp.w, sp.h);
-        ctx.restore();
-      } else {
-        drawLeg(ctx, R, s, seg, ang, pal);
-      }
-    }
-  }
-
-  // ---------- torso art (cached as sprites during play, drawn live for previews) ----------
 
   function drawEggTorso(ctx, def, R, s, lw, fine) {
     const r = R * 0.98;
@@ -800,547 +733,8 @@
     ctx.stroke();
   }
 
-  const CHIBI_FACES = {
-    hatchling: { ex: 0.31, ey: 0.06, er: 0.155, blush: 'rgba(255,120,120,0.3)' },
-    leucistic: { ex: 0.3, ey: 0.02, er: 0.135, tongue: '#ff8fb0' },
-    melanoid: { ex: 0.29, ey: 0.02, er: 0.13, mouth: 'rgba(238,224,255,0.9)', blush: 'rgba(170,120,240,0.3)' },
-    copper: { ex: 0.29, ey: 0.02, er: 0.13, blush: 'rgba(255,110,90,0.3)', tongue: '#ff8a70' },
-    glow: { ex: 0.29, ey: 0.02, er: 0.135, blush: 'rgba(110,235,150,0.32)' }
-  };
-
-  function drawChibiTorso(ctx, def, R, s, lw, fine) {
-    const br = R * 0.95;
-    ctx.beginPath();
-    ctx.arc(0, 0, br, 0, TAU);
-    ctx.fillStyle = bodyGradient(ctx, def, R, br);
-    ctx.fill();
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(0, 0, br, 0, TAU);
-    ctx.clip();
-
-    const belly =
-      def.id === 'hatchling'
-        ? 'rgba(255,240,190,0.58)'
-        : def.id === 'melanoid'
-          ? 'rgba(170,140,220,0.2)'
-          : def.id === 'copper'
-            ? 'rgba(255,228,196,0.5)'
-            : def.id === 'glow'
-              ? 'rgba(250,255,214,0.62)'
-              : 'rgba(255,255,255,0.4)';
-    ctx.fillStyle = belly;
-    ctx.beginPath();
-    ctx.ellipse(0, R * 0.3, R * 0.56, R * 0.44, 0, 0, TAU);
-    ctx.fill();
-
-    if (def.id === 'hatchling') {
-      ctx.fillStyle = 'rgba(255,214,150,0.5)';
-      ctx.beginPath();
-      ctx.ellipse(0, R * 0.42, R * 0.28, R * 0.22, 0, 0, TAU);
-      ctx.fill();
-      dots(ctx, R, [[-0.52, -0.3, 0.07], [0.5, -0.42, 0.055], [0.62, 0.12, 0.05], [-0.36, -0.62, 0.045]], 'rgba(255,255,255,0.3)');
-    } else if (def.id === 'leucistic') {
-      dots(
-        ctx,
-        R,
-        [[-0.48, -0.42, 0.075], [0.52, -0.3, 0.065], [0.64, 0.18, 0.055], [-0.66, 0.06, 0.06], [-0.3, 0.6, 0.045], [0.4, 0.56, 0.05]],
-        'rgba(255,255,255,0.3)'
-      );
-    } else if (def.id === 'melanoid') {
-      dots(
-        ctx,
-        R,
-        [[-0.42, -0.46, 0.09], [0.35, -0.56, 0.075], [0.62, -0.08, 0.08], [-0.66, 0.0, 0.07], [0.3, 0.62, 0.07], [-0.42, 0.52, 0.06]],
-        'rgba(24,14,40,0.36)'
-      );
-      dots(
-        ctx,
-        R,
-        [[-0.22, -0.64, 0.035], [0.55, 0.36, 0.035], [-0.2, 0.68, 0.03], [0.66, -0.36, 0.03], [-0.68, 0.3, 0.028]],
-        'rgba(200,170,250,0.42)'
-      );
-      ctx.fillStyle = 'rgba(255,255,255,0.24)';
-      ctx.beginPath();
-      ctx.ellipse(-R * 0.34, -R * 0.46, R * 0.3, R * 0.13, -0.55, 0, TAU);
-      ctx.fill();
-    } else if (def.id === 'copper') {
-      dots(
-        ctx,
-        R,
-        [[-0.5, -0.4, 0.06], [0.46, -0.46, 0.07], [0.66, -0.04, 0.065], [-0.68, 0.12, 0.06], [-0.36, 0.6, 0.05], [0.4, 0.56, 0.055], [0.06, -0.66, 0.05], [-0.14, 0.72, 0.045], [0.62, 0.32, 0.045], [-0.62, -0.2, 0.045]],
-        'rgba(255,236,200,0.55)'
-      );
-      dots(
-        ctx,
-        R,
-        [[-0.28, -0.54, 0.075], [0.26, -0.2, 0.06], [-0.46, 0.3, 0.055], [0.5, 0.2, 0.05], [0.04, 0.62, 0.055]],
-        'rgba(150,72,30,0.34)'
-      );
-    } else if (def.id === 'glow') {
-      const blobs = [[-0.44, -0.36, 0.13], [0.42, -0.46, 0.1], [0.58, 0.06, 0.085], [-0.6, 0.1, 0.09], [0.22, 0.58, 0.1], [-0.3, 0.56, 0.075], [0.0, -0.66, 0.08], [-0.16, 0.04, 0.065], [0.64, 0.42, 0.055]];
-      for (let i = 0; i < blobs.length; i++) glowBlob(ctx, blobs[i][0] * R, blobs[i][1] * R, blobs[i][2] * R);
-      ctx.fillStyle = 'rgba(255,255,255,0.22)';
-      ctx.beginPath();
-      ctx.ellipse(-R * 0.36, -R * 0.5, R * 0.26, R * 0.1, -0.5, 0, TAU);
-      ctx.fill();
-    }
-
-    // Soft volume: top sheen, bottom shade.
-    const sheen = ctx.createLinearGradient(0, -br, 0, br);
-    sheen.addColorStop(0, 'rgba(255,255,255,0.16)');
-    sheen.addColorStop(0.45, 'rgba(255,255,255,0)');
-    sheen.addColorStop(1, 'rgba(30,18,50,0.16)');
-    ctx.fillStyle = sheen;
-    ctx.fillRect(-br, -br, br * 2, br * 2);
-    ctx.restore();
-
-    ctx.beginPath();
-    ctx.arc(0, 0, br, 0, TAU);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = lw;
-    ctx.stroke();
-
-    const face = CHIBI_FACES[def.id];
-    if (face) drawFace(ctx, def, R, s, face);
-    ctx.fillStyle = 'rgba(255,255,255,0.3)';
-    ctx.beginPath();
-    ctx.ellipse(-R * 0.3, -R * 0.52, R * 0.22, R * 0.085, -0.5, 0, TAU);
-    ctx.fill();
-  }
-
-  function drawGoldenTorso(ctx, def, R, s, lw, fine) {
-    const hw = R * 0.88;
-    const hh = R * 0.6;
-    const rho = (hh * hh + hw * hw) / (2 * hh);
-    const a = rho - hh;
-    const t = Math.atan2(a, hw);
-    const lensPath = () => {
-      ctx.beginPath();
-      ctx.arc(0, a, rho, Math.PI + t, Math.PI * 2 - t, false);
-      ctx.arc(0, -a, rho, t, Math.PI - t, false);
-      ctx.closePath();
-    };
-    const g = ctx.createLinearGradient(0, -hh, 0, hh);
-    g.addColorStop(0, def.light);
-    g.addColorStop(0.5, def.color);
-    g.addColorStop(1, def.dark);
-    lensPath();
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.save();
-    lensPath();
-    ctx.clip();
-    // pale belly along the lower curve
-    ctx.fillStyle = 'rgba(255,246,220,0.55)';
-    ctx.beginPath();
-    ctx.ellipse(R * 0.08, R * 0.42, R * 0.62, R * 0.2, -0.05, 0, TAU);
-    ctx.fill();
-    // dorsal fin crest along the back
-    ctx.fillStyle = 'rgba(255,166,104,0.62)';
-    ctx.beginPath();
-    ctx.moveTo(-R * 0.34, -R * 0.58);
-    ctx.quadraticCurveTo(R * 0.02, -R * 0.46, R * 0.52, -R * 0.3);
-    ctx.quadraticCurveTo(R * 0.12, -R * 0.26, -R * 0.2, -R * 0.44);
-    ctx.closePath();
-    ctx.fill();
-    // freckles
-    dots(
-      ctx,
-      R,
-      [[-0.02, -0.14, 0.04], [0.14, 0.04, 0.035], [0.3, -0.12, 0.045], [0.46, 0.08, 0.035], [0.58, -0.06, 0.04], [0.26, 0.3, 0.04], [0.5, 0.28, 0.03], [-0.1, 0.34, 0.035]],
-      'rgba(206,116,32,0.42)'
-    );
-    ctx.fillStyle = 'rgba(255,255,255,0.34)';
-    ctx.beginPath();
-    ctx.ellipse(-R * 0.06, -R * 0.3, R * 0.3, R * 0.07, -0.16, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-    lensPath();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = lw;
-    ctx.stroke();
-
-    // 3/4 face on the left side.
-    const ex1 = R * 0.43;
-    const ey = -R * 0.11;
-    const er1 = R * 0.1;
-    const er2 = R * 0.085;
-    ctx.fillStyle = 'rgba(255,112,120,0.32)';
-    ctx.beginPath();
-    ctx.ellipse(-ex1 - R * 0.02, ey + er1 * 1.7, er1 * 1.0, er1 * 0.55, 0, 0, TAU);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(-R * 0.2 + R * 0.02, ey + er2 * 1.7, er2 * 1.0, er2 * 0.55, 0, 0, TAU);
-    ctx.fill();
-    drawEye(ctx, -ex1, ey, er1, def.iris, s);
-    drawEye(ctx, -R * 0.2, ey - R * 0.015, er2, def.iris, s);
-    drawSmile(ctx, -R * 0.315, R * 0.06, R * 0.1, INK, Math.max(1.0 / s, R * 0.04), '#ff9c8a');
-  }
-
-  function crescentPath(ctx, R) {
-    ctx.beginPath();
-    ctx.moveTo(-R * 1.14, -R * 0.56);
-    ctx.bezierCurveTo(-R * 1.18, R * 0.16, -R * 0.62, R * 0.68, 0, R * 0.68);
-    ctx.bezierCurveTo(R * 0.62, R * 0.68, R * 1.18, R * 0.16, R * 1.14, -R * 0.56);
-    ctx.bezierCurveTo(R * 0.82, R * 0.04, R * 0.44, R * 0.1, 0, R * 0.1);
-    ctx.bezierCurveTo(-R * 0.44, R * 0.1, -R * 0.82, R * 0.04, -R * 1.14, -R * 0.56);
-    ctx.closePath();
-  }
-
-  function drawWildTorso(ctx, def, R, s, lw, fine) {
-    const g = ctx.createLinearGradient(0, -R * 0.6, 0, R * 0.72);
-    g.addColorStop(0, def.light);
-    g.addColorStop(0.5, def.color);
-    g.addColorStop(1, def.dark);
-    crescentPath(ctx, R);
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.save();
-    crescentPath(ctx, R);
-    ctx.clip();
-    // pale inner belly band
-    ctx.fillStyle = 'rgba(236,228,168,0.5)';
-    ctx.beginPath();
-    ctx.moveTo(-R * 0.98, -R * 0.36);
-    ctx.bezierCurveTo(-R * 0.72, R * 0.0, -R * 0.4, R * 0.06, 0, R * 0.06);
-    ctx.bezierCurveTo(R * 0.4, R * 0.06, R * 0.72, R * 0.0, R * 0.98, -R * 0.36);
-    ctx.bezierCurveTo(R * 0.78, R * 0.3, R * 0.4, R * 0.4, 0, R * 0.4);
-    ctx.bezierCurveTo(-R * 0.4, R * 0.4, -R * 0.78, R * 0.3, -R * 0.98, -R * 0.36);
-    ctx.closePath();
-    ctx.fill();
-    // dark dorsal stripe along the outer belly
-    ctx.strokeStyle = 'rgba(64,78,34,0.5)';
-    ctx.lineWidth = R * 0.1;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-R * 0.86, R * 0.12);
-    ctx.quadraticCurveTo(-R * 0.42, R * 0.62, 0, R * 0.64);
-    ctx.quadraticCurveTo(R * 0.42, R * 0.62, R * 0.86, R * 0.12);
-    ctx.stroke();
-    // mottled wild-type spots
-    dots(
-      ctx,
-      R,
-      [[-0.22, 0.34, 0.075], [0.14, 0.46, 0.065], [0.42, 0.3, 0.06], [-0.5, 0.12, 0.06], [0.64, 0.08, 0.055], [-0.14, 0.54, 0.045], [0.32, 0.5, 0.04], [-0.66, 0.22, 0.045], [0.8, 0.2, 0.04], [0.06, 0.26, 0.05]],
-      'rgba(56,66,30,0.42)'
-    );
-    dots(
-      ctx,
-      R,
-      [[-0.36, 0.42, 0.035], [0.02, 0.56, 0.03], [0.54, 0.24, 0.03], [-0.08, 0.18, 0.03]],
-      'rgba(226,232,166,0.6)'
-    );
-    ctx.fillStyle = 'rgba(255,255,255,0.28)';
-    ctx.beginPath();
-    ctx.ellipse(-R * 0.3, R * 0.5, R * 0.26, R * 0.06, 0.5, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-    crescentPath(ctx, R);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = lw;
-    ctx.stroke();
-
-    // Big head on the left arm of the curl.
-    const hx = -R * 0.68;
-    const hy = -R * 0.02;
-    const hr = R * 0.42;
-    ctx.beginPath();
-    ctx.arc(hx, hy, hr, 0, TAU);
-    ctx.fillStyle = bodyGradient(ctx, def, R, hr, hx, hy);
-    ctx.fill();
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(hx, hy, hr, 0, TAU);
-    ctx.clip();
-    dots(ctx, R, [[-0.78, 0.16, 0.06], [-0.88, -0.2, 0.055], [-0.5, 0.26, 0.05], [-0.56, -0.3, 0.045]], 'rgba(56,66,30,0.36)');
-    ctx.fillStyle = 'rgba(255,255,255,0.26)';
-    ctx.beginPath();
-    ctx.ellipse(hx - hr * 0.25, hy - hr * 0.55, hr * 0.5, hr * 0.2, -0.45, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-    ctx.beginPath();
-    ctx.arc(hx, hy, hr, 0, TAU);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = lw;
-    ctx.stroke();
-
-    // 3/4 face.
-    const er1 = R * 0.09;
-    const er2 = R * 0.1;
-    ctx.fillStyle = 'rgba(255,130,120,0.26)';
-    ctx.beginPath();
-    ctx.ellipse(-R * 0.84, -R * 0.08 + er1 * 1.7, er1 * 1.05, er1 * 0.55, 0, 0, TAU);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(-R * 0.53, -R * 0.12 + er2 * 1.7, er2 * 1.05, er2 * 0.55, 0, 0, TAU);
-    ctx.fill();
-    drawEye(ctx, -R * 0.84, -R * 0.08, er1, def.iris, s);
-    drawEye(ctx, -R * 0.53, -R * 0.12, er2, def.iris, s);
-    drawSmile(ctx, -R * 0.68, R * 0.1, R * 0.09, INK, Math.max(1.0 / s, R * 0.038), '#d98a70');
-  }
-
-  function teardropPath(ctx, R) {
-    ctx.beginPath();
-    ctx.moveTo(0, -R * 0.92);
-    ctx.bezierCurveTo(R * 0.3, -R * 0.92, R * 0.52, -R * 0.62, R * 0.6, -R * 0.26);
-    ctx.bezierCurveTo(R * 0.68, 0.02 * R, R * 0.75, R * 0.16, R * 0.73, R * 0.32);
-    ctx.bezierCurveTo(R * 0.7, R * 0.76, R * 0.38, R * 0.97, 0, R * 0.97);
-    ctx.bezierCurveTo(-R * 0.38, R * 0.97, -R * 0.7, R * 0.76, -R * 0.73, R * 0.32);
-    ctx.bezierCurveTo(-R * 0.75, R * 0.16, -R * 0.68, R * 0.02, -R * 0.6, -R * 0.26);
-    ctx.bezierCurveTo(-R * 0.52, -R * 0.62, -R * 0.3, -R * 0.92, 0, -R * 0.92);
-    ctx.closePath();
-  }
-
-  function drawPiebaldTorso(ctx, def, R, s, lw, fine) {
-    teardropPath(ctx, R);
-    ctx.fillStyle = bodyGradient(ctx, def, R, R * 0.92);
-    ctx.fill();
-    ctx.save();
-    teardropPath(ctx, R);
-    ctx.clip();
-    // cream belly
-    ctx.fillStyle = 'rgba(255,250,242,0.78)';
-    ctx.beginPath();
-    ctx.ellipse(0, R * 0.36, R * 0.46, R * 0.42, 0, 0, TAU);
-    ctx.fill();
-    // charcoal piebald patches (irregular: pairs of overlapping blobs)
-    const patch = 'rgba(66,52,76,0.94)';
-    ctx.fillStyle = patch;
-    const patches = [[0.36, -0.44, 0.3, 0.22, 0.35], [0.5, -0.3, 0.16, 0.14, 0.6], [-0.54, 0.2, 0.25, 0.34, -0.22], [-0.42, 0.34, 0.14, 0.2, 0.3], [0.46, 0.64, 0.26, 0.2, 0.2], [0.28, 0.72, 0.14, 0.11, 0.5], [-0.22, 0.82, 0.14, 0.1, -0.2], [0.6, -0.06, 0.1, 0.08, 0.4], [-0.66, 0.5, 0.08, 0.07, 0.2], [0.06, -0.78, 0.09, 0.07, 0.3]];
-    for (let i = 0; i < patches.length; i++) {
-      const p = patches[i];
-      ctx.beginPath();
-      ctx.ellipse(p[0] * R, p[1] * R, p[2] * R, p[3] * R, p[4], 0, TAU);
-      ctx.fill();
-    }
-    // tiny satellite freckles around patches
-    dots(ctx, R, [[0.14, -0.56, 0.028], [0.66, 0.44, 0.026], [-0.34, 0.06, 0.03], [-0.14, 0.6, 0.03], [0.24, 0.5, 0.026], [-0.24, -0.3, 0.028]], patch);
-    ctx.fillStyle = 'rgba(255,255,255,0.3)';
-    ctx.beginPath();
-    ctx.ellipse(-R * 0.36, -R * 0.6, R * 0.22, R * 0.08, -0.55, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-    teardropPath(ctx, R);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = lw;
-    ctx.stroke();
-
-    drawFace(ctx, def, R, s, { ex: 0.25, ey: -0.26, er: 0.1, blush: 'rgba(255,110,140,0.3)', tongue: '#ff9ab8', my: -0.12, mr: 0.11 });
-  }
-
-  function drawSilverTorso(ctx, def, R, s, lw, fine) {
-    const hw = R * 0.58;
-    const hh = R * 0.82;
-    const corner = R * 0.28;
-    const g = ctx.createLinearGradient(-hw, -hh, hw, hh);
-    g.addColorStop(0, def.light);
-    g.addColorStop(0.5, def.color);
-    g.addColorStop(1, def.dark);
-    roundRect(ctx, -hw, -hh, hw * 2, hh * 2, corner);
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.save();
-    roundRect(ctx, -hw, -hh, hw * 2, hh * 2, corner);
-    ctx.clip();
-    // belly
-    ctx.fillStyle = 'rgba(248,252,255,0.6)';
-    ctx.beginPath();
-    ctx.ellipse(0, R * 0.3, R * 0.38, R * 0.38, 0, 0, TAU);
-    ctx.fill();
-    // cool blue sheen bands
-    const bands = [[-0.36, 0.16, 0.92], [0.04, 0.12, 1.0], [0.38, 0.14, 0.9]];
-    for (const [bx, bw, alpha] of bands) {
-      ctx.fillStyle = `rgba(255,255,255,${0.2 * alpha})`;
-      ctx.beginPath();
-      ctx.ellipse(bx * R, -R * 0.1, bw * R, R * 0.7, 0.3, 0, TAU);
-      ctx.fill();
-    }
-    // scale shimmer rows
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-    ctx.lineWidth = fine;
-    for (let row = 0; row < 4; row++) {
-      for (let col = 0; col < 3; col++) {
-        const sx = (col - 1) * R * 0.26 + (row % 2 ? R * 0.08 : 0);
-        const sy = -R * 0.62 + row * R * 0.2;
-        ctx.beginPath();
-        ctx.arc(sx, sy, R * 0.1, 0.15 * Math.PI, 0.85 * Math.PI);
-        ctx.stroke();
-      }
-    }
-    // subtle iridescent glints
-    dots(ctx, R, [[-0.38, -0.4, 0.07], [0.34, -0.52, 0.055], [0.42, 0.1, 0.05], [-0.42, 0.02, 0.045]], 'rgba(196,224,255,0.5)');
-    ctx.fillStyle = 'rgba(255,255,255,0.4)';
-    ctx.beginPath();
-    ctx.ellipse(-R * 0.28, -R * 0.62, R * 0.16, R * 0.07, -0.55, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-    roundRect(ctx, -hw, -hh, hw * 2, hh * 2, corner);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = lw;
-    ctx.stroke();
-
-    drawFace(ctx, def, R, s, { ex: 0.25, ey: -0.18, er: 0.095, blush: 'rgba(150,170,255,0.34)', my: -0.03, mr: 0.11 });
-  }
 
   const MOSAIC_TILE_COLORS = ['#ff8a70', '#ffd35a', '#9a86ee', '#58d6c8', '#f6f1e4', '#2f7f8a', '#ff9fc0', '#8fd06a', '#ffb347'];
-
-  function drawMosaicTorso(ctx, def, R, s, lw, fine) {
-    const rx = R * 1.14;
-    const ry = R * 0.84;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
-    ctx.fillStyle = bodyGradient(ctx, def, R, R);
-    ctx.fill();
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
-    ctx.clip();
-    // mosaic tiles: deterministic grid of rounded chips
-    for (let row = -3; row <= 3; row++) {
-      for (let col = -4; col <= 4; col++) {
-        const n = Math.abs((row * 131 + col * 557 + row * col * 37) % 997);
-        if (n % 6 === 0) continue;
-        const cx = col * R * 0.29 + (row % 2 ? R * 0.145 : 0);
-        const cy = row * R * 0.25 + R * 0.06;
-        if ((cx * cx) / (rx * rx) + (cy * cy) / (ry * ry) > 1.02) continue;
-        const rot = ((n % 7) - 3) * 0.09;
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(rot);
-        roundRect(ctx, -R * 0.12, -R * 0.095, R * 0.24, R * 0.19, R * 0.055);
-        ctx.fillStyle = MOSAIC_TILE_COLORS[n % MOSAIC_TILE_COLORS.length];
-        ctx.globalAlpha = 0.9;
-        ctx.fill();
-        ctx.globalAlpha = 0.55;
-        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-        ctx.lineWidth = fine;
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-        ctx.restore();
-      }
-    }
-    // soft pale belly so the face has a calm area to sit on
-    ctx.fillStyle = 'rgba(255,250,240,0.78)';
-    ctx.beginPath();
-    ctx.ellipse(0, R * 0.24, R * 0.46, R * 0.34, 0, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.2)';
-    ctx.beginPath();
-    ctx.ellipse(-R * 0.5, -R * 0.5, R * 0.44, R * 0.14, -0.4, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = lw;
-    ctx.stroke();
-
-    drawFace(ctx, def, R, s, { ex: 0.31, ey: -0.07, er: 0.105, blush: 'rgba(255,120,130,0.32)', my: 0.06, mr: 0.12, tongue: '#ff8a70' });
-    ctx.fillStyle = 'rgba(255,255,255,0.34)';
-    ctx.beginPath();
-    ctx.ellipse(-R * 0.56, -R * 0.56, R * 0.28, R * 0.09, -0.4, 0, TAU);
-    ctx.fill();
-  }
-
-  function drawCrown(ctx, R, s, lw, fine) {
-    const baseY = -R * 0.82;
-    ctx.beginPath();
-    ctx.moveTo(-R * 0.2, baseY);
-    ctx.lineTo(-R * 0.24, -R * 1.1);
-    ctx.lineTo(-R * 0.1, -R * 0.99);
-    ctx.lineTo(0, -R * 1.17);
-    ctx.lineTo(R * 0.1, -R * 0.99);
-    ctx.lineTo(R * 0.24, -R * 1.1);
-    ctx.lineTo(R * 0.2, baseY);
-    ctx.closePath();
-    const g = ctx.createLinearGradient(0, -R * 1.17, 0, baseY);
-    g.addColorStop(0, '#fff3b8');
-    g.addColorStop(0.5, '#ffd35a');
-    g.addColorStop(1, '#d98f1f');
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = lw;
-    ctx.stroke();
-    // band + jewels
-    ctx.beginPath();
-    ctx.moveTo(-R * 0.2, baseY - R * 0.05);
-    ctx.lineTo(R * 0.2, baseY - R * 0.05);
-    ctx.strokeStyle = 'rgba(160,96,20,0.6)';
-    ctx.lineWidth = Math.max(1 / s, R * 0.03);
-    ctx.stroke();
-    const jewels = [[-0.24, -1.05, '#ff5a7a'], [0, -1.11, '#58e0e0'], [0.24, -1.05, '#ff5a7a']];
-    for (const [jx, jy, col] of jewels) {
-      ctx.beginPath();
-      ctx.arc(jx * R, jy * R, R * 0.04, 0, TAU);
-      ctx.fillStyle = col;
-      ctx.fill();
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = fine;
-      ctx.stroke();
-    }
-  }
-
-  function drawEmperorTorso(ctx, def, R, s, lw, fine) {
-    const rx = R * 0.8;
-    const ry = R * 0.92;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
-    ctx.fillStyle = bodyGradient(ctx, def, R, R * 0.96);
-    ctx.fill();
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
-    ctx.clip();
-    // iridescent diagonal sheen bands
-    const sheenBands = [
-      ['rgba(110,230,255,0.3)', -0.5, -0.2],
-      ['rgba(255,140,220,0.24)', 0.1, 0.1],
-      ['rgba(255,225,130,0.24)', 0.55, 0.2]
-    ];
-    for (const [col, off, rot] of sheenBands) {
-      ctx.save();
-      ctx.translate(off * R, 0);
-      ctx.rotate(rot);
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.ellipse(0, -R * 0.1, R * 0.16, R * 1.1, 0, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-    }
-    // pale glowing belly
-    const belly = ctx.createRadialGradient(0, R * 0.36, R * 0.05, 0, R * 0.36, R * 0.5);
-    belly.addColorStop(0, 'rgba(255,247,214,0.72)');
-    belly.addColorStop(0.7, 'rgba(216,200,255,0.4)');
-    belly.addColorStop(1, 'rgba(216,200,255,0)');
-    ctx.fillStyle = belly;
-    ctx.beginPath();
-    ctx.ellipse(0, R * 0.34, R * 0.46, R * 0.42, 0, 0, TAU);
-    ctx.fill();
-    // gold stars and dust
-    const stars = [[-0.46, -0.5, 0.07], [0.42, -0.56, 0.06], [0.56, -0.1, 0.05], [-0.58, 0.02, 0.055], [0.34, 0.62, 0.05], [-0.3, 0.64, 0.045], [0.06, -0.74, 0.055], [0.62, 0.32, 0.04], [-0.16, -0.2, 0.035], [0.18, -0.34, 0.03]];
-    for (const [sx, sy, sr] of stars) drawSparkle(ctx, sx * R, sy * R, sr * R, '#ffe9a0');
-    dots(
-      ctx,
-      R,
-      [[-0.36, -0.68, 0.022], [0.28, -0.72, 0.02], [0.66, 0.12, 0.022], [-0.66, 0.26, 0.02], [0.46, 0.46, 0.02], [-0.46, 0.46, 0.022], [0.02, -0.24, 0.018], [-0.2, 0.2, 0.02], [0.54, -0.4, 0.018]],
-      'rgba(255,244,200,0.75)'
-    );
-    ctx.fillStyle = 'rgba(255,255,255,0.28)';
-    ctx.beginPath();
-    ctx.ellipse(-R * 0.3, -R * 0.62, R * 0.26, R * 0.09, -0.5, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = lw;
-    ctx.stroke();
-
-    drawFace(ctx, def, R, s, { ex: 0.3, ey: 0.02, er: 0.105, blush: 'rgba(255,140,190,0.3)', tongue: '#ff8fb0', my: 0.17, mr: 0.12 });
-    drawCrown(ctx, R, s, lw, fine);
-  }
 
   function drawSparkle(ctx, x, y, r, color) {
     ctx.save();
@@ -1360,31 +754,835 @@
     ctx.restore();
   }
 
-  function drawBossTorso(ctx, R, s, lw, fine) {
-    const br = R * 0.95;
+  // ---------- appendage drawing ----------
+
+  function drawGill(ctx, R, s, seg, ang, pal) {
+    drawGillAt(ctx, R, s, seg, ang, pal, seg.rx * R, seg.ry * R);
+  }
+
+  /** Draw a gill with its root at (rootX, rootY) and rest direction `ang` in the current frame. */
+  function drawGillAt(ctx, R, s, seg, ang, pal, rootX, rootY) {
+    const fine = Math.max(0.7 / s, R * 0.02);
+    const len = seg.len * R;
+    const gx = Math.cos(ang);
+    const gy = Math.sin(ang);
+    const nx = -gy;
+    const ny = gx;
+    const bend = (seg.bend === undefined ? 0.14 : seg.bend) * len;
+    const cx = rootX + gx * len * 0.5 + nx * bend;
+    const cy = rootY + gy * len * 0.5 + ny * bend;
+    const tipX = rootX + gx * len;
+    const tipY = rootY + gy * len;
+    const stalkCol = seg.color || pal.accent;
+    const featherCol = seg.featherColor || pal.feather || pal.light;
+
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // Stalk: ink halo then colour.
     ctx.beginPath();
-    ctx.arc(0, 0, br, 0, TAU);
-    const g = ctx.createRadialGradient(-R * 0.3, -R * 0.36, R * 0.06, 0, 0, br * 1.08);
+    ctx.moveTo(rootX, rootY);
+    ctx.quadraticCurveTo(cx, cy, tipX, tipY);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = Math.max(1.0 / s, R * 0.082);
+    ctx.stroke();
+    ctx.strokeStyle = stalkCol;
+    ctx.lineWidth = Math.max(0.6 / s, R * 0.05);
+    ctx.stroke();
+
+    // Feathery fronds along the outer part of the stalk.
+    const fr = (seg.feather === undefined ? 0.5 : seg.feather) * len;
+    const steps = R < 30 ? [0.52, 0.8] : [0.46, 0.68, 0.88];
+    for (let k = 0; k < steps.length; k++) {
+      const t = steps[k];
+      const it = 1 - t;
+      const px = it * it * rootX + 2 * it * t * cx + t * t * tipX;
+      const py = it * it * rootY + 2 * it * t * cy + t * t * tipY;
+      let tx = 2 * it * (cx - rootX) + 2 * t * (tipX - cx);
+      let ty = 2 * it * (cy - rootY) + 2 * t * (tipY - cy);
+      const tl = Math.hypot(tx, ty) || 1;
+      tx /= tl;
+      ty /= tl;
+      const sx = -ty;
+      const sy = tx;
+      const fl = fr * (0.72 + 0.28 * Math.sin((Math.PI * (k + 0.7)) / (steps.length + 0.4)));
+      ctx.fillStyle = k % 2 === 0 ? featherCol : stalkCol;
+      ctx.beginPath();
+      for (const side of [-1, 1]) {
+        const bx = px + tx * fl * 0.66;
+        const by = py + ty * fl * 0.66;
+        const ox = px + sx * side * fl * 1.0 + tx * fl * 0.24;
+        const oy = py + sy * side * fl * 1.0 + ty * fl * 0.24;
+        const ix = px + sx * side * fl * 0.32 + tx * fl * 0.36;
+        const iy = py + sy * side * fl * 0.32 + ty * fl * 0.36;
+        ctx.moveTo(px, py);
+        ctx.quadraticCurveTo(ox, oy, bx, by);
+        ctx.quadraticCurveTo(ix, iy, px, py);
+      }
+      ctx.fill();
+    }
+    // Round tip bulb.
+    ctx.beginPath();
+    ctx.arc(tipX, tipY, Math.max(0.9 / s, R * 0.048), 0, TAU);
+    ctx.fillStyle = stalkCol;
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = fine;
+    ctx.stroke();
+  }
+
+  /** Conservative root-local bounds (in world units) for a gill sprite. */
+  function gillBounds(seg, R) {
+    const len = seg.len * R;
+    const fr = (seg.feather === undefined ? 0.5 : seg.feather) * len;
+    const pad = 0.1 * len + 0.05 * R;
+    const halfH = fr + 0.2 * len + pad;
+    return { x: -pad, y: -halfH, w: len + 2 * pad + 0.07 * R, h: halfH * 2 };
+  }
+
+  /** Conservative joint-local bounds for one articulated limb segment sprite (extends along +x). */
+  function limbSegBounds(seg, R, isLast, kind) {
+    const len = seg.len * R;
+    const w = seg.width * R;
+    const pad = 0.08 * R + w * 0.5;
+    const tipReach = isLast ? w * (kind === 'leg' ? 2.2 : 1.8) : 0;
+    const halfH = w * 2.1 + pad;
+    return { x: -w - pad, y: -halfH, w: len + tipReach + w * 2 + pad * 2, h: halfH * 2 };
+  }
+
+  /** Draw one jointed limb segment extending along +x from the joint, with a paw/foot at its tip. */
+  function drawLimbSegment(ctx, R, s, seg, kind, isLast, pal, color) {
+    const fine = Math.max(0.7 / s, R * 0.02);
+    const len = seg.len * R;
+    const w = seg.width * R;
+    const fill = color || seg.color || pal.color;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // Tapered limb: slightly narrower at the distal joint.
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(len, 0);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = w * 2 + fine * 2;
+    ctx.stroke();
+    ctx.strokeStyle = fill;
+    ctx.lineWidth = w * 2;
+    ctx.stroke();
+    // soft top highlight along the limb
+    ctx.beginPath();
+    ctx.moveTo(w * 0.45, -w * 0.42);
+    ctx.lineTo(Math.max(w * 0.55, len - w * 0.35), -w * 0.42);
+    ctx.strokeStyle = 'rgba(255,255,255,0.26)';
+    ctx.lineWidth = w * 0.52;
+    ctx.stroke();
+
+    if (isLast) {
+      const tipCol = seg.tip || pal.light;
+      const toeR = w * 0.42;
+      const spread = kind === 'leg' ? 0.5 : 0.44;
+      const reach = kind === 'leg' ? 1.4 : 1.2;
+      // palm / heel pad
+      ctx.beginPath();
+      ctx.arc(len + w * 0.1, 0, w * 0.82, 0, TAU);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = fine;
+      ctx.stroke();
+      // three stubby toes / fingers fanned forward
+      for (let k = -1; k <= 1; k++) {
+        const a = k * spread;
+        const tx = len + w * 0.1 + Math.cos(a) * w * reach;
+        const ty = Math.sin(a) * w * reach;
+        ctx.beginPath();
+        ctx.moveTo(len, 0);
+        ctx.lineTo(tx, ty);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = w * 0.86 + fine * 2;
+        ctx.stroke();
+        ctx.strokeStyle = tipCol;
+        ctx.lineWidth = w * 0.86;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(tx, ty, toeR, 0, TAU);
+        ctx.fillStyle = tipCol;
+        ctx.fill();
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = fine;
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawTailSegment(ctx, R, s, seg, pal, withTip) {
+    const w = seg.width * R;
+    const len = seg.len * R;
+    const fine = Math.max(0.7 / s, R * 0.02);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(len, 0);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = w * 2 + fine * 2;
+    ctx.stroke();
+    ctx.strokeStyle = seg.color || pal.color;
+    ctx.lineWidth = w * 2;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = w * 0.5;
+    ctx.stroke();
+    if (withTip) {
+      ctx.beginPath();
+      ctx.arc(len, 0, w, 0, TAU);
+      ctx.fillStyle = seg.color || pal.color;
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = fine;
+      ctx.stroke();
+    }
+  }
+
+  function tailSegmentBounds(seg, R, withTip) {
+    const len = seg.len * R;
+    const w = seg.width * R;
+    const pad = w + 0.07 * R;
+    return { x: -pad, y: -pad, w: len + pad * 2 + (withTip ? w * 0.4 : 0), h: pad * 2 };
+  }
+
+  function drawTail(ctx, R, s, chain, angles, pal, limbs) {
+    const segs = chain.segs;
+    const fine = Math.max(0.7 / s, R * 0.02);
+    const P = [{ x: chain.rx * R, y: chain.ry * R }];
+    for (let i = 0; i < segs.length; i++) {
+      const a = angles[i];
+      const prev = P[i];
+      P.push({ x: prev.x + Math.cos(a) * segs[i].len * R, y: prev.y + Math.sin(a) * segs[i].len * R });
+    }
+    const last = P.length - 1;
+    const a1 = Math.atan2(P[last].y - P[last - 1].y, P[last].x - P[last - 1].x);
+    const t = { x: Math.cos(a1), y: Math.sin(a1) };
+    const n = { x: Math.sin(a1), y: -Math.cos(a1) };
+    const w0 = segs[0].width * R;
+    const w1 = segs[segs.length - 1].width * R;
+    const p0 = P[0];
+    const pMid = P[last - 1];
+    const pEnd = P[last];
+
+    // Translucent fin membrane along the outer side of the tail (live, depends on all joints).
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    const mc = { x: (p0.x + pEnd.x) / 2 + n.x * w0 * 1.45, y: (p0.y + pEnd.y) / 2 + n.y * w0 * 1.45 };
+    const fTip = { x: pEnd.x + n.x * w1 * 2.1 + t.x * w1 * 0.55, y: pEnd.y + n.y * w1 * 2.1 + t.y * w1 * 0.55 };
+    ctx.quadraticCurveTo(mc.x, mc.y, fTip.x, fTip.y);
+    ctx.quadraticCurveTo(
+      pEnd.x + t.x * w1 * 1.7 + n.x * w1 * 0.65,
+      pEnd.y + t.y * w1 * 1.7 + n.y * w1 * 0.65,
+      pEnd.x + t.x * w1 * 1.35,
+      pEnd.y + t.y * w1 * 1.35
+    );
+    ctx.quadraticCurveTo(pMid.x + t.x * w1 * 0.5, pMid.y + t.y * w1 * 0.5, pMid.x, pMid.y);
+    ctx.closePath();
+    ctx.fillStyle = pal.accent;
+    ctx.globalAlpha = 0.78;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = fine;
+    ctx.stroke();
+
+    // Spine: cached rigid capsules (or live vectors for previews) rotated about each joint.
+    for (let i = 0; i < segs.length; i++) {
+      const a = angles[i];
+      const withTip = i === segs.length - 1;
+      if (limbs) {
+        const sp = limbs.sprite('t' + i, R, tailSegmentBounds(segs[i], R, withTip), (octx, ss) =>
+          drawTailSegment(octx, R, ss, segs[i], pal, withTip)
+        );
+        ctx.save();
+        ctx.translate(P[i].x, P[i].y);
+        ctx.rotate(a);
+        ctx.drawImage(sp.canvas, sp.x, sp.y, sp.w, sp.h);
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.translate(P[i].x, P[i].y);
+        ctx.rotate(a);
+        drawTailSegment(ctx, R, s, segs[i], pal, withTip);
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawChain(ctx, R, s, chain, angles, offset, kind, pal, limbs, prefix) {
+    let px = chain.rx * R;
+    let py = chain.ry * R;
+    for (let i = 0; i < chain.segs.length; i++) {
+      const seg = chain.segs[i];
+      const isLast = i === chain.segs.length - 1;
+      const ang = angles ? angles[offset + i] : seg.rest;
+      if (limbs) {
+        const sp = limbs.sprite(prefix + i, R, limbSegBounds(seg, R, isLast, kind), (octx, ss) =>
+          drawLimbSegment(octx, R, ss, seg, kind, isLast, pal)
+        );
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(ang);
+        ctx.drawImage(sp.canvas, sp.x, sp.y, sp.w, sp.h);
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(ang);
+        drawLimbSegment(ctx, R, s, seg, kind, isLast, pal);
+        ctx.restore();
+      }
+      px += Math.cos(ang) * seg.len * R;
+      py += Math.sin(ang) * seg.len * R;
+    }
+  }
+
+  function headDeltaOf(pose, bodyAngle) {
+    return pose ? wrapAngle(pose.hp - bodyAngle + Math.PI / 2) : 0;
+  }
+
+  /** Run `fn` in head-local coordinates (origin at the head centre, rotated about the neck). */
+  function withHeadFrame(ctx, spec, R, delta, fn) {
+    ctx.save();
+    ctx.translate(spec.neck.x * R, spec.neck.y * R);
+    if (delta) ctx.rotate(delta);
+    ctx.translate((spec.head.x - spec.neck.x) * R, (spec.head.y - spec.neck.y) * R);
+    fn();
+    ctx.restore();
+  }
+
+  function drawGillsInHead(ctx, rig, pal, R, s, bodyAngle, headDelta, pose, limbs) {
+    for (let i = 0; i < rig.gills.length; i++) {
+      const seg = rig.gills[i];
+      const ang = pose ? wrapAngle(pose.gp[i] - bodyAngle - headDelta) : seg.rest;
+      if (limbs) {
+        const sp = limbs.sprite('g' + i, R, gillBounds(seg, R), (octx, ss) => drawGillAt(octx, R, ss, seg, 0, pal, 0, 0));
+        ctx.save();
+        ctx.translate(seg.rx * R, seg.ry * R);
+        ctx.rotate(ang);
+        ctx.drawImage(sp.canvas, sp.x, sp.y, sp.w, sp.h);
+        ctx.restore();
+      } else {
+        drawGill(ctx, R, s, seg, ang, pal);
+      }
+    }
+  }
+
+  function localAngles(angles, bodyAngle) {
+    if (!angles) return null;
+    const out = new Array(angles.length);
+    for (let i = 0; i < angles.length; i++) out[i] = wrapAngle(angles[i] - bodyAngle);
+    return out;
+  }
+
+  // ---------- full-body art ----------
+
+  function skinFill(ctx, def, rx, ry, R) {
+    const g = ctx.createRadialGradient(-rx * 0.32, -ry * 0.38, R * 0.06, 0, 0, Math.max(rx, ry) * 1.15);
+    g.addColorStop(0, def.light);
+    g.addColorStop(0.55, def.color);
+    g.addColorStop(1, def.dark);
+    return g;
+  }
+
+  function axolotlHeadPath(ctx, rx, ry) {
+    ctx.beginPath();
+    ctx.moveTo(0, -ry);
+    ctx.bezierCurveTo(rx * 0.58, -ry, rx * 0.97, -ry * 0.66, rx, -ry * 0.06);
+    ctx.bezierCurveTo(rx * 1.02, ry * 0.5, rx * 0.6, ry, 0, ry);
+    ctx.bezierCurveTo(-rx * 0.6, ry, -rx * 1.02, ry * 0.5, -rx, -ry * 0.06);
+    ctx.bezierCurveTo(-rx * 0.97, -ry * 0.66, -rx * 0.58, -ry, 0, -ry);
+    ctx.closePath();
+  }
+
+  function axolotlBodyPath(ctx, rx, ry) {
+    ctx.beginPath();
+    ctx.moveTo(0, -ry);
+    ctx.bezierCurveTo(rx * 0.58, -ry, rx * 0.9, -ry * 0.45, rx * 0.94, ry * 0.08);
+    ctx.bezierCurveTo(rx, ry * 0.62, rx * 0.62, ry, 0, ry);
+    ctx.bezierCurveTo(-rx * 0.62, ry, -rx, ry * 0.62, -rx * 0.94, ry * 0.08);
+    ctx.bezierCurveTo(-rx * 0.9, -ry * 0.45, -rx * 0.58, -ry, 0, -ry);
+    ctx.closePath();
+  }
+
+  function partDots(ctx, rx, ry, list, color, R) {
+    ctx.fillStyle = color;
+    for (let i = 0; i < list.length; i++) {
+      const d = list[i];
+      ctx.beginPath();
+      ctx.ellipse(d[0] * rx, d[1] * ry, d[2] * R, d[2] * R * 1.08, 0.4, 0, TAU);
+      ctx.fill();
+    }
+  }
+
+  function partEllipse(ctx, x, y, rx, ry, rot, color) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, rot || 0, 0, TAU);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  const GLOW_BLOBS_BODY = [[-0.66, -0.42, 0.12], [0.62, -0.5, 0.1], [0.76, 0.06, 0.085], [-0.76, 0.1, 0.09], [0.3, 0.62, 0.1], [-0.36, 0.6, 0.075], [0.0, -0.62, 0.08], [-0.16, 0.04, 0.065], [0.8, 0.46, 0.055]];
+  const GLOW_BLOBS_HEAD = [[-0.68, -0.45, 0.1], [0.62, -0.5, 0.085], [0.76, 0.05, 0.07], [-0.76, 0.12, 0.075], [0.05, -0.78, 0.07], [-0.2, -0.72, 0.055], [0.72, 0.52, 0.05], [-0.7, 0.48, 0.05]];
+
+  function paintDetail(ctx, def, R, s, fine, spec, region, rx, ry) {
+    const id = def.id;
+    const head = region === 'head';
+    if (id === 'hatchling') {
+      if (!head) {
+        partEllipse(ctx, 0, ry * 0.24, rx * 0.62, ry * 0.5, 0, 'rgba(255,240,190,0.58)');
+        partEllipse(ctx, 0, ry * 0.34, rx * 0.3, ry * 0.24, 0, 'rgba(255,214,150,0.5)');
+      } else {
+        partEllipse(ctx, 0, ry * 0.42, rx * 0.5, ry * 0.34, 0, 'rgba(255,232,178,0.42)');
+      }
+      partDots(ctx, rx, ry, [[-0.62, -0.42, 0.06], [0.58, -0.34, 0.05], [0.72, 0.16, 0.05], [-0.72, 0.2, 0.05], [-0.3, 0.65, 0.04], [0.38, 0.6, 0.04], [0.2, -0.66, 0.04]], 'rgba(255,255,255,0.34)', R);
+      partEllipse(ctx, -rx * 0.36, -ry * 0.5, rx * 0.26, ry * 0.12, -0.5, 'rgba(255,255,255,0.32)');
+    } else if (id === 'leucistic') {
+      partEllipse(ctx, 0, ry * 0.2, rx * 0.62, ry * 0.55, 0, head ? 'rgba(255,246,250,0.28)' : 'rgba(255,255,255,0.4)');
+      if (head) {
+        partDots(ctx, rx, ry, [[-0.68, -0.44, 0.06], [0.62, -0.34, 0.055], [0.72, 0.2, 0.045], [-0.74, 0.16, 0.05], [-0.26, -0.72, 0.04], [0.3, -0.66, 0.038]], 'rgba(255,255,255,0.32)', R);
+      } else {
+        partDots(ctx, rx, ry, [[-0.68, -0.3, 0.075], [0.62, -0.4, 0.065], [0.75, 0.15, 0.055], [-0.78, 0.1, 0.06], [-0.4, 0.65, 0.045], [0.45, 0.6, 0.05], [-0.15, -0.55, 0.045], [0.2, 0.78, 0.04]], 'rgba(255,255,255,0.3)', R);
+      }
+      partEllipse(ctx, -rx * 0.34, -ry * 0.5, rx * 0.26, ry * 0.1, -0.5, 'rgba(255,255,255,0.32)');
+    } else if (id === 'melanoid') {
+      partEllipse(ctx, 0, ry * 0.2, rx * 0.62, ry * 0.55, 0, 'rgba(170,140,220,0.2)');
+      if (head) {
+        partDots(ctx, rx, ry, [[-0.66, -0.46, 0.08], [0.56, -0.52, 0.07], [0.74, -0.08, 0.07], [-0.76, 0.06, 0.065], [0.4, 0.68, 0.06], [-0.42, 0.66, 0.06]], 'rgba(24,14,40,0.36)', R);
+        partDots(ctx, rx, ry, [[-0.3, -0.68, 0.032], [0.44, 0.44, 0.03], [-0.2, 0.76, 0.028], [0.74, -0.42, 0.028], [-0.74, 0.34, 0.026]], 'rgba(200,170,250,0.42)', R);
+      } else {
+        partDots(ctx, rx, ry, [[-0.62, -0.44, 0.085], [0.55, -0.56, 0.07], [0.74, -0.06, 0.075], [-0.76, 0.0, 0.07], [0.3, 0.62, 0.07], [-0.42, 0.54, 0.06]], 'rgba(24,14,40,0.36)', R);
+        partDots(ctx, rx, ry, [[-0.22, -0.64, 0.035], [0.6, 0.36, 0.035], [-0.2, 0.68, 0.03], [0.72, -0.36, 0.03], [-0.72, 0.3, 0.028]], 'rgba(200,170,250,0.42)', R);
+      }
+      partEllipse(ctx, -rx * 0.34, -ry * 0.46, rx * 0.3, ry * 0.11, -0.55, 'rgba(255,255,255,0.24)');
+    } else if (id === 'copper') {
+      partEllipse(ctx, 0, ry * 0.2, rx * 0.62, ry * 0.55, 0, 'rgba(255,228,196,0.5)');
+      if (head) {
+        partDots(ctx, rx, ry, [[-0.66, -0.4, 0.06], [0.58, -0.44, 0.065], [0.74, 0.02, 0.06], [-0.76, 0.12, 0.055], [-0.3, 0.72, 0.045], [0.4, 0.66, 0.05], [0.06, -0.7, 0.045]], 'rgba(255,236,200,0.55)', R);
+        partDots(ctx, rx, ry, [[-0.28, -0.58, 0.07], [0.3, -0.22, 0.055], [-0.5, 0.32, 0.05], [0.54, 0.2, 0.05], [0.04, 0.74, 0.045]], 'rgba(150,72,30,0.34)', R);
+      } else {
+        partDots(ctx, rx, ry, [[-0.6, -0.4, 0.06], [0.54, -0.46, 0.065], [0.74, -0.04, 0.06], [-0.76, 0.12, 0.06], [-0.38, 0.6, 0.05], [0.42, 0.58, 0.055], [0.06, -0.66, 0.045], [-0.14, 0.72, 0.04], [0.66, 0.32, 0.04], [-0.68, -0.2, 0.04]], 'rgba(255,236,200,0.55)', R);
+        partDots(ctx, rx, ry, [[-0.3, -0.54, 0.075], [0.28, -0.2, 0.06], [-0.46, 0.3, 0.055], [0.5, 0.2, 0.05], [0.04, 0.62, 0.055]], 'rgba(150,72,30,0.34)', R);
+      }
+      partEllipse(ctx, -rx * 0.34, -ry * 0.48, rx * 0.26, ry * 0.1, -0.5, 'rgba(255,255,255,0.3)');
+    } else if (id === 'glow') {
+      partEllipse(ctx, 0, ry * 0.2, rx * 0.62, ry * 0.55, 0, 'rgba(250,255,214,0.62)');
+      const blobs = head ? GLOW_BLOBS_HEAD : GLOW_BLOBS_BODY;
+      for (let i = 0; i < blobs.length; i++) glowBlob(ctx, blobs[i][0] * rx, blobs[i][1] * ry, blobs[i][2] * R);
+      partEllipse(ctx, -rx * 0.36, -ry * 0.5, rx * 0.26, ry * 0.1, -0.5, 'rgba(255,255,255,0.24)');
+    } else if (id === 'piebald') {
+      const patch = 'rgba(66,52,76,0.94)';
+      if (!head) partEllipse(ctx, 0, ry * 0.2, rx * 0.56, ry * 0.52, 0, 'rgba(255,250,242,0.78)');
+      const patches = head
+        ? [[-0.72, -0.42, 0.22, 0.17, -0.35], [0.66, 0.34, 0.2, 0.15, 0.35], [-0.72, 0.42, 0.15, 0.12, 0.2], [0.2, -0.82, 0.14, 0.1, 0.25], [-0.34, -0.7, 0.11, 0.08, -0.2]]
+        : [[-0.56, -0.36, 0.24, 0.2, -0.22], [0.62, -0.42, 0.24, 0.17, 0.35], [0.66, 0.42, 0.2, 0.16, 0.2], [-0.6, 0.36, 0.17, 0.15, 0.3], [0.16, 0.78, 0.15, 0.1, 0.1], [-0.12, -0.72, 0.12, 0.09, 0.2]];
+      for (let i = 0; i < patches.length; i++) {
+        const p = patches[i];
+        ctx.beginPath();
+        ctx.ellipse(p[0] * rx, p[1] * ry, p[2] * R, p[3] * R, p[4], 0, TAU);
+        ctx.fillStyle = patch;
+        ctx.fill();
+      }
+      partDots(ctx, rx, ry, head ? [[-0.5, -0.62, 0.028], [0.8, 0.05, 0.024], [-0.82, 0.14, 0.024]] : [[-0.38, -0.58, 0.028], [0.76, 0.16, 0.026], [-0.78, 0.66, 0.026], [0.3, 0.56, 0.026], [-0.8, -0.08, 0.026]], patch, R);
+      partEllipse(ctx, -rx * 0.36, -ry * 0.58, rx * 0.22, ry * 0.08, -0.55, 'rgba(255,255,255,0.3)');
+    } else if (id === 'silver') {
+      partEllipse(ctx, 0, ry * 0.18, rx * 0.64, ry * 0.56, 0, 'rgba(248,252,255,0.6)');
+      const bands = [[-0.36, 0.14, 0.92], [0.04, 0.1, 1.0], [0.38, 0.12, 0.9]];
+      for (const [bx, bw, alpha] of bands) {
+        ctx.fillStyle = `rgba(255,255,255,${0.2 * alpha})`;
+        ctx.beginPath();
+        ctx.ellipse(bx * rx, -ry * 0.08, bw * rx, ry * 0.75, 0.25, 0, TAU);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = fine;
+      const rows = head ? 2 : 4;
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < 3; col++) {
+          const sx = (col - 1) * rx * 0.5 + (row % 2 ? rx * 0.14 : 0);
+          const sy = -ry * 0.68 + (row + 0.4) * (ry * 1.3 / rows);
+          ctx.beginPath();
+          ctx.arc(sx, sy, R * 0.095, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.stroke();
+        }
+      }
+      partDots(ctx, rx, ry, [[-0.66, -0.44, 0.06], [0.58, -0.56, 0.05], [0.72, 0.1, 0.045], [-0.72, 0.02, 0.04]], 'rgba(196,224,255,0.5)', R);
+      partEllipse(ctx, -rx * 0.3, -ry * 0.64, rx * 0.2, ry * 0.07, -0.55, 'rgba(255,255,255,0.4)');
+    } else if (id === 'mosaic') {
+      for (let row = -3; row <= 3; row++) {
+        for (let col = -5; col <= 5; col++) {
+          const n = Math.abs((row * 131 + col * 557 + row * col * 37) % 997);
+          if (n % 6 === 0) continue;
+          const cx = col * rx * 0.28 + (row % 2 ? rx * 0.14 : 0);
+          const cy = row * ry * 0.27 + ry * 0.04;
+          if ((cx * cx) / (rx * rx) + (cy * cy) / (ry * ry) > 1.02) continue;
+          const rot = ((n % 7) - 3) * 0.09;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rot);
+          roundRect(ctx, -R * 0.12, -R * 0.095, R * 0.24, R * 0.19, R * 0.055);
+          ctx.fillStyle = MOSAIC_TILE_COLORS[n % MOSAIC_TILE_COLORS.length];
+          ctx.globalAlpha = 0.9;
+          ctx.fill();
+          ctx.globalAlpha = 0.55;
+          ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+          ctx.lineWidth = fine;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.restore();
+        }
+      }
+      if (!head) partEllipse(ctx, 0, ry * 0.16, rx * 0.46, ry * 0.55, 0, 'rgba(255,250,240,0.78)');
+      else partEllipse(ctx, 0, ry * 0.34, rx * 0.46, ry * 0.44, 0, 'rgba(255,250,240,0.62)');
+      partEllipse(ctx, -rx * 0.42, -ry * 0.5, rx * 0.34, ry * 0.12, -0.4, 'rgba(255,255,255,0.26)');
+    } else if (id === 'emperor') {
+      const sheenBands = [
+        ['rgba(110,230,255,0.3)', -0.5, -0.2],
+        ['rgba(255,140,220,0.24)', 0.1, 0.1],
+        ['rgba(255,225,130,0.24)', 0.55, 0.2]
+      ];
+      for (const [col, off, rot] of sheenBands) {
+        ctx.save();
+        ctx.translate(off * rx, 0);
+        ctx.rotate(rot);
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.ellipse(0, -ry * 0.1, rx * 0.15, ry * 0.95, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+      if (!head) {
+        const belly = ctx.createRadialGradient(0, ry * 0.22, R * 0.05, 0, ry * 0.22, ry * 0.62);
+        belly.addColorStop(0, 'rgba(255,247,214,0.72)');
+        belly.addColorStop(0.7, 'rgba(216,200,255,0.4)');
+        belly.addColorStop(1, 'rgba(216,200,255,0)');
+        ctx.fillStyle = belly;
+        ctx.beginPath();
+        ctx.ellipse(0, ry * 0.22, rx * 0.48, ry * 0.5, 0, 0, TAU);
+        ctx.fill();
+      }
+      const stars = [[-0.62, -0.46, 0.06], [0.58, -0.54, 0.05], [0.72, -0.06, 0.045], [-0.74, 0.06, 0.05], [0.4, 0.62, 0.045], [-0.4, 0.6, 0.04], [0.06, -0.72, 0.05], [0.68, 0.36, 0.038]];
+      for (const [sx, sy, sr] of stars) drawSparkle(ctx, sx * rx, sy * ry, sr * R, '#ffe9a0');
+      partDots(ctx, rx, ry, [[-0.48, -0.6, 0.02], [0.4, -0.64, 0.018], [0.76, 0.2, 0.02], [-0.76, 0.28, 0.018], [0.3, 0.52, 0.018], [-0.3, 0.54, 0.02], [0.06, -0.3, 0.016]], 'rgba(255,244,200,0.75)', R);
+      partEllipse(ctx, -rx * 0.3, -ry * 0.6, rx * 0.26, ry * 0.09, -0.5, 'rgba(255,255,255,0.28)');
+    }
+  }
+
+  function drawUprightBody(ctx, def, R, s, lw, fine, spec) {
+    const body = spec.body;
+    const rx = body.rx * R;
+    const ry = body.ry * R;
+    ctx.save();
+    ctx.translate(body.x * R, body.y * R);
+    axolotlBodyPath(ctx, rx, ry);
+    ctx.fillStyle = skinFill(ctx, def, rx, ry, R);
+    ctx.fill();
+    ctx.save();
+    axolotlBodyPath(ctx, rx, ry);
+    ctx.clip();
+    paintDetail(ctx, def, R, s, fine, spec, 'body', rx, ry);
+    // soft volume: top sheen, bottom shade
+    const sheen = ctx.createLinearGradient(0, -ry, 0, ry);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.16)');
+    sheen.addColorStop(0.45, 'rgba(255,255,255,0)');
+    sheen.addColorStop(1, 'rgba(30,18,50,0.16)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
+    ctx.restore();
+    axolotlBodyPath(ctx, rx, ry);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCrown(ctx, R, s, lw, fine, baseY) {
+    const h = R * 0.36;
+    const hw = R * 0.23;
+    ctx.beginPath();
+    ctx.moveTo(-hw, baseY);
+    ctx.lineTo(-hw * 1.18, baseY - h * 0.78);
+    ctx.lineTo(-hw * 0.5, baseY - h * 0.4);
+    ctx.lineTo(0, baseY - h);
+    ctx.lineTo(hw * 0.5, baseY - h * 0.4);
+    ctx.lineTo(hw * 1.18, baseY - h * 0.78);
+    ctx.lineTo(hw, baseY);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, baseY - h, 0, baseY);
+    g.addColorStop(0, '#fff3b8');
+    g.addColorStop(0.5, '#ffd35a');
+    g.addColorStop(1, '#d98f1f');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-hw, baseY - R * 0.05);
+    ctx.lineTo(hw, baseY - R * 0.05);
+    ctx.strokeStyle = 'rgba(160,96,20,0.6)';
+    ctx.lineWidth = Math.max(1 / s, R * 0.03);
+    ctx.stroke();
+    const jewels = [[-hw * 1.12, baseY - h * 0.68, '#ff5a7a'], [0, baseY - h * 0.86, '#58e0e0'], [hw * 1.12, baseY - h * 0.68, '#ff5a7a']];
+    for (const [jx, jy, col] of jewels) {
+      ctx.beginPath();
+      ctx.arc(jx, jy, R * 0.04, 0, TAU);
+      ctx.fillStyle = col;
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = fine;
+      ctx.stroke();
+    }
+  }
+
+  function drawUprightHead(ctx, def, R, s, lw, fine, spec) {
+    const head = spec.head;
+    const rx = head.rx * R;
+    const ry = head.ry * R;
+    ctx.save();
+    axolotlHeadPath(ctx, rx, ry);
+    ctx.fillStyle = skinFill(ctx, def, rx, ry, R);
+    ctx.fill();
+    ctx.save();
+    axolotlHeadPath(ctx, rx, ry);
+    ctx.clip();
+    paintDetail(ctx, def, R, s, fine, spec, 'head', rx, ry);
+    const sheen = ctx.createLinearGradient(0, -ry, 0, ry);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.18)');
+    sheen.addColorStop(0.45, 'rgba(255,255,255,0)');
+    sheen.addColorStop(1, 'rgba(30,18,50,0.14)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
+    ctx.restore();
+    axolotlHeadPath(ctx, rx, ry);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+    const face = FACES[def.id];
+    if (face) drawFace(ctx, def, R, s, face);
+    if (def.id === 'emperor') drawCrown(ctx, R, s, lw, fine, -ry + R * 0.02);
+    ctx.restore();
+  }
+
+  // ----- Golden: horizontal swimming axolotl whose lens body fills the collision lens -----
+
+  function lensPath(ctx, hw, hh) {
+    const rho = (hh * hh + hw * hw) / (2 * hh);
+    const a = rho - hh;
+    const t = Math.atan2(a, hw);
+    ctx.beginPath();
+    ctx.arc(0, a, rho, Math.PI + t, Math.PI * 2 - t, false);
+    ctx.arc(0, -a, rho, t, Math.PI - t, false);
+    ctx.closePath();
+  }
+
+  function drawGoldenBody(ctx, def, R, s, lw, fine) {
+    const hw = R * 0.88;
+    const hh = R * 0.6;
+    const g = ctx.createLinearGradient(0, -hh, 0, hh);
+    g.addColorStop(0, def.light);
+    g.addColorStop(0.5, def.color);
+    g.addColorStop(1, def.dark);
+    lensPath(ctx, hw, hh);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.save();
+    lensPath(ctx, hw, hh);
+    ctx.clip();
+    // pale belly along the lower curve
+    ctx.fillStyle = 'rgba(255,246,220,0.55)';
+    ctx.beginPath();
+    ctx.ellipse(R * 0.08, R * 0.42, R * 0.62, R * 0.2, -0.05, 0, TAU);
+    ctx.fill();
+    // dorsal fin crest along the back
+    ctx.fillStyle = 'rgba(255,166,104,0.62)';
+    ctx.beginPath();
+    ctx.moveTo(-R * 0.34, -R * 0.58);
+    ctx.quadraticCurveTo(R * 0.02, -R * 0.46, R * 0.52, -R * 0.3);
+    ctx.quadraticCurveTo(R * 0.12, -R * 0.26, -R * 0.2, -R * 0.44);
+    ctx.closePath();
+    ctx.fill();
+    // freckles across the flank
+    dots(ctx, R, [[-0.02, -0.14, 0.04], [0.14, 0.04, 0.035], [0.3, -0.12, 0.045], [0.46, 0.08, 0.035], [0.58, -0.06, 0.04], [0.26, 0.3, 0.04], [0.5, 0.28, 0.03], [-0.1, 0.34, 0.035]], 'rgba(206,116,32,0.42)');
+    ctx.fillStyle = 'rgba(255,255,255,0.34)';
+    ctx.beginPath();
+    ctx.ellipse(-R * 0.06, -R * 0.3, R * 0.3, R * 0.07, -0.16, 0, TAU);
+    ctx.fill();
+    // neck shadow under the separate head sprite
+    ctx.fillStyle = 'rgba(150,80,20,0.2)';
+    ctx.beginPath();
+    ctx.ellipse(-0.24 * R, 0.04 * R, R * 0.16, R * 0.36, 0.1, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+    lensPath(ctx, hw, hh);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+  }
+
+  function drawGoldenHead(ctx, def, R, s, lw, fine) {
+    const rx = R * GOLDEN_SPEC.head.rx;
+    const ry = R * GOLDEN_SPEC.head.ry;
+    ctx.save();
+    axolotlHeadPath(ctx, rx, ry);
+    ctx.fillStyle = skinFill(ctx, def, rx, ry, R);
+    ctx.fill();
+    ctx.save();
+    axolotlHeadPath(ctx, rx, ry);
+    ctx.clip();
+    partDots(ctx, rx, ry, [[-0.5, 0.4, 0.04], [-0.1, 0.5, 0.035], [0.3, 0.4, 0.04], [0.52, 0.12, 0.035], [-0.42, -0.5, 0.035], [0.32, -0.52, 0.035]], 'rgba(206,116,32,0.4)', R);
+    partEllipse(ctx, -rx * 0.1, -ry * 0.5, rx * 0.5, ry * 0.14, -0.12, 'rgba(255,255,255,0.35)');
+    ctx.restore();
+    axolotlHeadPath(ctx, rx, ry);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+
+    // 3/4 face looking left along the body.
+    const ex1 = R * 0.15;
+    const ex2 = R * 0.34;
+    const ey = R * 0.02;
+    const er1 = R * 0.075;
+    const er2 = R * 0.062;
+    ctx.fillStyle = 'rgba(255,112,120,0.32)';
+    for (const [px, py, rr] of [[-ex1 - R * 0.09, ey + er1 * 1.6, er1], [-ex2 + R * 0.02, ey + er2 * 1.7, er2]]) {
+      ctx.beginPath();
+      ctx.ellipse(px, py, rr * 1, rr * 0.55, 0, 0, TAU);
+      ctx.fill();
+    }
+    drawEye(ctx, -ex1, ey, er1, def.iris, s);
+    drawEye(ctx, -ex2, ey - R * 0.01, er2, def.iris, s);
+    drawSmile(ctx, -R * 0.24, R * 0.2, R * 0.09, INK, Math.max(1.0 / s, R * 0.04), '#ff9c8a');
+    ctx.restore();
+  }
+
+  // ----- Wild: curled crescent swimmer whose head is a separate jointed lobe -----
+
+  function crescentPath(ctx, R) {
+    ctx.beginPath();
+    ctx.moveTo(-R * 1.14, -R * 0.56);
+    ctx.bezierCurveTo(-R * 1.18, R * 0.16, -R * 0.62, R * 0.68, 0, R * 0.68);
+    ctx.bezierCurveTo(R * 0.62, R * 0.68, R * 1.18, R * 0.16, R * 1.14, -R * 0.56);
+    ctx.bezierCurveTo(R * 0.82, R * 0.04, R * 0.44, R * 0.1, 0, R * 0.1);
+    ctx.bezierCurveTo(-R * 0.44, R * 0.1, -R * 0.82, R * 0.04, -R * 1.14, -R * 0.56);
+    ctx.closePath();
+  }
+
+  function drawWildBody(ctx, def, R, s, lw, fine) {
+    const g = ctx.createLinearGradient(0, -R * 0.6, 0, R * 0.72);
+    g.addColorStop(0, def.light);
+    g.addColorStop(0.5, def.color);
+    g.addColorStop(1, def.dark);
+    crescentPath(ctx, R);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.save();
+    crescentPath(ctx, R);
+    ctx.clip();
+    ctx.fillStyle = 'rgba(236,228,168,0.5)';
+    ctx.beginPath();
+    ctx.moveTo(-R * 0.98, -R * 0.36);
+    ctx.bezierCurveTo(-R * 0.72, R * 0, -R * 0.4, R * 0.06, 0, R * 0.06);
+    ctx.bezierCurveTo(R * 0.4, R * 0.06, R * 0.72, R * 0, R * 0.98, -R * 0.36);
+    ctx.bezierCurveTo(R * 0.78, R * 0.3, R * 0.4, R * 0.4, 0, R * 0.4);
+    ctx.bezierCurveTo(-R * 0.4, R * 0.4, -R * 0.78, R * 0.3, -R * 0.98, -R * 0.36);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(64,78,34,0.5)';
+    ctx.lineWidth = R * 0.1;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-R * 0.86, R * 0.12);
+    ctx.quadraticCurveTo(-R * 0.42, R * 0.62, 0, R * 0.64);
+    ctx.quadraticCurveTo(R * 0.42, R * 0.62, R * 0.86, R * 0.12);
+    ctx.stroke();
+    dots(ctx, R, [[-0.22, 0.34, 0.075], [0.14, 0.46, 0.065], [0.42, 0.3, 0.06], [-0.5, 0.12, 0.06], [0.64, 0.08, 0.055], [-0.14, 0.54, 0.045], [0.32, 0.5, 0.04], [-0.66, 0.22, 0.045], [0.8, 0.2, 0.04], [0.06, 0.26, 0.05]], 'rgba(56,66,30,0.42)');
+    dots(ctx, R, [[-0.36, 0.42, 0.035], [0.02, 0.56, 0.03], [0.54, 0.24, 0.03], [-0.08, 0.18, 0.03]], 'rgba(226,232,166,0.6)');
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(-R * 0.3, R * 0.5, R * 0.26, R * 0.06, 0.5, 0, TAU);
+    ctx.fill();
+    // neck shadow under the separate head
+    ctx.fillStyle = 'rgba(50,62,26,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(-0.64 * R, -0.04 * R, R * 0.14, R * 0.36, 0.25, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+    crescentPath(ctx, R);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+  }
+
+  function drawWildHead(ctx, def, R, s, lw, fine) {
+    const rx = R * WILD_SPEC.head.rx;
+    const ry = R * WILD_SPEC.head.ry;
+    ctx.save();
+    axolotlHeadPath(ctx, rx, ry);
+    ctx.fillStyle = skinFill(ctx, def, rx, ry, R);
+    ctx.fill();
+    ctx.save();
+    axolotlHeadPath(ctx, rx, ry);
+    ctx.clip();
+    partDots(ctx, rx, ry, [[-0.62, 0.32, 0.06], [-0.14, 0.54, 0.055], [0.4, 0.34, 0.055], [0.62, -0.24, 0.05], [-0.5, -0.52, 0.05], [0.24, -0.56, 0.05]], 'rgba(56,66,30,0.36)', R);
+    partDots(ctx, rx, ry, [[-0.4, 0.5, 0.03], [0.1, 0.6, 0.028], [0.56, -0.02, 0.028]], 'rgba(226,232,166,0.55)', R);
+    partEllipse(ctx, -rx * 0.08, -ry * 0.56, rx * 0.48, ry * 0.14, -0.15, 'rgba(255,255,255,0.28)');
+    ctx.restore();
+    axolotlHeadPath(ctx, rx, ry);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+
+    // 3/4 face looking left.
+    const er1 = R * 0.085;
+    const er2 = R * 0.095;
+    ctx.fillStyle = 'rgba(255,130,120,0.26)';
+    ctx.beginPath();
+    ctx.ellipse(-R * 0.14, -R * 0.06 + er1 * 1.6, er1 * 1.05, er1 * 0.55, 0, 0, TAU);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(R * 0.16, -R * 0.1 + er2 * 1.6, er2 * 1.05, er2 * 0.55, 0, 0, TAU);
+    ctx.fill();
+    drawEye(ctx, -R * 0.14, -R * 0.06, er1, def.iris, s);
+    drawEye(ctx, R * 0.16, -R * 0.1, er2, def.iris, s);
+    drawSmile(ctx, 0, R * 0.14, R * 0.095, INK, Math.max(1.0 / s, R * 0.038), '#d98a70');
+    ctx.restore();
+  }
+
+  // ----- Fuse axolotl (boss): dark violet body, glowing fissures, slit eyes -----
+
+  function drawBossBody(ctx, R, s, lw, fine) {
+    const spec = uprightSpec('leucistic');
+    const body = spec.body;
+    const rx = body.rx * R;
+    const ry = body.ry * R;
+    const br = Math.max(rx, ry);
+    ctx.save();
+    ctx.translate(body.x * R, body.y * R);
+    axolotlBodyPath(ctx, rx, ry);
+    const g = ctx.createRadialGradient(-rx * 0.32, -ry * 0.38, R * 0.06, 0, 0, br * 1.15);
     g.addColorStop(0, '#b08bf0');
     g.addColorStop(0.45, '#6a44a8');
     g.addColorStop(1, '#23153f');
     ctx.fillStyle = g;
     ctx.fill();
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(0, 0, br, 0, TAU);
+    axolotlBodyPath(ctx, rx, ry);
     ctx.clip();
     // glowing energy fissures
     const cracks = [
-      [[-0.62, -0.14], [-0.34, 0.02], [-0.44, 0.3], [-0.18, 0.46]],
-      [[0.64, 0.02], [0.38, -0.16], [0.46, -0.44], [0.2, -0.62]],
-      [[0.1, 0.86], [0.04, 0.58], [0.28, 0.42]],
-      [[-0.62, 0.42], [-0.42, 0.36], [-0.36, 0.58]]
+      [[-0.66, -0.34], [-0.36, -0.06], [-0.5, 0.3], [-0.2, 0.56]],
+      [[0.68, 0.04], [0.4, -0.16], [0.5, -0.44], [0.22, -0.66]],
+      [[0.12, 0.9], [0.06, 0.62], [0.32, 0.44]],
+      [[-0.68, 0.4], [-0.44, 0.34], [-0.38, 0.58]]
     ];
     for (const crack of cracks) {
       ctx.beginPath();
-      ctx.moveTo(crack[0][0] * R, crack[0][1] * R);
-      for (let k = 1; k < crack.length; k++) ctx.lineTo(crack[k][0] * R, crack[k][1] * R);
+      ctx.moveTo(crack[0][0] * rx, crack[0][1] * ry);
+      for (let k = 1; k < crack.length; k++) ctx.lineTo(crack[k][0] * rx, crack[k][1] * ry);
       ctx.strokeStyle = 'rgba(120,244,255,0.35)';
       ctx.lineWidth = R * 0.14;
       ctx.stroke();
@@ -1393,53 +1591,62 @@
       ctx.stroke();
     }
     // inner charge rim
-    ctx.beginPath();
-    ctx.arc(0, 0, br * 0.9, 0, TAU);
+    axolotlBodyPath(ctx, rx * 0.9, ry * 0.9);
     ctx.strokeStyle = 'rgba(255,110,220,0.55)';
     ctx.lineWidth = R * 0.075;
     ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.24)';
-    ctx.beginPath();
-    ctx.ellipse(-R * 0.34, -R * 0.44, R * 0.26, R * 0.1, -0.5, 0, TAU);
-    ctx.fill();
+    partEllipse(ctx, -rx * 0.36, -ry * 0.48, rx * 0.26, ry * 0.1, -0.5, 'rgba(255,255,255,0.24)');
     ctx.restore();
-    ctx.beginPath();
-    ctx.arc(0, 0, br, 0, TAU);
+    axolotlBodyPath(ctx, rx, ry);
     ctx.strokeStyle = INK;
     ctx.lineWidth = lw;
     ctx.stroke();
-
-    // Wild glowing face.
-    const ex = R * 0.29;
-    const ey = R * 0.02;
-    const er = R * 0.15;
-    ctx.fillStyle = 'rgba(255,110,220,0.34)';
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.ellipse(side * ex * 1.5, ey + er * 1.4, er * 1.0, er * 0.56, 0, 0, TAU);
-      ctx.fill();
-    }
-    for (const side of [-1, 1]) {
-      drawEye(ctx, side * ex, ey, er, BOSS_PAL.iris, s);
-      // slit pupil
-      ctx.beginPath();
-      ctx.ellipse(side * ex, ey + er * 0.06, er * 0.2, er * 0.5, 0, 0, TAU);
-      ctx.fillStyle = '#1b1324';
-      ctx.fill();
-    }
-    // jagged grin
-    ctx.beginPath();
-    ctx.moveTo(-R * 0.2, R * 0.22);
-    ctx.lineTo(-R * 0.1, R * 0.3);
-    ctx.lineTo(0, R * 0.22);
-    ctx.lineTo(R * 0.1, R * 0.3);
-    ctx.lineTo(R * 0.2, R * 0.22);
-    ctx.strokeStyle = '#ffe45c';
-    ctx.lineWidth = Math.max(1.1 / s, R * 0.05);
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.stroke();
+    ctx.restore();
   }
+
+  function drawBossHead(ctx, R, s, lw, fine) {
+    const spec = uprightSpec('leucistic');
+    const head = spec.head;
+    const rx = head.rx * R;
+    const ry = head.ry * R;
+    ctx.save();
+    axolotlHeadPath(ctx, rx, ry);
+    const g = ctx.createRadialGradient(-rx * 0.32, -ry * 0.38, R * 0.06, 0, 0, ry * 1.2);
+    g.addColorStop(0, '#b08bf0');
+    g.addColorStop(0.45, '#6a44a8');
+    g.addColorStop(1, '#23153f');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.save();
+    axolotlHeadPath(ctx, rx, ry);
+    ctx.clip();
+    // side fissures
+    const cracks = [
+      [[-0.86, -0.1], [-0.6, 0.02], [-0.66, 0.36], [-0.42, 0.58]],
+      [[0.86, -0.08], [0.6, 0.04], [0.66, 0.36], [0.4, 0.56]]
+    ];
+    for (const crack of cracks) {
+      ctx.beginPath();
+      ctx.moveTo(crack[0][0] * rx, crack[0][1] * ry);
+      for (let k = 1; k < crack.length; k++) ctx.lineTo(crack[k][0] * rx, crack[k][1] * ry);
+      ctx.strokeStyle = 'rgba(120,244,255,0.32)';
+      ctx.lineWidth = R * 0.1;
+      ctx.stroke();
+      ctx.strokeStyle = '#7df6ff';
+      ctx.lineWidth = R * 0.048;
+      ctx.stroke();
+    }
+    partEllipse(ctx, -rx * 0.34, -ry * 0.46, rx * 0.28, ry * 0.1, -0.5, 'rgba(255,255,255,0.24)');
+    ctx.restore();
+    axolotlHeadPath(ctx, rx, ry);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+    drawFace(ctx, BOSS_PAL, R, s, FACES.boss);
+    ctx.restore();
+  }
+
+  // ----- body / head dispatch -----
 
   function drawTorso(ctx, tierIndex, R, s) {
     const def = tiers.LIST[tierIndex];
@@ -1448,40 +1655,71 @@
     const fine = Math.max(0.75 / s, R * 0.021);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    switch (def.id) {
-      case 'egg':
-        drawEggTorso(ctx, def, R, s, lw, fine);
-        break;
-      case 'eyedegg':
-        drawEyedEggTorso(ctx, def, R, s, lw, fine);
-        break;
-      case 'golden':
-        drawGoldenTorso(ctx, def, R, s, lw, fine);
-        break;
-      case 'wild':
-        drawWildTorso(ctx, def, R, s, lw, fine);
-        break;
-      case 'piebald':
-        drawPiebaldTorso(ctx, def, R, s, lw, fine);
-        break;
-      case 'silver':
-        drawSilverTorso(ctx, def, R, s, lw, fine);
-        break;
-      case 'mosaic':
-        drawMosaicTorso(ctx, def, R, s, lw, fine);
-        break;
-      case 'emperor':
-        drawEmperorTorso(ctx, def, R, s, lw, fine);
-        break;
-      default:
-        drawChibiTorso(ctx, def, R, s, lw, fine);
-        break;
+    if (def.id === 'egg') {
+      drawEggTorso(ctx, def, R, s, lw, fine);
+    } else if (def.id === 'eyedegg') {
+      drawEyedEggTorso(ctx, def, R, s, lw, fine);
+    } else if (def.id === 'golden') {
+      drawGoldenBody(ctx, def, R, s, lw, fine);
+    } else if (def.id === 'wild') {
+      drawWildBody(ctx, def, R, s, lw, fine);
+    } else {
+      const spec = getArtSpec(tierIndex);
+      if (spec) drawUprightBody(ctx, def, R, s, lw, fine, spec);
     }
+  }
+
+  function drawHead(ctx, tierIndex, R, s) {
+    const def = tiers.LIST[tierIndex];
+    if (!def || !(R > 0) || def.id === 'egg' || def.id === 'eyedegg') return;
+    const lw = Math.max(1.15 / s, R * 0.048);
+    const fine = Math.max(0.75 / s, R * 0.021);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    if (def.id === 'golden') {
+      drawGoldenHead(ctx, def, R, s, lw, fine);
+    } else if (def.id === 'wild') {
+      drawWildHead(ctx, def, R, s, lw, fine);
+    } else {
+      const spec = getArtSpec(tierIndex);
+      if (spec) drawUprightHead(ctx, def, R, s, lw, fine, spec);
+    }
+  }
+
+  // ----- composite rigged axolotl -----
+
+  function drawRiggedBody(ctx, tierIndex, R, s, bodyAngle, pose, limbs, paintBody, paintHead, rig, pal, tierKey) {
+    const spec = getArtSpec(tierIndex);
+    if (!rig || !spec) {
+      paintBody();
+      return;
+    }
+    const headDelta = headDeltaOf(pose, bodyAngle);
+    // 1. feathery gills behind the head (anchored in head-local space)
+    withHeadFrame(ctx, spec, R, headDelta, () => {
+      drawGillsInHead(ctx, rig, pal, R, s, bodyAngle, headDelta, pose, limbs);
+    });
+    // 2. tail behind the torso
+    const tailAngles = pose ? localAngles(pose.tp, bodyAngle) : null;
+    drawTail(ctx, R, s, rig.tail, tailAngles || rig.tail.segs.map((sg) => sg.rest), pal, limbs);
+    // 3. torso / body
+    paintBody();
+    // 4. jointed arms, then jointed legs, in front of the torso
+    const armAngles = pose ? localAngles(pose.ap, bodyAngle) : null;
+    const legAngles = pose ? localAngles(pose.lp, bodyAngle) : null;
+    for (let c = 0; c < rig.arms.length; c++) {
+      drawChain(ctx, R, s, rig.arms[c], armAngles, c * rig.arms[c].segs.length, 'arm', pal, limbs, 'a' + c + '_');
+    }
+    for (let c = 0; c < rig.legs.length; c++) {
+      drawChain(ctx, R, s, rig.legs[c], legAngles, c * rig.legs[c].segs.length, 'leg', pal, limbs, 'l' + c + '_');
+    }
+    // 5. head on its neck joint (face, crown and all)
+    withHeadFrame(ctx, spec, R, headDelta, () => paintHead());
   }
 
   /**
    * Draw a complete axolotl at rest or with a ragdoll pose. `pose` is optional: when omitted the
-   * appendages sit at their rest angles (used by previews, the ladder and the silhouette audit).
+   * head and all joints sit at their rest angles (used by previews, ladder and silhouette audit).
    */
   function drawAxolotl(ctx, tierIndex, x, y, radius, angle, pose) {
     const def = tiers.LIST[tierIndex];
@@ -1496,25 +1734,24 @@
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     const bodyAngle = angle || 0;
-    if (rig) {
-      drawRigBack(ctx, rig, def, R, s, bodyAngle, pose || null);
-      drawTorso(ctx, tierIndex, R, s);
-      drawRigTail(ctx, rig, def, R, s, bodyAngle, pose || null);
-      drawRigFront(ctx, rig, def, R, s, bodyAngle, pose || null);
-    } else {
-      drawTorso(ctx, tierIndex, R, s);
-    }
+    drawRiggedBody(
+      ctx,
+      tierIndex,
+      R,
+      s,
+      bodyAngle,
+      pose || null,
+      null,
+      () => drawTorso(ctx, tierIndex, R, s),
+      () => drawHead(ctx, tierIndex, R, s),
+      rig,
+      def,
+      tierIndex
+    );
     ctx.restore();
   }
 
-  function drawBossAxolotl(ctx, x, y, R, angle, pose) {
-    if (!(R > 0)) return;
-    const s = 1;
-    const rig = getBossRig();
-    ctx.save();
-    ctx.translate(x, y);
-    if (angle) ctx.rotate(angle);
-    // soft plasma aura behind the body
+  function drawBossAura(ctx, R) {
     const aura = ctx.createRadialGradient(0, 0, R * 0.72, 0, 0, R * 1.32);
     aura.addColorStop(0, 'rgba(255,116,222,0.36)');
     aura.addColorStop(0.6, 'rgba(110,236,255,0.14)');
@@ -1523,14 +1760,73 @@
     ctx.beginPath();
     ctx.arc(0, 0, R * 1.32, 0, TAU);
     ctx.fill();
+  }
+
+  function drawBossAxolotl(ctx, x, y, R, angle, pose) {
+    if (!(R > 0)) return;
+    const s = 1;
+    const rig = getBossRig();
+    const def = tiers.LIST[CONFIG.BOSS_TIER];
+    const lw = Math.max(1.2 / s, R * 0.052);
+    const fine = Math.max(0.8 / s, R * 0.024);
+    ctx.save();
+    ctx.translate(x, y);
+    if (angle) ctx.rotate(angle);
+    drawBossAura(ctx, R);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    const bodyAngle = angle || 0;
-    drawRigBack(ctx, rig, BOSS_PAL, R, s, bodyAngle, pose || null);
-    drawBossTorso(ctx, R, s, Math.max(1.2 / s, R * 0.052), Math.max(0.8 / s, R * 0.024));
-    drawRigTail(ctx, rig, BOSS_PAL, R, s, bodyAngle, pose || null);
-    drawRigFront(ctx, rig, BOSS_PAL, R, s, bodyAngle, pose || null);
+    drawRiggedBody(
+      ctx,
+      CONFIG.BOSS_TIER,
+      R,
+      s,
+      angle || 0,
+      pose || null,
+      null,
+      () => drawBossBody(ctx, R, s, lw, fine),
+      () => drawBossHead(ctx, R, s, lw, fine),
+      rig,
+      BOSS_PAL,
+      'boss'
+    );
     ctx.restore();
+  }
+
+  /** Draw only the appendages (gills, tail, arms, legs) in rest pose, centred on (x, y). */
+  function drawLimbs(ctx, tierIndex, R, opts) {
+    const o = opts || {};
+    const boss = !!o.boss;
+    const spec = getArtSpec(boss ? CONFIG.BOSS_TIER : tierIndex);
+    const rig = boss ? getBossRig() : getRig(tierIndex);
+    if (!rig || !spec) return false;
+    const pal = boss ? BOSS_PAL : tiers.LIST[tierIndex];
+    const limbs = o.pxPerUnit ? makeLimbProvider(boss ? 'boss' : tierIndex, o.pxPerUnit) : null;
+    const bodyAngle = o.angle || 0;
+    const part = o.part || 'all';
+    ctx.save();
+    ctx.translate(o.x || 0, o.y || 0);
+    if (bodyAngle) ctx.rotate(bodyAngle);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    const rest = (chain) => chain.segs.map((sg) => sg.rest);
+    if (part === 'all' || part === 'gills') {
+      withHeadFrame(ctx, spec, R, 0, () => drawGillsInHead(ctx, rig, pal, R, 1, bodyAngle, 0, null, limbs));
+    }
+    if (part === 'all' || part === 'tail') {
+      drawTail(ctx, R, 1, rig.tail, rest(rig.tail), pal, limbs);
+    }
+    if (part === 'all' || part === 'arms') {
+      for (let c = 0; c < rig.arms.length; c++) {
+        drawChain(ctx, R, 1, rig.arms[c], rest(rig.arms[c]), 0, 'arm', pal, limbs, 'a' + c + '_');
+      }
+    }
+    if (part === 'all' || part === 'legs') {
+      for (let c = 0; c < rig.legs.length; c++) {
+        drawChain(ctx, R, 1, rig.legs[c], rest(rig.legs[c]), 0, 'leg', pal, limbs, 'l' + c + '_');
+      }
+    }
+    ctx.restore();
+    return true;
   }
 
   // ---------- view fitting ----------
@@ -1912,8 +2208,9 @@
     ctx.restore();
   }
 
-  // Articulated limbs are cached as small root-local sprites per morph, limb and pixel size so
-  // spinning bodies only pay for a rotated drawImage per gill/leg instead of rebuilding feathers.
+  // Articulated limbs are cached as small joint-local sprites per morph, limb and pixel size so
+  // spinning bodies only pay for a rotated drawImage per joint instead of rebuilding feet,
+  // feathers and outlines every frame.
   const limbCache = new Map();
 
   function makeLimbProvider(tierKey, pxPerUnit) {
@@ -1923,7 +2220,7 @@
         const key = `${tierKey}:${kindKey}:${pxR}`;
         let sp = limbCache.get(key);
         if (sp) return sp;
-        if (limbCache.size >= 220) limbCache.clear();
+        if (limbCache.size >= 480) limbCache.clear();
         const s = Math.max(0.25, pxR / R);
         const pw = Math.max(1, Math.ceil(bounds.w * s));
         const ph = Math.max(1, Math.ceil(bounds.h * s));
@@ -1940,33 +2237,6 @@
         return sp;
       }
     };
-  }
-
-  /**
-   * Draw only the appendages (gills, tail, legs) of a morph in its rest pose, centred on (x, y).
-   * `opts.pxPerUnit` switches to the cached limb-sprite path used during play and `opts.part`
-   * selects 'all' | 'gills' | 'tail' | 'legs'; used by the limb audit to prove sprites do not
-   * clip or shift the art and that tails stay clearly visible.
-   */
-  function drawLimbs(ctx, tierIndex, R, opts) {
-    const o = opts || {};
-    const boss = !!o.boss;
-    const rig = boss ? getBossRig() : getRig(tierIndex);
-    if (!rig) return false;
-    const pal = boss ? BOSS_PAL : tiers.LIST[tierIndex];
-    const limbs = o.pxPerUnit ? makeLimbProvider(boss ? 'boss' : tierIndex, o.pxPerUnit) : null;
-    const bodyAngle = o.angle || 0;
-    ctx.save();
-    ctx.translate(o.x || 0, o.y || 0);
-    if (bodyAngle) ctx.rotate(bodyAngle);
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    const part = o.part || 'all';
-    if (part === 'all' || part === 'gills') drawRigBack(ctx, rig, pal, R, 1, bodyAngle, null, limbs);
-    if (part === 'all' || part === 'tail') drawRigTail(ctx, rig, pal, R, 1, bodyAngle, null, limbs);
-    if (part === 'all' || part === 'legs') drawRigFront(ctx, rig, pal, R, 1, bodyAngle, null, limbs);
-    ctx.restore();
-    return true;
   }
 
   function createRenderer(options) {
@@ -2028,7 +2298,7 @@
       ctx.restore();
     }
 
-    // ---------- cached scene + torso sprites + ragdoll state ----------
+    // ---------- cached scene + head/body sprites + ragdoll state ----------
     const spriteCache = new Map();
     let sceneCache = null;
     let baseCache = null;
@@ -2065,17 +2335,20 @@
       return off;
     }
 
-    function getTorsoSprite(tierIndex, v) {
+    /** Cached torso or head sprite for a normal morph (kind 'torso'|'head') or the boss. */
+    function getCoreSprite(kind, tierIndex, v) {
+      const boss = kind === 'bossTorso' || kind === 'bossHead';
       const def = tiers.LIST[tierIndex];
       const radiusPx = Math.round(def.r * v.dpr * v.scale * 10) / 10;
-      const key = `torso:${tierIndex}:${radiusPx}`;
+      const key = `${kind}:${tierIndex}:${radiusPx}`;
       let sprite = spriteCache.get(key);
       if (sprite) return sprite;
-      if (spriteCache.size >= 48) spriteCache.clear();
+      if (spriteCache.size >= 96) spriteCache.clear();
       const baseR = Math.max(1.5, radiusPx);
       const scale = baseR / def.r;
-      // Canvas half-extent 1.35R leaves room for crown/spires/wide silhouettes.
-      const size = Math.ceil(baseR * 2.7) + 2;
+      // Each core sprite is centred on its own origin (body centre or head centre) and gets
+      // 1.15R of padding, enough for the head's crown and the widest bodies.
+      const size = Math.ceil(baseR * 2.3) + 2;
       const off = document.createElement('canvas');
       off.width = size;
       off.height = size;
@@ -2084,31 +2357,13 @@
       octx.scale(scale, scale);
       octx.lineJoin = 'round';
       octx.lineCap = 'round';
-      drawTorso(octx, tierIndex, def.r, scale);
-      sprite = { canvas: off, halfWorld: size / 2 / scale };
-      spriteCache.set(key, sprite);
-      return sprite;
-    }
-
-    function getBossSprite(v) {
-      const def = tiers.LIST[CONFIG.BOSS_TIER];
-      const radiusPx = Math.round(def.r * v.dpr * v.scale * 10) / 10;
-      const key = `boss:${radiusPx}`;
-      let sprite = spriteCache.get(key);
-      if (sprite) return sprite;
-      if (spriteCache.size >= 48) spriteCache.clear();
-      const baseR = Math.max(1.5, radiusPx);
-      const scale = baseR / def.r;
-      const size = Math.ceil(baseR * 2.4) + 2;
-      const off = document.createElement('canvas');
-      off.width = size;
-      off.height = size;
-      const octx = off.getContext('2d');
-      octx.translate(size / 2, size / 2);
-      octx.scale(scale, scale);
-      octx.lineJoin = 'round';
-      octx.lineCap = 'round';
-      drawBossTorso(octx, def.r, scale, Math.max(1.2 / scale, def.r * 0.052), Math.max(0.8 / scale, def.r * 0.024));
+      if (kind === 'torso') drawTorso(octx, tierIndex, def.r, scale);
+      else if (kind === 'head') drawHead(octx, tierIndex, def.r, scale);
+      else if (kind === 'bossTorso') {
+        drawBossBody(octx, def.r, scale, Math.max(1.2 / scale, def.r * 0.052), Math.max(0.8 / scale, def.r * 0.024));
+      } else {
+        drawBossHead(octx, def.r, scale, Math.max(1.2 / scale, def.r * 0.052), Math.max(0.8 / scale, def.r * 0.024));
+      }
       sprite = { canvas: off, halfWorld: size / 2 / scale };
       spriteCache.set(key, sprite);
       return sprite;
@@ -2119,43 +2374,91 @@
     let lastSimTime = null;
     let presentIds = new Set();
 
-    function createPose(rig, b) {
-      const init = (segs) => {
-        const pos = new Array(segs.length);
-        const vel = new Array(segs.length);
-        for (let i = 0; i < segs.length; i++) {
-          pos[i] = wrapAngle(b.angle + segs[i].rest);
-          vel[i] = b.spin;
+    function flatLength(chains) {
+      let n = 0;
+      for (let i = 0; i < chains.length; i++) n += chains[i].segs.length;
+      return n;
+    }
+
+    function initChains(chains, b) {
+      const pos = new Array(flatLength(chains));
+      const vel = new Array(pos.length);
+      let k = 0;
+      for (let c = 0; c < chains.length; c++) {
+        const segs = chains[c].segs;
+        for (let i = 0; i < segs.length; i++, k++) {
+          pos[k] = wrapAngle(b.angle + segs[i].rest);
+          vel[k] = b.spin;
         }
-        return { pos, vel };
-      };
-      const g = init(rig.gills);
-      const l = init(rig.legs);
-      const t = init(rig.tail);
+      }
+      return { pos, vel };
+    }
+
+    function createPose(rig, b) {
+      const pos = new Array(rig.gills.length);
+      const vel = new Array(rig.gills.length);
+      for (let i = 0; i < rig.gills.length; i++) {
+        pos[i] = wrapAngle(b.angle + rig.gills[i].rest);
+        vel[i] = b.spin;
+      }
+      const arms = initChains(rig.arms, b);
+      const legs = initChains(rig.legs, b);
+      const tail = initChains([rig.tail], b);
       return {
         tier: b.tier,
         boss: !!b.boss,
-        gp: g.pos,
-        gv: g.vel,
-        lp: l.pos,
-        lv: l.vel,
-        tp: t.pos,
-        tv: t.vel,
+        hp: wrapAngle(b.angle + rig.head.rest),
+        hv: b.spin,
+        gp: pos,
+        gv: vel,
+        ap: arms.pos,
+        av: arms.vel,
+        lp: legs.pos,
+        lv: legs.vel,
+        tp: tail.pos,
+        tv: tail.vel,
         pvx: b.vx,
         pvy: b.vy
       };
     }
 
-    function stepPendulums(segs, pos, vel, body, ex, ey, h) {
-      for (let i = 0; i < segs.length; i++) {
-        const seg = segs[i];
-        const err = wrapAngle(pos[i] - (body.angle + seg.rest));
-        // Pseudo-force in the body's accelerating frame: gravity minus acceleration. A limb
-        // pointing along (cos θ, sin θ) feels torque ∝ E_y cos θ − E_x sin θ.
+    function stepHead(rigHead, pose, body, ex, ey, h) {
+      const err = wrapAngle(pose.hp - (body.angle + rigHead.rest));
+      const torque = rigHead.grav * (ey * Math.cos(pose.hp) - ex * Math.sin(pose.hp));
+      const acc = -rigHead.k * err - rigHead.c * (pose.hv - body.spin) + torque;
+      pose.hv += acc * h;
+      pose.hp = wrapAngle(pose.hp + pose.hv * h);
+    }
+
+    function stepGills(rig, gills, pos, vel, pose, body, ex, ey, h) {
+      // Gills hang off the head, so their rest direction and damping follow the head joint.
+      const headOrient = pose.hp + Math.PI / 2;
+      const headVel = pose.hv;
+      for (let i = 0; i < gills.length; i++) {
+        const seg = gills[i];
+        const err = wrapAngle(pos[i] - (headOrient + seg.rest));
         const torque = seg.grav * (ey * Math.cos(pos[i]) - ex * Math.sin(pos[i]));
-        const acc = -seg.k * err - seg.c * (vel[i] - body.spin) + torque;
+        const acc = -seg.k * err - seg.c * (vel[i] - headVel) + torque;
         vel[i] += acc * h;
         pos[i] = wrapAngle(pos[i] + vel[i] * h);
+      }
+    }
+
+    function stepChain(chain, pos, vel, offset, body, ex, ey, h) {
+      const segs = chain.segs;
+      for (let i = 0; i < segs.length; i++) {
+        const seg = segs[i];
+        const k = offset + i;
+        const parentAngle = i === 0 ? body.angle : pos[k - 1];
+        const parentVel = i === 0 ? body.spin : vel[k - 1];
+        const prevRest = i === 0 ? 0 : segs[i - 1].rest;
+        const err = wrapAngle(pos[k] - (parentAngle + (seg.rest - prevRest)));
+        // Pseudo-force in the body's accelerating frame: gravity minus acceleration. A limb
+        // pointing along (cos θ, sin θ) feels torque ∝ E_y cos θ − E_x sin θ.
+        const torque = seg.grav * (ey * Math.cos(pos[k]) - ex * Math.sin(pos[k]));
+        const acc = -seg.k * err - seg.c * (vel[k] - parentVel) + torque;
+        vel[k] += acc * h;
+        pos[k] = wrapAngle(pos[k] + vel[k] * h);
       }
     }
 
@@ -2202,9 +2505,15 @@
         const sub = dt > 1 / 70 ? 2 : 1;
         const h = dt / sub;
         for (let k = 0; k < sub; k++) {
-          stepPendulums(rig.gills, pose.gp, pose.gv, b, ex, ey, h);
-          stepPendulums(rig.legs, pose.lp, pose.lv, b, ex, ey, h);
-          stepPendulums(rig.tail, pose.tp, pose.tv, b, ex, ey, h);
+          stepHead(rig.head, pose, b, ex, ey, h);
+          stepGills(rig, rig.gills, pose.gp, pose.gv, pose, b, ex, ey, h);
+          for (let c = 0; c < rig.arms.length; c++) {
+            stepChain(rig.arms[c], pose.ap, pose.av, c * rig.arms[c].segs.length, b, ex, ey, h);
+          }
+          for (let c = 0; c < rig.legs.length; c++) {
+            stepChain(rig.legs[c], pose.lp, pose.lv, c * rig.legs[c].segs.length, b, ex, ey, h);
+          }
+          stepChain(rig.tail, pose.tp, pose.tv, 0, b, ex, ey, h);
         }
       }
       if (ragdolls.size > presentIds.size) {
@@ -2218,30 +2527,36 @@
       const def = tiers.LIST[b.tier];
       const R = def.r;
       const rig = b.boss ? getBossRig() : getRig(b.tier);
+      const pal = b.boss ? BOSS_PAL : def;
+      const tierKey = b.boss ? 'boss' : b.tier;
       ctx.save();
       ctx.translate(b.x, b.y);
       if (b.angle) ctx.rotate(b.angle);
-      if (b.boss) {
-        // soft plasma aura behind the fuse axolotl
-        const aura = ctx.createRadialGradient(0, 0, R * 0.72, 0, 0, R * 1.32);
-        aura.addColorStop(0, 'rgba(255,116,222,0.36)');
-        aura.addColorStop(0.6, 'rgba(110,236,255,0.14)');
-        aura.addColorStop(1, 'rgba(110,236,255,0)');
-        ctx.fillStyle = aura;
-        ctx.beginPath();
-        ctx.arc(0, 0, R * 1.32, 0, TAU);
-        ctx.fill();
-      }
+      if (b.boss) drawBossAura(ctx, R);
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
-      const limbs = rig ? makeLimbProvider(b.boss ? 'boss' : b.tier, v.dpr * v.scale) : null;
-      if (rig) drawRigBack(ctx, rig, b.boss ? BOSS_PAL : def, R, 1, b.angle, pose, limbs);
-      const sprite = b.boss ? getBossSprite(v) : getTorsoSprite(b.tier, v);
-      ctx.drawImage(sprite.canvas, -sprite.halfWorld, -sprite.halfWorld, sprite.halfWorld * 2, sprite.halfWorld * 2);
-      if (rig) {
-        drawRigTail(ctx, rig, b.boss ? BOSS_PAL : def, R, 1, b.angle, pose, limbs);
-        drawRigFront(ctx, rig, b.boss ? BOSS_PAL : def, R, 1, b.angle, pose, limbs);
-      }
+      const limbs = rig ? makeLimbProvider(tierKey, v.dpr * v.scale) : null;
+      const torsoSprite = getCoreSprite(b.boss ? 'bossTorso' : 'torso', b.tier, v);
+      const headSprite = rig ? getCoreSprite(b.boss ? 'bossHead' : 'head', b.tier, v) : null;
+      drawRiggedBody(
+        ctx,
+        b.tier,
+        R,
+        1,
+        b.angle,
+        pose,
+        limbs,
+        () => {
+          ctx.drawImage(torsoSprite.canvas, -torsoSprite.halfWorld, -torsoSprite.halfWorld, torsoSprite.halfWorld * 2, torsoSprite.halfWorld * 2);
+        },
+        () => {
+          if (!headSprite) return;
+          ctx.drawImage(headSprite.canvas, -headSprite.halfWorld, -headSprite.halfWorld, headSprite.halfWorld * 2, headSprite.halfWorld * 2);
+        },
+        rig,
+        pal,
+        tierKey
+      );
       ctx.restore();
     }
 
@@ -2273,8 +2588,8 @@
       ctx.save();
       if (shake.x || shake.y) ctx.translate(shake.x, shake.y);
 
-      // Everything inside the glass is clipped to the tank interior so decorative gills, legs and
-      // tails pressed against a wall tuck behind the frame instead of drawing over it.
+      // Everything inside the glass is clipped to the tank interior so decorative gills, limbs
+      // and tails pressed against a wall tuck behind the frame instead of drawing over it.
       ctx.save();
       roundRect(ctx, TANK.LEFT, TANK.TOP, TANK.RIGHT - TANK.LEFT, TANK.FLOOR - TANK.TOP, [16, 16, 22, 22]);
       ctx.clip();
@@ -2400,6 +2715,11 @@
     function getRagdollDebug() {
       const out = [];
       const round = (list) => list.map((a) => Math.round(a * 1000) / 1000);
+      const flatRest = (chains) => {
+        let arr = [];
+        for (const ch of chains) arr = arr.concat(ch.segs.map((seg) => Math.round(seg.rest * 1000) / 1000));
+        return arr;
+      };
       for (const [id, pose] of ragdolls) {
         const rig = pose.boss ? getBossRig() : getRig(pose.tier);
         if (!rig) continue;
@@ -2407,12 +2727,16 @@
           id,
           tier: pose.tier,
           boss: pose.boss,
+          head: Math.round(pose.hp * 1000) / 1000,
+          restHead: Math.round(rig.head.rest * 1000) / 1000,
           gills: round(pose.gp),
+          arms: round(pose.ap),
           legs: round(pose.lp),
           tail: round(pose.tp),
           restGills: rig.gills.map((seg) => Math.round(seg.rest * 1000) / 1000),
-          restLegs: rig.legs.map((seg) => Math.round(seg.rest * 1000) / 1000),
-          restTail: rig.tail.map((seg) => Math.round(seg.rest * 1000) / 1000)
+          restArms: flatRest(rig.arms),
+          restLegs: flatRest(rig.legs),
+          restTail: rig.tail.segs.map((seg) => Math.round(seg.rest * 1000) / 1000)
         });
       }
       return out;

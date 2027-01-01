@@ -246,50 +246,67 @@ one-frame bob never flashes the warning; the engine timer itself starts immediat
   using `state.time` (static under reduced motion). The **waterline** is always visible as part
   of the tank; the pulsing red dashed danger line and dry-zone wash are drawn only while the
   danger warning is active.
-- **Morph art**: `drawTorso(ctx, tier, R, s)` draws the body (gradient, pattern, belly, face,
-  crown) for each of the 13 stages; each stage is recognisable by colour, texture and shape:
-  - Egg (translucent jelly with a yolk/embryo curl), Eyed egg (teardrop jelly with a curled baby
-    axolotl visible inside), Hatchling (cream baby, big eyes, short gills).
-  - Pink axolotl (leucistic), Golden axolotl (ruby-eyed albino on a long lens body), Wild
-    axolotl (olive mottled, curled crescent with its head on the left), Melanoid (glossy
-    charcoal-purple), Copper axolotl (terracotta freckles), Glow axolotl (mint skin with neon
-    GFP glow blobs), Piebald axolotl (pink with charcoal patches on an upright teardrop), Silver
-    axolotl (cool metallic capsule, blue eyes), Mosaic axolotl (wide loaf covered in colourful
-    mosaic tiles), Emperor axolotl (starry iridescent violet oval with gold plumes and a small
-    golden crown).
-- **Fuse axolotl**: dark violet body with glowing cyan fissures, magenta/cyan gills, slit-pupil
-  yellow eyes and a soft plasma aura. Same collision circle (tier 3) as a Pink axolotl.
-- **Ragdoll appendages**: every hatched stage (Hatchling onward; Egg and Eyed egg have no
-  rig) has a cosmetic rig of pendulums — six gills (three per side, except the one-sided Golden
-  and Wild rigs), two legs, and a two-segment tail.
-  Each appendage is simulated as a damped spring in **world angle space**, anchored to its
-  body: the spring pulls toward `body.angle + restAngle`, damping is relative to the body's
-  `spin`, and gravity (`engine.gravityDir`) applies a pendulum torque. When an axolotl is flung,
-  spun or bounced, its gills, legs and tail lag behind and swing; when it settles, they droop
-  and come to rest. The simulation advances by `state.time` deltas inside the renderer (max
-  0.05 s per frame, two substeps when the delta is large), lives in a `Map` keyed by body id,
-  initialises fresh at rest for newborn bodies, drops entries when bodies disappear and resets
-  on a new game. Reduced motion skips the sim and draws appendages at their rest angles.
-  `renderer.getRagdollDebug()` (wired to `__axolotlBlender.ragdoll()` in debug mode) exposes the
-  current world angles plus rest angles and is cosmetic only. Tails are drawn as their own layer
-  over the torso from a hip/rim root, so the swing stays visible even when the curl sits inside
-  the silhouette; every hatched rig except the Wild morph has tail rest art that reaches past
-  the torso silhouette on at least one side (Wild's tail lies along its crescent arm instead and
-  is still visible because tails draw over the torso). Gills sit behind the torso, legs in front.
+- **Morph art**: Egg and Eyed egg keep round/teardrop egg-jelly torsos with no rig; the Hatchling
+  is a round cream larva with huge eyes, short gills and stubby jointed limbs. From the Pink
+  axolotl (tier 3) onward every morph is a **full-body axolotl** composed of a separate head
+  (face, pattern, crown) drawn on a neck joint, a torso with gradient/pattern/belly, two
+  two-joint arms, two two-joint legs, a three-joint tail and feathery gills. Morph geometry lives
+  in `UPRIGHT`, `GOLDEN_SPEC` and `WILD_SPEC` (`getArtSpec`) and is shared by art and rigs.
+  - Pink axolotl (leucistic, upright pink with white freckles), Melanoid (upright glossy
+    charcoal-purple with lavender glints), Copper axolotl (upright terracotta with cream and
+    brown freckles), Glow axolotl (upright mint skin with neon GFP glow blobs).
+  - Golden axolotl (ruby-eyed albino swimming in profile: the lens-shaped torso fills the lens
+    collision silhouette, with a separate head lobe on the left, two arms, two legs and a tail).
+  - Wild axolotl (olive mottled swimmer curled into the crescent collision silhouette with its
+    head as the left lobe, two small arms, two legs and a tail fin at the right tip).
+  - Piebald axolotl (upright full-body with pink/cream skin and charcoal patches, filling the
+    teardrop silhouette), Silver axolotl (tall slender cool-metallic full-body axolotl with blue
+    eyes and scale shimmer, filling the capsule silhouette), Mosaic axolotl (wide chubby
+    full-body axolotl covered in colourful mosaic tiles, filling the wide ellipse silhouette),
+    Emperor axolotl (upright starry iridescent violet full-body axolotl with gold gills and a
+    small golden crown; the oval silhouette is filled by head + torso).
+- **Fuse axolotl**: same full-body upright rig/geometry as tier 3 with dark violet head and
+  torso, glowing cyan fissures, magenta/cyan gills, slit-pupil yellow eyes, jagged gold grin and
+  a soft plasma aura. Same collision circle (tier 3) as a Pink axolotl.
+- **Jointed ragdoll physics**: every hatched stage (Hatchling onward; Egg and Eyed egg have no
+  rig) has a cosmetic rig — a head on a springy neck joint, six gills (three per side, except
+  the one-sided Golden and Wild trio) parented to the head, two 2-joint arm chains, two 2-joint
+  leg chains and a 3-joint tail chain. Each joint is a damped pendulum in **world angle space**:
+  `acc = -k*wrap(pos - parentTarget) - c*(vel - parentVel) + grav*(E_y*cos(pos) - E_x*sin(pos))`.
+  Root joints target `body.angle + rest` with `body.spin`; child joints target
+  `parentPos + (rest - parentRest)` with the parent joint's velocity, so elbows, knees and tail
+  links bend freely while following their parent. Gills target `headOrient + rest` with the
+  head's angular velocity (`headOrient = headPos + π/2`). The head itself is an angle whose rest
+  direction points up (`-π/2`) on a `k=78, c=4.2, grav=5` spring. Springs are deliberately
+  underdamped (limb damping ratio ≈ 0.2): gills `k=30, c=2.0, grav=26`; upper limb joints
+  `k=46, c=2.6, grav=30`; lower limb joints `k=34, c=2.4, grav=34`; tail links
+  `k=22, c=1.6, grav=20` scaled ×0.85/×0.8 down the chain. Effective gravity is
+  `E = gravityDir(tilt) − 1.5·clamp(bodyAccel / GRAVITY)` in g units, clamped to 3.2 g, so
+  falling, bounces, merge pops and tilts all fling the limbs. The simulation advances by
+  `state.time` deltas inside the renderer (max 0.05 s per frame, two substeps when the delta is
+  large), lives in a `Map` keyed by body id, initialises fresh at rest for newborn bodies, drops
+  entries when bodies disappear and resets on a new game. Reduced motion skips the sim and draws
+  all joints at their rest angles. `renderer.getRagdollDebug()` (wired to
+  `__axolotlBlender.ragdoll()` in debug mode) exposes world angles (`head`, `gills`, flattened
+  `arms`, `legs`, `tail`) plus matching rest angles, and is cosmetic only. Tails draw behind
+  the torso; every hatched rig except the Wild morph has tail rest art that reaches past its
+  collision silhouette on at least one side (Wild's tail fin still draws visible pixels).
+  Draw order: gills behind, tail behind, body, arms, legs, head on top.
 - **Clipping**: water, danger wash/line, bodies and FX are all clipped to the rounded tank
-  interior (glass to glass, lid to floor), so decorative gills/legs/tails pressed against a wall
-  tuck behind the side frame instead of painting over it.
+  interior (glass to glass, lid to floor), so decorative gills/limbs/tails pressed against a
+  wall tuck behind the side frame instead of painting over it.
 - **Diagnostic export**: `AB.render.drawLimbs(ctx, tierIndex, R, opts)` draws only the
-  appendages (rest pose, optionally `{boss:true}`, `{part:'gills'|'tail'|'legs'}`, or
+  appendages (rest pose, optionally `{boss:true}`, `{part:'gills'|'tail'|'arms'|'legs'}`, or
   `{pxPerUnit}` for the cached-sprite path). The E2E limb audit compares the live and cached
   paths for every morph and measures tail protrusion.
-- **Caching**: the static backdrop and tank are cached offscreen per view; torso art is cached
-  per tier at device resolution (`1.35R` half-size). Each gill, leg and tail segment is cached
-  as a small root-local sprite per morph/limb/pixel size and drawn rotated about its anchor each
-  frame (the tail's fin membrane stays live because it spans both segments); the limb cache is
-  cleared with the scene cache and bounded at 220 entries. Preview canvases (start ladder, menu
-  fuse preview, results biggest morph) draw the full axolotl dynamically at rest. Under reduced
-  motion appendages are still drawn, at their rest angles, with no simulation.
+- **Caching**: the static backdrop and tank are cached offscreen per view; torso and head art
+  are cached separately per tier at device resolution (`1.15R` half-size, 96-entry core cache).
+  Each gill, limb segment and tail segment is cached as a small joint-local sprite per
+  morph/limb/pixel size and drawn rotated about its joint each frame (the tail's fin membrane
+  stays live because it spans all three links); the limb cache is cleared with the scene cache
+  and bounded at 480 entries. Preview canvases (start ladder, menu fuse preview, results biggest
+  morph) draw the full axolotl dynamically at rest. Under reduced motion appendages are still
+  drawn, at their rest angles, with no simulation.
 - **Collision audit**: the E2E silhouette test rasterises `drawAxolotl` for every tier and
   enforces the extents/coverage allowances listed under Collision silhouettes.
 

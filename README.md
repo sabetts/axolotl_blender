@@ -10,8 +10,10 @@ Axolotl Blender is a portrait-first, single-player tilt-and-tumble merge physics
 and desktop. A batch of axolotl eggs and young morphs drops into a glass aquarium — tip your
 phone (or drag, or use the arrow keys) to roll the pile together, merge matching axolotls into
 the next life stage, and keep everyone below the waterline until the next batch arrives. Every axolotl is
-procedural art; from the Hatchling onward each one has wiggling, feathery gills, little legs
-and a tail — all three lag and swing like a ragdoll when you tumble them. See how long you can last.
+procedural art: eggs and the round Hatchling larva stay round, while every older morph is a
+full-body axolotl with a head on a neck joint, torso, two jointed arms, two jointed legs, a
+jointed tail and feathery wiggling gills — all of which lag, bend and swing like a ragdoll when
+you tumble them. See how long you can last.
 
 It is one self-contained HTML file: no install, no server, no accounts, no runtime dependencies,
 and no network requests. Open [`index.html`](index.html) in any modern browser, or run `npm start`
@@ -62,17 +64,17 @@ the curated copies in `docs/` shown below are refreshed from them when the art c
 |---:|---|---:|---:|---|---|
 | 1 | Egg | 14 | – | 34% | Translucent jelly egg with a yolk curl |
 | 2 | Eyed egg | 19 | 1 | 26% | Teardrop egg with a curled baby axolotl inside |
-| 3 | Hatchling | 25 | 3 | 19% | Tiny cream baby, huge eyes, short pink gills |
-| 4 | Pink axolotl | 32 | 6 | 13% | Classic leucistic pink, smooth skin |
-| 5 | Golden axolotl | 40 | 10 | 8% | Ruby-eyed golden albino on a long lens body |
-| 6 | Wild axolotl | 48 | 15 | merge only | Olive, dark-mottled, curled crescent swimmer |
-| 7 | Melanoid | 57 | 21 | merge only | Glossy charcoal-purple with lavender gills |
-| 8 | Copper axolotl | 67 | 28 | merge only | Terracotta copper with cream freckles |
-| 9 | Glow axolotl | 78 | 36 | merge only | Mint skin with neon GFP glow blobs and gills |
-| 10 | Piebald axolotl | 90 | 45 | merge only | Pink and charcoal patchwork on an upright teardrop |
-| 11 | Silver axolotl | 102 | 55 | merge only | Cool metallic capsule with blue eyes |
-| 12 | Mosaic axolotl | 115 | 66 | merge only | Wide loaf covered in colourful mosaic tiles |
-| 13 | Emperor axolotl | 124 | 78 | merge only | Starry iridescent violet oval, gold plumes and crown |
+| 3 | Hatchling | 25 | 3 | 19% | Round cream larva with huge eyes, short pink gills, stubby limbs |
+| 4 | Pink axolotl | 32 | 6 | 13% | Full-body leucistic pink with freckles, jointed limbs and tail |
+| 5 | Golden axolotl | 40 | 10 | 8% | Ruby-eyed golden albino swimming in profile on a lens body |
+| 6 | Wild axolotl | 48 | 15 | merge only | Olive dark-mottled full-body swimmer curled into a crescent |
+| 7 | Melanoid | 57 | 21 | merge only | Glossy upright charcoal-purple axolotl with lavender gills |
+| 8 | Copper axolotl | 67 | 28 | merge only | Upright terracotta full-body axolotl with cream freckles |
+| 9 | Glow axolotl | 78 | 36 | merge only | Full-body mint axolotl with neon GFP glow blobs and gills |
+| 10 | Piebald axolotl | 90 | 45 | merge only | Upright full-body pink and charcoal patchwork axolotl |
+| 11 | Silver axolotl | 102 | 55 | merge only | Tall slender cool-metallic full-body axolotl with blue eyes |
+| 12 | Mosaic axolotl | 115 | 66 | merge only | Wide chubby full-body axolotl covered in colourful mosaic tiles |
+| 13 | Emperor axolotl | 124 | 78 | merge only | Upright starry iridescent violet axolotl with gold gills and crown |
 
 Score is the sum of the points for every axolotl you create by merging. The queue that builds
 each batch is drawn from a seeded RNG inside the game state.
@@ -147,14 +149,16 @@ use their own concurrency group so they never block a deployment. E2E tests are 
   through colour and texture morphs (leucistic, golden albino, wild type, melanoid, copper, GFP
   glow, piebald, axanthic silver, rainbow mosaic) to the crowned Emperor. Each stage has its own
   silhouette, palette, pattern and face, with distinct sizes from 14 to 124 world units.
-- **Ragdoll appendages** — every hatched axolotl (Hatchling onward; eggs are still in their
-  jelly) has a cosmetic rig of six feathery gills (or a one-sided trio on the Golden and Wild
-  morphs), little legs and a two-segment tail. Each appendage is a soft, bouncy pendulum
-  simulated in world-angle space and driven by body spin, the live gravity direction and body
-  acceleration: falling makes the limbs float, a floor or wall bounce whips them, merge pops and
-  tilts make them swing, and spin leaves them trailing behind. When an axolotl settles they hang
-  in a relaxed droop. Under reduced motion the simulation is skipped and appendages are drawn at
-  rest.
+- **Full-body jointed ragdoll axolotls** — eggs and the round Hatchling larva stay round; from
+  the Pink axolotl onward every morph is a full-body critter drawn from a separate head and
+  torso, two two-joint arms, two two-joint legs, a three-joint tail and feathery gills (six on
+  upright morphs and the fuse axolotl, three on the profile Golden and curled Wild). The head
+  rides a springy neck joint, tail links and limb joints are chained damped springs in
+  world-angle space, and gills follow the head orientation. They are driven by body spin, the
+  live gravity direction and body acceleration: falling makes the limbs float, a floor or wall
+  bounce whips them, merge pops and tilts make them swing, and spin leaves heads, elbows, knees
+  and tail links trailing behind. When an axolotl settles they hang in a relaxed droop. Under
+  reduced motion the simulation is skipped and every joint is drawn at rest.
 - **Aquarium tank scene** — a glass tank with air above the waterline and rippling water below,
   light shafts, caustics, rising ambient bubbles, seaweed, rocks, a sandy bed and a wooden
   cabinet nameplate reading **AXOLOTL BLENDER**. Axolotls are clipped to the inside of the glass
@@ -171,8 +175,9 @@ use their own concurrency group so they never block a deployment. E2E tests are 
   boss** before a boss wave) with a `»` chevron. Tap the card or press `Space`/`Enter` to dump
   the next batch immediately; rejected taps nudge the card with a polite hint.
 - **Boss waves (fuse axolotls)** — every fifth batch throws 2, 4, 6… (capped at 12) heavy fuse
-  axolotls around the tank in a wide ring inside the safe water. They have a dark plasma body,
-  glowing cyan fissures, magenta/cyan gills, slit-pupil yellow eyes and a soft aura; they never
+  axolotls around the tank in a wide ring inside the safe water. They are full-body dark plasma
+  critters with a head, torso, jointed limbs and tail, glowing cyan fissures, magenta/cyan gills,
+  slit-pupil yellow eyes and a soft aura; they never
   merge through the ladder and burst in pairs on contact (+25 per pair, +50 clear bonus). The
   countdown scales with the wave (20 s for 2 up to 35 s for 12) and shows in a boss pill with the
   hint “Bump two fuse axolotls together to burst them!” plus an amber HUD `Boss`/`K left` mode.
@@ -184,7 +189,7 @@ use their own concurrency group so they never block a deployment. E2E tests are 
   with a deterministic shockwave. No physics library.
 - **Procedural art and sound** — every axolotl, the tank, bubbles, particles, score pops, rings
   and screen shake are generated at runtime on canvas. Synth blips use Web Audio, start only
-  after a gesture, and honour a persistent mute preference. Static scene and torso art are cached
+  after a gesture, and honour a persistent mute preference. Static scene and body/head art are cached
   in offscreen canvases; limb sprites are reused as rotated cut-outs and the water stays live.
 - **Phone-first compact layout** that also works on 320×568 screens and desktop. The header is a
   single Score / Best / Next batch + `#N` badge / Menu row, the playfield scales up over a
@@ -319,7 +324,7 @@ axolotl_blender/
     js/engine.js             deterministic tilt gravity, closed-tank physics, batches, early dump, boss waves/bursts, merges, scoring, waterline timer
     js/fx.js                 cosmetic bubbles/particles, scale pops, rings, popups, shake (outside the engine)
     js/audio.js              zero-asset Web Audio blips
-    js/render.js             canvas renderer: aquarium tank, 13 morph torsos, fuse axolotl, ragdoll rigs, water animation, previews
+    js/render.js             canvas renderer: aquarium tank, 13 full-body morphs, fuse axolotl, jointed ragdoll rigs, water animation, previews
     js/debug.js              on-demand debug inspector panel + window.__axolotlBlender wiring
     js/main.js               app loop, tilt input (sensor/drag/keys), HUD/DOM, dialogs, feedback, persistence, debug API
   tools/
@@ -382,7 +387,7 @@ axolotl_blender/
   over. The menu card holds the Waterline and Fuse axolotls legends, Resume, Start over, Recenter
   tilt and the Sound toggle; start and game-over cards each include a compact Sound toggle.
   Pointer and keyboard modality are tracked separately so the playfield focus frame appears only
-  for keyboard players. The static scene and torso sprites are cached offscreen for smoother
+  for keyboard players. The static scene plus body and head sprites are cached offscreen for smoother
   large piles.
 - **No external anything.** No fonts, images, CDNs, analytics, network APIs or runtime packages.
   The favicon is an inline SVG data URI, and build validators reject relative/external
@@ -400,11 +405,12 @@ axolotl_blender/
   drawn torso silhouette. Spin rotates those circles and changes the silhouette orientation for
   every compound stage, while contacts apply linear impulses plus deterministic spin nudges (no
   torque-coupled angular solver). Stacked axolotls settle with minor residual overlap/slop by
-  design. Feathery gills, legs and tail fins are decorative and do not collide, so they may
-  overlap neighbours during vigorous tumbling.
-- Ragdoll appendages are cosmetic springs without self-collision or damping against neighbours;
-  at very high spin or after a hard bounce they can swing up to roughly 1–1.5 radians from rest
-  before settling, so a gill or tail may briefly fold across its own body or a neighbour.
+  design. Feathery gills, jointed limbs and tails are decorative and do not collide, so they
+  may overlap neighbours during vigorous tumbling.
+- Ragdoll joints are cosmetic chain springs without self-collision, joint limits or damping
+  against neighbours; at very high spin or after a hard bounce a head, limb, gill or tail link
+  can swing roughly 1–1.6 radians from rest before settling, so a limb or tail may briefly fold
+  across its own body or a neighbour.
 - On phones the boss and danger pills float over the top of the tank hood (and the very top of
   the air band) rather than below it; they never block touch input, but they can briefly cover a
   freshly spawned axolotl's gills as it drops in.
