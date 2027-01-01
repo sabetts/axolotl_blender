@@ -44,15 +44,17 @@ anything else; a shared `afterEach` fails any test that recorded a blocked reque
   (clear via fuse pair, timeout failure, overfill during boss), game over and persistence,
   storage keys and blocked storage, sound toggles, danger warning and debounce, same-step merge
   announcements, motion permission/fallback, reduced motion, **articulated axolotls** (peak lag
-  sampled separately for the head, gills, arms, legs and tail while spinning; elbow, knee and
-  tail-link bends each exceed their own threshold; limbs settle within a frame-rate-normalized
-  angular-speed window; newborn pose; full-body rig counts for Hatchling, Pink, Golden, Wild and
-  the fuse axolotl; reduced motion skips the sim).
+  sampled separately for the head, gills, 3-link body chain, arms, legs and 4-link tail while
+  spinning; spine, elbow, knee and tail-link bends each exceed their own threshold; limbs and
+  spine settle within a frame-rate-normalized angular-speed window; newborn pose; rig counts for
+  Hatchling, Pink, Golden, Wild and the fuse axolotl (3 body links, 4 tail links, 2×2-joint arms
+  and legs, 6 or 3 gills); reduced motion skips the sim).
 - `visual.spec.js` (12 tests): silhouette audit for all 13 morphs (art extents, compound
   coverage, decorative allowances — see `docs/RULES.md`), cached-limb audit (sprite-drawn gills,
   arms, legs and tails match live vector drawing per part for every morph and fuse axolotl;
-  every hatched rig's tail protrudes beyond its collision silhouette), cached body/head core
-  audit (live vs cached torso and head sprites for every morph and the fuse axolotl), waterline
+  every hatched rig's tail protrudes beyond its collision silhouette), cached core
+  audit (live vs cached body-link segments and head sprites at 1× and 2× pixel density for every
+  morph and the fuse axolotl), waterline
   danger-line visibility, 390×844 screenshots (start, play, menu, boss, danger, game over),
   320×568 layout/overflow checks (start, play, menu, danger pill/debug panel, and a game-over
   pass over all 13 "Biggest axolotl" names plus a visible "New best!" badge) and a 1280×800
@@ -80,7 +82,7 @@ ab.setOverfill(seconds);       // jump the drying timer (presentation tool)
 ab.dangerDemo();               // empty tank + three stacked Emperors above the waterline
 ab.forceGameOver();
 ab.freeze(true|false);         // pause the realtime loop without changing status
-ab.ragdoll();                  // cosmetic ragdoll snapshot: [{id, tier, boss, head, restHead, gills, arms, legs, tail, restGills, restArms, restLegs, restTail}]
+ab.ragdoll();                  // cosmetic ragdoll snapshot: [{id, tier, boss, head, restHead, gills, body, arms, legs, tail, restGills, restBody, restArms, restLegs, restTail}]
 ab.world; ab.config; ab.tiers; ab.version;
 ```
 

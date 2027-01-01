@@ -14,9 +14,11 @@ into the next life stage, from **Egg** through **Hatchling**, colour morphs and 
 way to **Emperor axolotl**. Every fifth batch is a boss wave of fuse axolotls that must be bumped
 together and burst before a timer runs out. Keep everyone below the waterline or they dry out.
 Egg and Eyed egg stay round egg jelly with no rig; the round Hatchling larva keeps its round
-silhouette but already has separate head/torso art plus the full jointed rig, and older axolotls
-are drawn procedurally as **full-body jointed ragdolls** (head on a neck joint, torso, two-joint
-arms and legs, three-joint finned tail, gills) that lag, bend, swing and droop as bodies tumble.
+silhouette but already has the same segmented body plus the full jointed rig, and older
+axolotls are drawn procedurally as **long, lizard-y segmented jointed ragdolls**: a wide head on
+a neck joint, a chain of three articulated body segments, four finned tail links, two-joint arms
+and legs attached to body segments, and gills. Every joint lags, bends, flops, swings and droops
+as bodies tumble.
 
 It compiles from small, dependency-free source files into **one self-contained `index.html`**
 that runs directly from disk or any static host. There is no backend, framework, bundler,
@@ -60,7 +62,7 @@ Screenshots land in `test-results/screenshots/` (gitignored).
 | `src/js/engine.js` | Pure deterministic rules (unchanged physics from Fruit Jumble, themed names): `createGame`, `start`/`pause`/`resume`/`togglePause`, `setTilt`/`gravityDir`, batch scheduling/spawning (`forceNextBatch`, `requestEarlyDump`, `batchSizeFor`, `batchIntervalFor`, `bossCountFor`, `bossTimeForCount`), boss-wave fuse axolotls + annihilation, `addAxolotl`/`addBossAxolotl`, `step`, `advance`, `run`, `countOverfull`. Owns `WORLD`, `CONFIG`, fixed timestep, closed-tank boundaries, compound-circle collisions, merges, score, waterline timer, boss timer/overReason. |
 | `src/js/fx.js` | Cosmetic-only bubbles/particles, merge scale pops, pop rings, floating score/combo text, screen shake; cyan/magenta boss effects. May use randomness and real time; never feeds the engine. |
 | `src/js/audio.js` | Zero-asset Web Audio synth blips; lazy context, gesture unlock, mute-safe. |
-| `src/js/render.js` | Canvas renderer: room backdrop + glass aquarium tank with air/water/waterline, light shafts, seaweed, rocks, pebbles and `AXOLOTL BLENDER` nameplate; animated water surface + ambient bubbles; procedural full-body art for all 13 morphs (egg jellies → round-proportioned Hatchling larva on the same head/torso + jointed rig → upright/profile/crescent axolotls → Emperor), full-body fuse axolotl art, **jointed ragdoll rig simulation** (neck, two 2-joint arms, two 2-joint legs, 3-joint tail, gills), preview/ladder/waterline-mini canvases, offscreen scene + body/head/limb sprite caches. |
+| `src/js/render.js` | Canvas renderer: room backdrop + glass aquarium tank with air/water/waterline, light shafts, seaweed, rocks, pebbles and `AXOLOTL BLENDER` nameplate; animated water surface + ambient bubbles; procedural segmented-lizard art for all 13 morphs (egg jellies → round-proportioned Hatchling larva on the same 3-body + 4-tail-link rig → curled/coiled segmented axolotls → Emperor), fuse axolotl art, **jointed ragdoll rig simulation** (neck, 3-link body chain, two 2-joint arms, two 2-joint legs, 4-link tail, gills), preview/ladder/waterline-mini canvases, offscreen scene + head/segment/limb sprite caches. |
 | `src/js/debug.js` | Creates the debug panel on demand and wires `window.__axolotlBlender` (including `ragdoll()`); `init()` is called only for `?debug=1`. |
 | `src/js/main.js` | App loop, tilt input (device orientation with calibration/permission, drag, keyboard), early-dump button/Space/Enter, HUD/DOM, overlay cards, focus trap, audio/fx dispatch, persistence (`axolotlblender.*` keys), debug API. |
 | `tools/build.mjs` | Reads template + CSS + JS in `JS_ORDER`, inlines, validates, writes `index.html`; `--check` verifies freshness. |
@@ -147,46 +149,54 @@ Every module attaches to `globalThis.AxolotlBlender`.
 
 - Renderer reads engine bodies/state only; it never mutates engine state. Appendage motion is
   cosmetic. Ragdoll state lives in `createRenderer`'s `ragdolls` Map keyed by body id.
-- Egg and Eyed egg draw only their egg-jelly torso; Hatchling onward are jointed full-body
-  axolotls (Hatchling keeps round larva proportions with a separate head/torso and stubby rig;
-  Pink onward have clearly full-body proportions with wider heads than torsos on the upright
-  circle morphs). Art is split into `drawTorso` (body) and `drawHead` (separate head on a neck
-  joint, drawn via `getArtSpec` geometry shared with the rigs) and composed by
-  `drawRiggedBody` / `drawAxolotl` in order: gills (behind, in head-local frame), body, tail
-  (over the torso rim from its hip root), arms, legs, head. Each tier must stay recognisable by
-  colour/texture/shape: upright full-body circle-silhouette morphs (Pink, Melanoid, Copper,
-  Glow), Golden (horizontal profile swimmer with lens body filling its lens silhouette and an
-  upward finned tail), Wild (curled crescent swimmer with its head as the left lobe and a finned
-  tail at the right horn), Piebald (upright teardrop), Silver (tall slender body with longer
-  gills, angled arms and finned tail), Mosaic (wide chubby body), Emperor (upright oval with
-  crown). `drawBossAxolotl` draws the full-body fuse axolotl (geometry from `CONFIG.BOSS_TIER`,
-  tier 3 by default with rig/art fallback: dark violet body/head, cyan/magenta gills, fissures,
-  slit-pupil yellow eyes, jagged grin, aura) and must stay visually distinct from the normal Pink
-  axolotl. Tails carry a prominent accent-coloured fin fluke drawn over the spine so they never
-  read as a fifth leg. The first tail link trims its round root cap so no ink arc shows inside
-  the belly.
+- Egg and Eyed egg draw only their egg-jelly torso; Hatchling onward are jointed, multi-segment
+  lizard axolotls. Art geometry lives in `LIZARD` (`src/js/render.js`): each morph defines
+  `head`/`neck`, an 8-point rest skeleton `points` (3 body links `P0→P1→P2→P3` + 4 tail links
+  `P3→P4→P5→P6→P7`), `bodyWidths` (3), `tailWidths` (4), `gills`, and two `arms` + two `legs`
+  attach specs (`seg`, `along`, `side`, optional `rest`/`len`/`width`). `getArtSpec` derives
+  per-link rest angles/lengths (`makeSpine`), and `buildLizardRig` derives body/tail chains and
+  limb roots/attach metadata from the same skeleton so art and physics stay aligned.
+  Hatchling keeps round larva proportions and stubby limbs; Pink/Melanoid/Copper/Glow are long
+  diagonal segmented lizards curled inside their circle silhouette; Golden is a serpentine
+  profile swimmer with a raised finned tail inside the lens; Wild is a segmented olive crescent
+  with head left and finned tail curling out right; Piebald, Silver, Mosaic and Emperor coil
+  chunkier segmented bodies to fill their teardrop/capsule/wide-ellipse/oval silhouettes, with
+  wide heads and crown/gills/patterns preserving morph identity. Each body segment is a rounded
+  capsule painted with morph-specific pattern detail (`drawBodySegment`/`paintSegmentDetail`);
+  tails are 4 tapering capsules plus a live outer-side fin membrane and tip fluke (`drawTail`,
+  first tail link trims its root cap so no ink arc shows on the body). Draw order in
+  `drawRiggedBody`: gills (behind, in head-local frame), arms, legs (rooted on moving body
+  segments, tucked behind the body rim), body segments front→back, tail from the body end, head
+  on its neck joint on top. `drawTorso` only draws Egg/Eyed egg jelly; `drawHead` dispatches
+  upright/golden/wild/boss head art. `drawBossAxolotl` draws the fuse axolotl (geometry from
+  `CONFIG.BOSS_TIER`, normally tier 3: dark violet segments and head, cyan fissures,
+  magenta/cyan gills, slit-pupil yellow eyes, jagged grin, aura) and must stay distinct from the
+  normal Pink axolotl.
 - Ragdoll: every hatched rig (Hatchling onward; Egg and Eyed egg have none) has a springy neck
-  joint (rest `-π/2`), 6 gills (or the one-sided Golden/Wild trio) parented to the head, two
-  2-joint arm chains (shoulder/elbow), two 2-joint leg chains (hip/knee), and a 3-joint tail
-  chain. Each joint is a damped pendulum in world-angle space:
+  joint (rest `-π/2`), 6 gills (or the one-sided Golden/Wild trio) parented to the head, a
+  3-link body chain, two 2-joint arm chains (shoulder/elbow), two 2-joint leg chains
+  (hip/knee), and a 4-link tail chain. Each joint is a damped pendulum in world-angle space:
   `acc = -k*wrap(pos - parentTarget) - c*(vel - parentVel) + grav*(E_y*cos(pos) - E_x*sin(pos))`,
-  where roots target `body.angle + rest` with `body.spin`, children target
-  `parentPos + (rest - parentRest)` with `parentVel`, and gills target
-  `headOrient + rest` with `headVel` (`headOrient = headPos + π/2`). Head spring
-  `k=78,c=4.2,grav=5`; gills `k=30,c=2.0,grav=26`; upper limb `k=46,c=2.6,grav=30`; lower limb
-  `k=34,c=2.4,grav=34`; tail `k=22,c=1.6,grav=20` scaled 0.85/0.8 per link. Effective gravity is
-  `gravityDir - 1.5*clamp(accel/GRAVITY)` in g units clamped to 3.2g. Advance with `state.time`
-  deltas clamped to 50 ms (two substeps above ~14 ms); initialise new bodies at rest
-  (`pos = angle + rest`, `vel = spin`); prune stale ids; clear on time reset/new game; skip
-  simulation and draw rest angles under reduced motion. `getRagdollDebug()` may be exposed for
-  tests only via the debug hook.
-- Static backdrop/tank, body sprites and head sprites are cached offscreen per view/resolution
-  (`1.25R` half-size). Gill, limb-segment and tail-segment sprites are cached as joint-local
-  limb sprites per morph/limb/pixel size and drawn rotated about their joint (tail fin fluke
-  and water stay live); the limb cache clears with the scene cache and is capped at 480 entries
-  (core sprite cache 128), and limb sprites are also cached per view/tier provider. Reduced
-  motion still draws appendages at rest angles — it only skips the simulation. Shake shifts the
-  cached scene over a static base.
+  where body/limb roots target `body.angle + rest` with `body.spin`, children target
+  `parentPos + (rest - parentRest)` with `parentVel`, gills target `headOrient + rest` with
+  `headVel` (`headOrient = headPos + π/2`), and the tail root targets the last body joint
+  `bodyLastPos + (tail.rest - bodyLast.rest)` with `bodyLastVel`. Springs: head
+  `k=78,c=4.2,grav=5`; gills `k=30,c=2.0,grav=26`; upper limbs `k=46,c=2.6,grav=30`; lower
+  limbs `k=34,c=2.4,grav=34`; body links `k=48,c=4.8,grav=10` (`k×0.85,c×0.9,grav×0.85` for
+  links 2–3); tail links `k=24,c=3.0,grav=18` (`k×0.85,c×0.85,grav×0.8` for links 2–4).
+  Limb roots follow their attached body segment when the spine bends (dynamic attach point from
+  `seg`/`along`/`side`). Effective gravity is `gravityDir - 1.5*clamp(accel/GRAVITY)` in g units
+  clamped to 3.2g. Advance with `state.time` deltas clamped to 50 ms (two substeps above
+  ~14 ms); initialise new bodies at rest (`pos = angle + rest`, `vel = spin`); prune stale ids;
+  clear on time reset/new game; skip simulation and draw rest angles under reduced motion.
+  `getRagdollDebug()` may be exposed for tests only via the debug hook.
+- Static backdrop/tank and head sprites are cached offscreen per view/resolution (`1.25R`
+  half-size, `coreCache` capped at 64 entries). Body-segment (`b0..b2`), gill (`g0..`),
+  arm/leg-segment and tail-segment (`t0..t3`) sprites are cached as joint-local sprites per
+  morph/limb/`R`/pixel size via per-view/tier providers and drawn rotated about their joint
+  (tail fin membrane and water stay live); the limb cache clears with the scene cache and is
+  capped at 480 entries. Reduced motion still draws all joints at rest angles — it only skips
+  the simulation. Shake shifts the cached scene over a static base.
 - Scene must keep the waterline at `RIM_Y` visually readable in normal play, while the red
   dashed danger line and dry wash appear **only** while `overfillTimer >= DANGER_VISIBLE_AFTER`
   (0.1 s) and the game is playing. No permanent red line across the tank in normal play.
@@ -221,9 +231,11 @@ Every module attaches to `globalThis.AxolotlBlender`.
    (`color, dark, light, accent, iris`), non-negative weight. Keep five dealable stages unless
    intentionally changing progression; weights must sum to 100. Add matching circles to `SHAPES`
    (or keep a centred single circle with `r === radius` for the fast path).
-2. Add/extend art in `src/js/render.js`: a `drawTorso` branch, a rig in `getRig` (gills/legs/tail
-   with roots, rest angles, lengths in units of R), and any boss/preview needs. Torso extents must
-   satisfy the silhouette audit allowances; gills/legs/tail are decorative.
+2. Add/extend art in `src/js/render.js`: a `LIZARD` spec (head/neck, 8 skeleton points, body and
+   tail widths, gills, two arms + two legs attach specs) and any morph pattern branch in
+   `paintSegmentDetail`/`paintDetail`/head art; rigs derive from the same spec. Core art extents
+   must satisfy the silhouette audit allowances (body segments should cover compound silhouettes
+   ≥93%); gills, limbs and tail are decorative.
 3. Update the ladder aria-label in `src/index.template.html`, `tests/unit/tiers-rng.test.js`
    (names/ids/weights/shape counts) and `docs/RULES.md`.
 4. `npm run build`, run silhouette audit + full suites, regenerate the fixture
@@ -250,13 +262,13 @@ Every module attaches to `globalThis.AxolotlBlender`.
 ### Tune art, ragdoll or the tank scene
 1. Edit `src/js/render.js`. Verify `drawAxolotl(ctx, tier, x, y, R, 0)` (rest pose) stays within
    silhouette extents; use `npx playwright test -g "axolotl art matches"` for numbers.
-2. Art geometry lives in `UPRIGHT`/`GOLDEN_SPEC`/`WILD_SPEC` and `getArtSpec`; rigs derive their
-   roots and head anchors from the same specs. Keep `drawLimbs`
-   (`part:'gills'|'tail'|'arms'|'legs'`) in sync with the full draw order and cached-sprites audit.
-3. Ragdoll rig changes: keep GILL/HEAD/LIMB/TAIL spring constants stable enough for a 50 ms max
-   step and two substeps; verify the ragdoll E2E tests (head/gill/arm/leg/tail lag while
-   spinning, child-joint bend, settle, newborn pose, rig counts, reduced-motion bypass) and
-   inspect motion visually.
+2. Art geometry lives in `LIZARD` and `getArtSpec`; rigs derive body/tail links, limb roots and
+   head anchors from the same skeleton. Keep `drawLimbs` (`part:'gills'|'tail'|'arms'|'legs'`)
+   and `drawCore` (`part:'all'|'body'|'head'`) in sync with the full draw order and cached audits.
+3. Ragdoll rig changes: keep GILL/HEAD/LIMB/BODY/TAIL spring constants stable enough for a 50 ms
+   max step and two substeps; verify the ragdoll E2E tests (head/gill/body-link/arm/leg/tail lag
+   while spinning, spine/child-joint bend, settle, newborn pose, rig counts, reduced-motion
+   bypass) and inspect motion visually.
 4. Rebuild, run `npm test`, `node tools/simulate.mjs --games 25 --seed review` and
    `npm run fixture`; inspect screenshots and refresh the `docs/screenshot-*.png` gallery.
 3. Rebuild, run visual tests, review screenshots, refresh `docs/screenshot-play.png`.

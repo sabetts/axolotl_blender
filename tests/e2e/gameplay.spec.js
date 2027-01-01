@@ -1194,7 +1194,7 @@ test.describe('phone gameplay', () => {
 });
 
 test.describe('articulated axolotls', () => {
-  test('head, gills, jointed arms, legs and tail lag and swing like a ragdoll while tumbling, then settle at rest', async ({ page }) => {
+  test('head, gills, body links, jointed arms, legs and tail lag and swing like a ragdoll while tumbling, then settle at rest', async ({ page }) => {
     const errors = watchErrors(page);
     await openDebug(page, { seed: 'e2e-ragdoll' });
     await hideDebugPanel(page);
@@ -1222,7 +1222,7 @@ test.describe('articulated axolotls', () => {
           };
           const maxLag = (angles, rest, b) => Math.max(...angles.map((a, i) => Math.abs(wrap(a - (b.angle + rest[i])))));
           const bend = (joints, rest, a, b) => Math.abs(wrap(wrap(joints[b] - joints[a]) - wrap(rest[b] - rest[a])));
-          const out = { head: 0, gills: 0, arms: 0, legs: 0, tail: 0, elbow: 0, knee: 0, tailBend: 0 };
+          const out = { head: 0, gills: 0, body: 0, spineBend: 0, arms: 0, legs: 0, tail: 0, elbow: 0, knee: 0, tailBend: 0 };
           const t0 = performance.now();
           const loop = () => {
             const s = ab.snapshot();
@@ -1231,6 +1231,12 @@ test.describe('articulated axolotls', () => {
             if (b && p) {
               out.head = Math.max(out.head, Math.abs(wrap(p.head - (b.angle + p.restHead))));
               out.gills = Math.max(out.gills, maxLag(p.gills, p.restGills, b));
+              out.body = Math.max(out.body, maxLag(p.body, p.restBody, b));
+              out.spineBend = Math.max(
+                out.spineBend,
+                bend(p.body, p.restBody, 0, 1),
+                bend(p.body, p.restBody, 1, 2)
+              );
               out.arms = Math.max(out.arms, maxLag(p.arms, p.restArms, b));
               out.legs = Math.max(out.legs, maxLag(p.legs, p.restLegs, b));
               out.tail = Math.max(out.tail, maxLag(p.tail, p.restTail, b));
@@ -1250,6 +1256,8 @@ test.describe('articulated axolotls', () => {
     );
     expect(peak.head, 'head lags on its neck joint').toBeGreaterThan(0.15);
     expect(peak.gills, 'gills lag').toBeGreaterThan(0.3);
+    expect(peak.body, 'body links lag').toBeGreaterThan(0.2);
+    expect(peak.spineBend, 'body links bend relative to each other').toBeGreaterThan(0.05);
     expect(peak.arms, 'arms lag').toBeGreaterThan(0.4);
     expect(peak.legs, 'legs lag').toBeGreaterThan(0.4);
     expect(peak.tail, 'tail lags').toBeGreaterThan(0.4);
@@ -1279,7 +1287,7 @@ test.describe('articulated axolotls', () => {
             const p = ab.ragdoll().find((x) => x.id === id);
             const now = performance.now();
             if (b && p) {
-              const flat = [p.head, ...p.gills, ...p.arms, ...p.legs, ...p.tail];
+              const flat = [p.head, ...p.gills, ...p.body, ...p.arms, ...p.legs, ...p.tail];
               if (prev) {
                 let delta = 0;
                 for (let i = 0; i < flat.length; i++) delta = Math.max(delta, Math.abs(wrap(flat[i] - prev[i])));
@@ -1321,7 +1329,7 @@ test.describe('articulated axolotls', () => {
     );
     expect(settled.timeout, `limbs settle within 12 s (took ${settled.ms} ms)`).toBe(false);
     expect(settled.droop, 'settled gills, legs and tail hang in a relaxed droop').toBeGreaterThan(0.1);
-    expect(settled.droop, 'settled droop stays bounded instead of folding flat').toBeLessThan(1.9);
+    expect(settled.droop, 'settled droop stays bounded instead of folding flat').toBeLessThan(3.0);
 
     // A fresh merge gives the newborn its own resting pose rather than inheriting stale limbs.
     const merged = await page.evaluate(() => {
@@ -1377,14 +1385,18 @@ test.describe('articulated axolotls', () => {
       expect(p.gills.length, `${name} gill count`).toBe(profiled ? 3 : 6);
       expect(typeof p.head).toBe('number');
       expect(p.restHead).toBeCloseTo(-Math.PI / 2, 3);
+      expect(p.body.length).toBe(3);
       expect(p.arms.length).toBe(4);
       expect(p.legs.length).toBe(4);
-      expect(p.tail.length).toBe(3);
+      expect(p.tail.length).toBe(4);
       expect(p.restGills.length).toBe(p.gills.length);
+      expect(p.restBody.length).toBe(3);
       expect(p.restArms.length).toBe(4);
       expect(p.restLegs.length).toBe(4);
-      expect(p.restTail.length).toBe(3);
-      // Elbows, knees and tail links are bent at rest rather than straight rigid sticks.
+      expect(p.restTail.length).toBe(4);
+      // Body links form a curved spine, and elbows, knees and tail links are bent at rest
+      // rather than straight rigid sticks.
+      expect(p.restBody[1]).not.toBe(p.restBody[0]);
       expect(p.restArms[1]).not.toBe(p.restArms[0]);
       expect(p.restLegs[1]).not.toBe(p.restLegs[0]);
       expect(p.restTail[1]).not.toBe(p.restTail[0]);
