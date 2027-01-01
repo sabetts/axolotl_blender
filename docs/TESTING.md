@@ -8,7 +8,7 @@ Everything a future agent needs to run, extend or debug the test suite and the d
 npm install                 # @playwright/test only (dev dependency)
 npm run build               # src/ -> index.html (commit the result)
 npm run test:unit           # node:test — 92 tests, no browser
-npm run test:e2e            # Playwright — 36 tests + screenshots
+npm run test:e2e            # Playwright — 37 tests + screenshots
 npm test                    # check:build + unit + e2e (never rewrites index.html)
 npm run test:all            # build, then test everything
 npm run simulate -- --games 25 --seed review
@@ -43,18 +43,20 @@ anything else; a shared `afterEach` fails any test that recorded a blocked reque
   pointer/touch/keyboard/drag tilt and recentering, batch countdown and early dump, boss waves
   (clear via fuse pair, timeout failure, overfill during boss), game over and persistence,
   storage keys and blocked storage, sound toggles, danger warning and debounce, same-step merge
-  announcements, motion permission/fallback, reduced motion, **articulated axolotls** (ragdoll
-  head, gills, jointed arms, legs and tail lag while spinning; child elbow/knee/tail joints
-  bend relative to their parents; limbs settle at rest; newborn pose; full-body rig counts;
-  reduced motion skips the sim).
-- `visual.spec.js` (11 tests): silhouette audit for all 13 morphs (torso extents, compound
+  announcements, motion permission/fallback, reduced motion, **articulated axolotls** (peak lag
+  sampled separately for the head, gills, arms, legs and tail while spinning; elbow, knee and
+  tail-link bends each exceed their own threshold; limbs settle within a frame-rate-normalized
+  angular-speed window; newborn pose; full-body rig counts for Hatchling, Pink, Golden, Wild and
+  the fuse axolotl; reduced motion skips the sim).
+- `visual.spec.js` (12 tests): silhouette audit for all 13 morphs (art extents, compound
   coverage, decorative allowances — see `docs/RULES.md`), cached-limb audit (sprite-drawn gills,
-  arms, legs and tails match live vector drawing for every morph and fuse axolotl; every hatched
-  rig's tail protrudes beyond its collision silhouette except the Wild morph), waterline
-  danger-line visibility, 390×844 screenshots
-  (start, play, menu, boss, danger, game over), 320×568 layout/overflow checks (start, play,
-  menu, danger pill/debug panel, and a game-over pass over all 13 "Biggest axolotl" names plus
-  a visible "New best!" badge) and a 1280×800 desktop layout check (start + play).
+  arms, legs and tails match live vector drawing per part for every morph and fuse axolotl;
+  every hatched rig's tail protrudes beyond its collision silhouette), cached body/head core
+  audit (live vs cached torso and head sprites for every morph and the fuse axolotl), waterline
+  danger-line visibility, 390×844 screenshots (start, play, menu, boss, danger, game over),
+  320×568 layout/overflow checks (start, play, menu, danger pill/debug panel, and a game-over
+  pass over all 13 "Biggest axolotl" names plus a visible "New best!" badge) and a 1280×800
+  desktop layout check (start + play).
 
 ## Debug mode
 

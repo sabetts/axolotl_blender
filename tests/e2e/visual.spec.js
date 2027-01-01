@@ -239,23 +239,20 @@ test('cached limb sprites match live-drawn gills, arms, legs and tails for every
     const cases = [];
     for (let i = 0; i < tiers.COUNT; i++) cases.push({ tier: i, boss: false, name: tiers.LIST[i].id });
     cases.push({ tier: 3, boss: true, name: 'boss' });
+    const parts = ['all', 'gills', 'tail', 'arms', 'legs'];
     return cases.map((c) => {
-      const live = draw(c.tier, { boss: c.boss });
-      const cached = draw(c.tier, { boss: c.boss, pxPerUnit: 1 });
-      const tail = draw(c.tier, { boss: c.boss, part: 'tail' });
-      const arms = draw(c.tier, { boss: c.boss, part: 'arms' });
-      const legs = draw(c.tier, { boss: c.boss, part: 'legs' });
+      const partResults = {};
+      for (const part of parts) {
+        const live = draw(c.tier, { boss: c.boss, part });
+        const cached = draw(c.tier, { boss: c.boss, part, pxPerUnit: 1 });
+        partResults[part] = { ok: live.ok && cached.ok, live: live.box, cached: cached.box };
+      }
       const tierIndex = c.boss ? 3 : c.tier;
       const tierR = tiers.LIST[tierIndex].r;
       const ext = window.AxolotlBlender.engine.tierExtents(tierIndex, 0);
       return {
         name: c.name,
-        ok: live.ok && cached.ok,
-        live: live.box,
-        cached: cached.box,
-        tail: tail.box,
-        arms: arms.box,
-        legs: legs.box,
+        parts: partResults,
         half: size / 2,
         R,
         ext: { minX: ext.minX / tierR, maxX: ext.maxX / tierR, minY: ext.minY / tierR, maxY: ext.maxY / tierR }
@@ -265,36 +262,103 @@ test('cached limb sprites match live-drawn gills, arms, legs and tails for every
   let withLimbs = 0;
   for (const item of result) {
     if (item.name === 'egg' || item.name === 'eyedegg') {
-      expect(item.ok, `${item.name} has no appendages yet`).toBe(false);
+      expect(item.parts.all.ok, `${item.name} has no appendages yet`).toBe(false);
       continue;
     }
     withLimbs++;
-    expect(item.ok, `${item.name} draws appendages`).toBe(true);
-    expect(item.live.count, `${item.name} live limbs draw pixels`).toBeGreaterThan(400);
-    expect(item.live.maxX, `${item.name} live limbs have an alpha box`).toBeGreaterThanOrEqual(item.live.minX);
-    // The cached sprite path must cover the same area as the live vector path (no clipped toes,
-    // gills or tail fins) and stay within a few pixels on every edge.
-    for (const key of ['minX', 'maxX', 'minY', 'maxY']) {
-      expect(Math.abs(item.cached[key] - item.live[key]), `${item.name} cached ${key} matches live draw`).toBeLessThanOrEqual(3);
+    for (const part of ['all', 'gills', 'tail', 'arms', 'legs']) {
+      const slice = item.parts[part];
+      expect(slice.ok, `${item.name} draws ${part} appendages`).toBe(true);
+      expect(slice.live.count, `${item.name} ${part} draws pixels`).toBeGreaterThan(part === 'all' ? 400 : 150);
+      expect(slice.live.maxX, `${item.name} ${part} has an alpha box`).toBeGreaterThanOrEqual(slice.live.minX);
+      // The cached sprite path must cover the same area as the live vector path (no clipped
+      // toes, gills, tails or fins) and stay within a few pixels on every edge.
+      for (const key of ['minX', 'maxX', 'minY', 'maxY']) {
+        expect(
+          Math.abs(slice.cached[key] - slice.live[key]),
+          `${item.name} cached ${part} ${key} matches live draw`
+        ).toBeLessThanOrEqual(3);
+      }
+      expect(
+        Math.abs(slice.cached.count - slice.live.count) / slice.live.count,
+        `${item.name} cached ${part} area matches live draw`
+      ).toBeLessThan(0.15);
     }
-    expect(Math.abs(item.cached.count - item.live.count) / item.live.count, `${item.name} cached limb area matches live draw`).toBeLessThan(0.15);
-    // Every hatched rig has a visible tail: its rest art must reach past the torso silhouette on
-    // at least one side (the Wild morph's tail lies along its crescent arm, so it is exempt).
-    expect(item.tail.count, `${item.name} tail draws pixels`).toBeGreaterThan(150);
-    expect(item.arms.count, `${item.name} arms draw pixels`).toBeGreaterThan(150);
-    expect(item.legs.count, `${item.name} legs draw pixels`).toBeGreaterThan(150);
-    if (item.name !== 'wild') {
-      const R = item.R;
-      const spans = {
-        left: (item.half - item.tail.minX) / R + item.ext.minX,
-        right: (item.tail.maxX + 1 - item.half) / R - item.ext.maxX,
-        bottom: (item.tail.maxY + 1 - item.half) / R - item.ext.maxY
-      };
-      const reach = Math.max(spans.left, spans.right, spans.bottom);
-      expect(reach, `${item.name} tail protrudes beyond its torso silhouette`).toBeGreaterThan(0.05);
-    }
+    // Every hatched rig (including Wild) has a visible tail that reaches past its collision
+    // silhouette on at least one side.
+    const tail = item.parts.tail.live;
+    const R = item.R;
+    const spans = {
+      left: (item.half - tail.minX) / R + item.ext.minX,
+      right: (tail.maxX + 1 - item.half) / R - item.ext.maxX,
+      bottom: (tail.maxY + 1 - item.half) / R - item.ext.maxY
+    };
+    const reach = Math.max(spans.left, spans.right, spans.bottom);
+    expect(reach, `${item.name} tail protrudes beyond its collision silhouette`).toBeGreaterThan(0.05);
   }
   expect(withLimbs).toBe(12); // Hatchling..Emperor plus the fuse axolotl rig
+  expect(errors).toEqual([]);
+});
+
+test('cached body and head sprites match live-drawn core art for every morph and the fuse axolotl', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openGame(page, '?seed=core-audit');
+  const result = await page.evaluate(() => {
+    const { tiers, render } = window.AxolotlBlender;
+    const R = 60;
+    const size = 460;
+    const alphaBox = (data) => {
+      let minX = size, maxX = -1, minY = size, maxY = -1, count = 0;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          if (data[(y * size + x) * 4 + 3] > 16) {
+            count++;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      return { minX, maxX, minY, maxY, count };
+    };
+    const draw = (tier, opts) => {
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      const ok = render.drawCore(ctx, tier, R, { x: size / 2 + 0.37, y: size / 2 + 0.21, ...opts });
+      return { ok, box: alphaBox(ctx.getImageData(0, 0, size, size).data) };
+    };
+    const cases = [];
+    for (let i = 0; i < tiers.COUNT; i++) cases.push({ tier: i, boss: false, name: tiers.LIST[i].id, parts: tiers.LIST[i].id === 'egg' || tiers.LIST[i].id === 'eyedegg' ? ['body'] : ['all', 'body', 'head'] });
+    cases.push({ tier: 3, boss: true, name: 'boss', parts: ['all', 'body', 'head'] });
+    return cases.map((c) => {
+      const parts = {};
+      for (const part of c.parts) {
+        const live = draw(c.tier, { boss: c.boss, part });
+        const cached = draw(c.tier, { boss: c.boss, part, pxPerUnit: 1 });
+        parts[part] = { ok: live.ok && cached.ok, live: live.box, cached: cached.box };
+      }
+      return { name: c.name, parts };
+    });
+  });
+  for (const item of result) {
+    for (const [part, slice] of Object.entries(item.parts)) {
+      expect(slice.ok, `${item.name} ${part} core draws`).toBe(true);
+      expect(slice.live.count, `${item.name} live ${part} draws pixels`).toBeGreaterThan(500);
+      for (const key of ['minX', 'maxX', 'minY', 'maxY']) {
+        expect(
+          Math.abs(slice.cached[key] - slice.live[key]),
+          `${item.name} cached ${part} ${key} matches live draw`
+        ).toBeLessThanOrEqual(3);
+      }
+      expect(
+        Math.abs(slice.cached.count - slice.live.count) / slice.live.count,
+        `${item.name} cached ${part} area matches live draw`
+      ).toBeLessThan(0.15);
+    }
+  }
   expect(errors).toEqual([]);
 });
 

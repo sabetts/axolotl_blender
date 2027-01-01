@@ -85,7 +85,7 @@
           <button id="btn-play" class="btn btn-primary" type="button" data-testid="play">Play</button>
           <p class="card-note">
             <span class="touch-note">Tip to tumble &middot; drag to tilt</span>
-            <span class="kbd-note">Drag or &larr;&uarr;&darr;&rarr; tilt &middot; P pauses</span>
+            <span class="kbd-note">Drag or arrow keys tilt &middot; P pauses</span>
           </p>
         </section>
 
@@ -93,14 +93,7 @@
           <p class="eyebrow">Take a breath</p>
           <h2 id="menu-title" class="card-title">Menu</h2>
           <div class="waterline-legend" data-testid="waterline-legend">
-            <div class="waterline-mini" aria-hidden="true">
-              <span class="waterline-mini-blob waterline-mini-blob-over"></span>
-              <span class="waterline-mini-cue">5s</span>
-              <span class="waterline-mini-blob waterline-mini-blob-a"></span>
-              <span class="waterline-mini-blob waterline-mini-blob-b"></span>
-              <span class="waterline-mini-blob waterline-mini-blob-c"></span>
-              <span class="waterline-mini-line"></span>
-            </div>
+            <canvas id="waterline-mini" class="waterline-mini" width="116" height="100" aria-hidden="true"></canvas>
             <div class="legend-copy">
               <strong>Waterline</strong>
               <span>Keep axolotls below the line for 5 seconds or they dry out!</span>

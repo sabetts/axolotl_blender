@@ -3,17 +3,18 @@
 **Tip. Tumble. Merge. Hatch an Emperor!**
 
 <p align="center">
-  <img src="docs/screenshot-play.png" alt="Axolotl Blender gameplay: a crowned Emperor axolotl, Copper, Glow, Wild, Golden, Pink, Hatchling and eggs tumbling together in a glass aquarium tank, with score, next batch countdown and batch badge" width="340">
+  <img src="docs/screenshot-play.png" alt="Axolotl Blender gameplay: full-body Copper, Wild, Pink, Golden and Hatchling axolotls with jointed limbs and tails tumbling with eggs in a glass aquarium tank, with score, next batch countdown and batch badge" width="340">
 </p>
 
 Axolotl Blender is a portrait-first, single-player tilt-and-tumble merge physics game for phones
 and desktop. A batch of axolotl eggs and young morphs drops into a glass aquarium — tip your
 phone (or drag, or use the arrow keys) to roll the pile together, merge matching axolotls into
 the next life stage, and keep everyone below the waterline until the next batch arrives. Every axolotl is
-procedural art: eggs and the round Hatchling larva stay round, while every older morph is a
-full-body axolotl with a head on a neck joint, torso, two jointed arms, two jointed legs, a
-jointed tail and feathery wiggling gills — all of which lag, bend and swing like a ragdoll when
-you tumble them. See how long you can last.
+procedural art: eggs and the round Hatchling larva keep their round shapes (the hatchling still
+has stubby jointed limbs, tail and gills), while every older morph is a full-body axolotl with a
+head on a neck joint, torso, two jointed arms, two jointed legs, a finned jointed tail and
+feathery wiggling gills — all of which lag, bend and swing like a ragdoll when you tumble them.
+See how long you can last.
 
 It is one self-contained HTML file: no install, no server, no accounts, no runtime dependencies,
 and no network requests. Open [`index.html`](index.html) in any modern browser, or run `npm start`
@@ -149,16 +150,18 @@ use their own concurrency group so they never block a deployment. E2E tests are 
   through colour and texture morphs (leucistic, golden albino, wild type, melanoid, copper, GFP
   glow, piebald, axanthic silver, rainbow mosaic) to the crowned Emperor. Each stage has its own
   silhouette, palette, pattern and face, with distinct sizes from 14 to 124 world units.
-- **Full-body jointed ragdoll axolotls** — eggs and the round Hatchling larva stay round; from
-  the Pink axolotl onward every morph is a full-body critter drawn from a separate head and
-  torso, two two-joint arms, two two-joint legs, a three-joint tail and feathery gills (six on
-  upright morphs and the fuse axolotl, three on the profile Golden and curled Wild). The head
-  rides a springy neck joint, tail links and limb joints are chained damped springs in
-  world-angle space, and gills follow the head orientation. They are driven by body spin, the
-  live gravity direction and body acceleration: falling makes the limbs float, a floor or wall
-  bounce whips them, merge pops and tilts make them swing, and spin leaves heads, elbows, knees
-  and tail links trailing behind. When an axolotl settles they hang in a relaxed droop. Under
-  reduced motion the simulation is skipped and every joint is drawn at rest.
+- **Full-body jointed ragdoll axolotls** — Egg and Eyed egg stay in their round egg jelly with
+  no rig. The round Hatchling larva already has stubby jointed arms, legs, a finned tail and
+  gills; from the Pink axolotl onward every morph is an unmistakable full-body critter drawn
+  from a separate head and torso, two two-joint arms, two two-joint legs, a three-joint finned
+  tail and feathery gills (six on upright morphs and the fuse axolotl, three on the profile
+  Golden and curled Wild). The head rides a springy neck joint, tail links and limb joints are
+  chained damped springs in world-angle space, and gills follow the head orientation. They are
+  driven by body spin, the live gravity direction and body acceleration: falling makes the limbs
+  float, a floor or wall bounce whips them, merge pops and tilts make them swing, and spin
+  leaves heads, elbows, knees and tail links trailing behind. When an axolotl settles they hang
+  in a relaxed droop. Under reduced motion the simulation is skipped and every joint is drawn
+  at rest.
 - **Aquarium tank scene** — a glass tank with air above the waterline and rippling water below,
   light shafts, caustics, rising ambient bubbles, seaweed, rocks, a sandy bed and a wooden
   cabinet nameplate reading **AXOLOTL BLENDER**. Axolotls are clipped to the inside of the glass
@@ -228,7 +231,7 @@ All test and debugging tools live in the repository.
 
 ```bash
 npm run test:unit      # node:test: engine, rules, RNG, FX, replay fixture, build freshness, tools (92 tests)
-npm run test:e2e       # Playwright: tilt/drag/touch/keyboard/sensor, batches, bosses, ragdoll, layouts, screenshots (36 tests)
+npm run test:e2e       # Playwright: tilt/drag/touch/keyboard/sensor, batches, bosses, ragdoll, layouts, screenshots (37 tests)
 npm test               # check:build + test:unit + test:e2e (does not modify index.html)
 npm run test:all       # build first, then run everything
 npm run simulate       # headless seeded games with the deterministic tilt bot (balance + stability)
@@ -402,11 +405,13 @@ axolotl_blender/
 - Motion sensors on mobile usually require HTTPS (or localhost); opening `index.html` from
   `file://` on a phone may disable orientation events, leaving drag and keyboard tilting.
 - Physics is 2D shape-approximated: each morph is a union of 1–9 collision circles matching its
-  drawn torso silhouette. Spin rotates those circles and changes the silhouette orientation for
-  every compound stage, while contacts apply linear impulses plus deterministic spin nudges (no
-  torque-coupled angular solver). Stacked axolotls settle with minor residual overlap/slop by
-  design. Feathery gills, jointed limbs and tails are decorative and do not collide, so they
-  may overlap neighbours during vigorous tumbling.
+  overall body silhouette. For the five single-circle stages (Hatchling, Pink, Melanoid, Copper,
+  Glow) the collision circle is larger than the core torso/haunches, with head, jointed limbs,
+  gills and tail filling the rest of the circle. Spin rotates those circles and changes the
+  silhouette orientation for every compound stage, while contacts apply linear impulses plus
+  deterministic spin nudges (no torque-coupled angular solver). Stacked axolotls settle with
+  minor residual overlap/slop by design. Feathery gills, jointed limbs and tails are decorative
+  and do not collide, so they may overlap neighbours during vigorous tumbling.
 - Ragdoll joints are cosmetic chain springs without self-collision, joint limits or damping
   against neighbours; at very high spin or after a hard bounce a head, limb, gill or tail link
   can swing roughly 1–1.6 radians from rest before settling, so a limb or tail may briefly fold

@@ -243,43 +243,43 @@
       gills: { len: 0.36 },
       arms: { len: 0.19, w: 0.072 },
       legs: { len: 0.19, w: 0.07 },
-      tail: { len: 0.26, w: 0.07, rest: [0.55, 0.85, 1.15] }
+      tail: { len: 0.23, w: 0.07, rest: [0.15, 0.5, 0.9] }
     },
     leucistic: {
-      head: { x: 0, y: -0.3, rx: 0.75, ry: 0.56 },
-      neck: { x: 0, y: 0.1 },
-      body: { x: 0, y: 0.28, rx: 0.8, ry: 0.63 },
+      head: { x: 0, y: -0.26, rx: 0.8, ry: 0.56 },
+      neck: { x: 0, y: 0.12 },
+      body: { x: 0, y: 0.3, rx: 0.7, ry: 0.6 },
       gills: { len: 0.42 },
-      arms: { len: 0.2, w: 0.072 },
-      legs: { len: 0.21, w: 0.072 },
-      tail: { len: 0.24, w: 0.07, rest: [0.55, 0.85, 1.15] }
+      arms: { len: 0.22, w: 0.072, rootX: 0.9 },
+      legs: { len: 0.21, w: 0.072, rootX: 0.56, rootY: 0.6 },
+      tail: { len: 0.24, w: 0.07, rest: [0.15, 0.5, 0.9] }
     },
     melanoid: {
-      head: { x: 0, y: -0.3, rx: 0.75, ry: 0.56 },
-      neck: { x: 0, y: 0.1 },
-      body: { x: 0, y: 0.28, rx: 0.8, ry: 0.63 },
+      head: { x: 0, y: -0.26, rx: 0.8, ry: 0.56 },
+      neck: { x: 0, y: 0.12 },
+      body: { x: 0, y: 0.3, rx: 0.7, ry: 0.6 },
       gills: { len: 0.4 },
-      arms: { len: 0.2, w: 0.072 },
-      legs: { len: 0.21, w: 0.072 },
-      tail: { len: 0.24, w: 0.07, rest: [0.55, 0.85, 1.15] }
+      arms: { len: 0.22, w: 0.072, rootX: 0.9 },
+      legs: { len: 0.21, w: 0.072, rootX: 0.56, rootY: 0.6 },
+      tail: { len: 0.24, w: 0.07, rest: [0.15, 0.5, 0.9] }
     },
     copper: {
-      head: { x: 0, y: -0.3, rx: 0.75, ry: 0.56 },
-      neck: { x: 0, y: 0.1 },
-      body: { x: 0, y: 0.28, rx: 0.8, ry: 0.63 },
+      head: { x: 0, y: -0.26, rx: 0.8, ry: 0.56 },
+      neck: { x: 0, y: 0.12 },
+      body: { x: 0, y: 0.3, rx: 0.7, ry: 0.6 },
       gills: { len: 0.42 },
-      arms: { len: 0.2, w: 0.072 },
-      legs: { len: 0.21, w: 0.072 },
-      tail: { len: 0.24, w: 0.07, rest: [0.55, 0.85, 1.15] }
+      arms: { len: 0.22, w: 0.072, rootX: 0.9 },
+      legs: { len: 0.21, w: 0.072, rootX: 0.56, rootY: 0.6 },
+      tail: { len: 0.24, w: 0.07, rest: [0.15, 0.5, 0.9] }
     },
     glow: {
-      head: { x: 0, y: -0.3, rx: 0.75, ry: 0.56 },
-      neck: { x: 0, y: 0.1 },
-      body: { x: 0, y: 0.28, rx: 0.8, ry: 0.63 },
+      head: { x: 0, y: -0.26, rx: 0.8, ry: 0.56 },
+      neck: { x: 0, y: 0.12 },
+      body: { x: 0, y: 0.3, rx: 0.7, ry: 0.6 },
       gills: { len: 0.44 },
-      arms: { len: 0.2, w: 0.072 },
-      legs: { len: 0.21, w: 0.072 },
-      tail: { len: 0.24, w: 0.07, rest: [0.55, 0.85, 1.15] }
+      arms: { len: 0.22, w: 0.072, rootX: 0.9 },
+      legs: { len: 0.21, w: 0.072, rootX: 0.56, rootY: 0.6 },
+      tail: { len: 0.24, w: 0.07, rest: [0.15, 0.5, 0.9] }
     },
     piebald: {
       head: { x: 0, y: -0.41, rx: 0.55, ry: 0.5 },
@@ -288,16 +288,16 @@
       gills: { len: 0.29 },
       arms: { len: 0.11, w: 0.052 },
       legs: { len: 0.14, w: 0.06 },
-      tail: { len: 0.17, w: 0.06, rest: [0.65, 0.95, 1.25] }
+      tail: { len: 0.15, w: 0.06, rest: [0.55, 0.9, 1.25] }
     },
     silver: {
-      head: { x: 0, y: -0.42, rx: 0.6, ry: 0.42 },
+      head: { x: 0, y: -0.42, rx: 0.6, ry: 0.4 },
       neck: { x: 0, y: -0.04 },
-      body: { x: 0, y: 0.22, rx: 0.61, ry: 0.6 },
-      gills: { len: 0.15 },
-      arms: { len: 0.075, w: 0.044, rootX: 0.78 },
-      legs: { len: 0.115, w: 0.052 },
-      tail: { len: 0.13, w: 0.05, rest: [0.85, 1.15, 1.45], rootX: 0.6, rootY: 0.62 }
+      body: { x: 0, y: 0.22, rx: 0.55, ry: 0.62 },
+      gills: { len: 0.23, spread: 0.82, rest: [-2.65, -2.25, -1.85] },
+      arms: { len: 0.105, w: 0.048, rootX: 0.78 },
+      legs: { len: 0.125, w: 0.052, rootX: 0.52 },
+      tail: { len: 0.105, w: 0.05, rest: [0.25, 0.6, 1.0] }
     },
     mosaic: {
       head: { x: 0, y: -0.16, rx: 0.98, ry: 0.66 },
@@ -306,7 +306,7 @@
       gills: { len: 0.35 },
       arms: { len: 0.17, w: 0.075 },
       legs: { len: 0.135, w: 0.07 },
-      tail: { len: 0.25, w: 0.07, rest: [0.35, 0.6, 0.85] }
+      tail: { len: 0.23, w: 0.07, rest: [0.1, 0.45, 0.85] }
     },
     emperor: {
       head: { x: 0, y: -0.36, rx: 0.72, ry: 0.54 },
@@ -315,7 +315,7 @@
       gills: { len: 0.31 },
       arms: { len: 0.115, w: 0.052 },
       legs: { len: 0.145, w: 0.06 },
-      tail: { len: 0.17, w: 0.065, rest: [0.55, 0.85, 1.15] }
+      tail: { len: 0.15, w: 0.065, rest: [0.4, 0.75, 1.1] }
     }
   };
 
@@ -363,25 +363,28 @@
 
   function uprightRig(tierIndex) {
     const spec = getArtSpec(tierIndex);
+    if (!spec || !spec.cfg) return null;
     const c = spec.cfg;
     const head = spec.head;
     const body = spec.body;
+    const gs = c.gills.spread === undefined ? 1 : c.gills.spread;
+    const gr = c.gills.rest || [-2.95, -2.45, -1.95];
     const gills = gillFan([
-      { rx: -head.rx * 0.82, ry: -head.ry * 0.22, rest: -2.95, len: c.gills.len, feather: 0.54 },
-      { rx: -head.rx * 0.62, ry: -head.ry * 0.62, rest: -2.45, len: c.gills.len * 1.12, feather: 0.56 },
-      { rx: -head.rx * 0.34, ry: -head.ry * 0.82, rest: -1.95, len: c.gills.len * 0.95, feather: 0.54 }
+      { rx: -head.rx * 0.82 * gs, ry: -head.ry * 0.22, rest: gr[0], len: c.gills.len, feather: 0.54 },
+      { rx: -head.rx * 0.62 * gs, ry: -head.ry * 0.62, rest: gr[1], len: c.gills.len * 1.12, feather: 0.56 },
+      { rx: -head.rx * 0.34 * gs, ry: -head.ry * 0.82, rest: gr[2], len: c.gills.len * 0.95, feather: 0.54 }
     ]);
     const arms = pairChains({
       rx: -body.rx * (c.arms.rootX || 0.86),
-      ry: body.y - body.ry * 0.22,
+      ry: body.y - body.ry * (c.arms.rootY === undefined ? 0.22 : c.arms.rootY),
       segs: [
         { rest: 2.3, len: c.arms.len, width: c.arms.w },
         { rest: 2.72, len: c.arms.len * 0.85, width: c.arms.w * 0.88 }
       ]
     });
     const legs = pairChains({
-      rx: -body.rx * 0.48,
-      ry: body.y + body.ry * 0.62,
+      rx: -body.rx * (c.legs.rootX === undefined ? 0.48 : c.legs.rootX),
+      ry: body.y + body.ry * (c.legs.rootY === undefined ? 0.62 : c.legs.rootY),
       segs: [
         { rest: 1.88, len: c.legs.len, width: c.legs.w },
         { rest: 1.6, len: c.legs.len * 0.86, width: c.legs.w * 0.86 }
@@ -389,8 +392,8 @@
     });
     const tr = c.tail.rest;
     const tail = {
-      rx: body.rx * (c.tail.rootX === undefined ? 0.72 : c.tail.rootX),
-      ry: body.y + body.ry * (c.tail.rootY === undefined ? 0.5 : c.tail.rootY),
+      rx: body.rx * (c.tail.rootX === undefined ? 0.68 : c.tail.rootX),
+      ry: body.y + body.ry * (c.tail.rootY === undefined ? 0.3 : c.tail.rootY),
       segs: tailSegs([
         { rest: tr[0], len: c.tail.len, width: c.tail.w },
         { rest: tr[1], len: c.tail.len * 0.85, width: c.tail.w * 0.8 },
@@ -407,58 +410,56 @@
   }
 
   function goldenRig() {
-    const spec = GOLDEN_SPEC;
-    const head = spec.head;
     return {
       head: Object.assign({ rest: -Math.PI / 2 }, HEAD_RIG),
       gills: [
-        rawGill({ rx: -0.12, ry: -0.06, rest: -3.02, len: 0.26, bend: -0.12, feather: 0.54 }),
-        rawGill({ rx: -0.04, ry: -0.28, rest: -2.62, len: 0.3, bend: -0.12, feather: 0.56 }),
-        rawGill({ rx: 0.08, ry: -0.44, rest: -2.15, len: 0.28, bend: -0.1, feather: 0.54 })
+        rawGill({ rx: -0.22, ry: -0.24, rest: -2.95, len: 0.27, bend: -0.12, feather: 0.54 }),
+        rawGill({ rx: -0.08, ry: -0.34, rest: -2.48, len: 0.33, bend: -0.12, feather: 0.56 }),
+        rawGill({ rx: 0.08, ry: -0.38, rest: -2.0, len: 0.31, bend: -0.1, feather: 0.54 })
       ],
       arms: [
         rawChainSpec({
-          rx: -0.34,
-          ry: 0.36,
+          rx: -0.32,
+          ry: 0.26,
           segs: [
-            { rest: 1.95, len: 0.115, width: 0.05 },
-            { rest: 2.3, len: 0.1, width: 0.044 }
+            { rest: 2.35, len: 0.12, width: 0.052 },
+            { rest: 2.75, len: 0.1, width: 0.046 }
           ]
         }),
         rawChainSpec({
-          rx: -0.16,
-          ry: 0.4,
+          rx: -0.14,
+          ry: 0.33,
           segs: [
-            { rest: 2.05, len: 0.11, width: 0.048 },
-            { rest: 2.4, len: 0.095, width: 0.042 }
+            { rest: 2.15, len: 0.115, width: 0.05 },
+            { rest: 2.55, len: 0.095, width: 0.044 }
           ]
         })
       ],
       legs: [
         rawChainSpec({
-          rx: 0.1,
-          ry: 0.36,
+          rx: 0.12,
+          ry: 0.33,
           segs: [
-            { rest: 1.35, len: 0.12, width: 0.052 },
-            { rest: 1.65, len: 0.1, width: 0.046 }
+            { rest: 1.25, len: 0.13, width: 0.056 },
+            { rest: 1.55, len: 0.11, width: 0.048 }
           ]
         }),
         rawChainSpec({
-          rx: 0.32,
-          ry: 0.3,
+          rx: 0.31,
+          ry: 0.27,
           segs: [
-            { rest: 1.15, len: 0.11, width: 0.05 },
-            { rest: 1.45, len: 0.09, width: 0.044 }
+            { rest: 1.05, len: 0.12, width: 0.052 },
+            { rest: 1.35, len: 0.1, width: 0.046 }
           ]
         })
       ],
       tail: {
-        rx: 0.62,
-        ry: 0.02,
+        rx: 0.74,
+        ry: -0.12,
         segs: tailSegs([
-          { rest: -0.05, len: 0.15, width: 0.075 },
-          { rest: -0.32, len: 0.125, width: 0.058 },
-          { rest: -0.62, len: 0.1, width: 0.044 }
+          { rest: -0.5, len: 0.15, width: 0.075 },
+          { rest: -0.9, len: 0.125, width: 0.058 },
+          { rest: -1.3, len: 0.1, width: 0.044 }
         ])
       }
     };
@@ -468,25 +469,25 @@
     return {
       head: Object.assign({ rest: -Math.PI / 2 }, HEAD_RIG),
       gills: [
-        rawGill({ rx: -0.26, ry: -0.06, rest: 3.05, len: 0.3, bend: 0.1, feather: 0.54 }),
-        rawGill({ rx: -0.18, ry: -0.28, rest: -2.62, len: 0.33, bend: 0.1, feather: 0.56 }),
-        rawGill({ rx: -0.02, ry: -0.4, rest: -2.05, len: 0.31, bend: 0.1, feather: 0.54 })
+        rawGill({ rx: -0.24, ry: -0.06, rest: 3.05, len: 0.34, bend: 0.1, feather: 0.54 }),
+        rawGill({ rx: -0.16, ry: -0.26, rest: -2.62, len: 0.4, bend: 0.1, feather: 0.56 }),
+        rawGill({ rx: 0.0, ry: -0.34, rest: -2.05, len: 0.38, bend: 0.1, feather: 0.54 })
       ],
       arms: [
         rawChainSpec({
-          rx: -0.5,
-          ry: 0.26,
+          rx: -0.62,
+          ry: 0.1,
           segs: [
-            { rest: 2.1, len: 0.13, width: 0.05 },
-            { rest: 2.45, len: 0.11, width: 0.044 }
+            { rest: 2.25, len: 0.14, width: 0.052 },
+            { rest: 2.6, len: 0.12, width: 0.046 }
           ]
         }),
         rawChainSpec({
-          rx: 0.3,
-          ry: 0.46,
+          rx: 0.55,
+          ry: 0.18,
           segs: [
-            { rest: 1.25, len: 0.13, width: 0.05 },
-            { rest: 1.6, len: 0.11, width: 0.044 }
+            { rest: 0.95, len: 0.14, width: 0.052 },
+            { rest: 1.3, len: 0.12, width: 0.046 }
           ]
         })
       ],
@@ -509,12 +510,12 @@
         })
       ],
       tail: {
-        rx: 1.02,
-        ry: -0.18,
+        rx: 1.0,
+        ry: -0.35,
         segs: tailSegs([
-          { rest: -0.05, len: 0.12, width: 0.06 },
-          { rest: -0.35, len: 0.105, width: 0.048 },
-          { rest: -0.7, len: 0.085, width: 0.036 }
+          { rest: -0.35, len: 0.17, width: 0.06 },
+          { rest: -0.65, len: 0.14, width: 0.05 },
+          { rest: -0.95, len: 0.11, width: 0.038 }
         ])
       }
     };
@@ -545,6 +546,11 @@
   function getBossRig() {
     if (!bossRig) {
       bossRig = uprightRig(CONFIG.BOSS_TIER);
+      if (!bossRig) {
+        // Only reached if BOSS_TIER is repointed at a profile/crescent morph: keep it rigged.
+        const def = tiers.LIST[CONFIG.BOSS_TIER];
+        bossRig = def && def.id === 'golden' ? goldenRig() : def && def.id === 'wild' ? wildRig() : uprightRig(3);
+      }
       const colors = ['#6cf6ff', '#ff6ad5', '#6cf6ff', '#ff6ad5', '#6cf6ff', '#ff6ad5'];
       for (let i = 0; i < bossRig.gills.length; i++) {
         bossRig.gills[i].color = colors[i];
@@ -958,36 +964,6 @@
       P.push({ x: prev.x + Math.cos(a) * segs[i].len * R, y: prev.y + Math.sin(a) * segs[i].len * R });
     }
     const last = P.length - 1;
-    const a1 = Math.atan2(P[last].y - P[last - 1].y, P[last].x - P[last - 1].x);
-    const t = { x: Math.cos(a1), y: Math.sin(a1) };
-    const n = { x: Math.sin(a1), y: -Math.cos(a1) };
-    const w0 = segs[0].width * R;
-    const w1 = segs[segs.length - 1].width * R;
-    const p0 = P[0];
-    const pMid = P[last - 1];
-    const pEnd = P[last];
-
-    // Translucent fin membrane along the outer side of the tail (live, depends on all joints).
-    ctx.beginPath();
-    ctx.moveTo(p0.x, p0.y);
-    const mc = { x: (p0.x + pEnd.x) / 2 + n.x * w0 * 1.45, y: (p0.y + pEnd.y) / 2 + n.y * w0 * 1.45 };
-    const fTip = { x: pEnd.x + n.x * w1 * 2.1 + t.x * w1 * 0.55, y: pEnd.y + n.y * w1 * 2.1 + t.y * w1 * 0.55 };
-    ctx.quadraticCurveTo(mc.x, mc.y, fTip.x, fTip.y);
-    ctx.quadraticCurveTo(
-      pEnd.x + t.x * w1 * 1.7 + n.x * w1 * 0.65,
-      pEnd.y + t.y * w1 * 1.7 + n.y * w1 * 0.65,
-      pEnd.x + t.x * w1 * 1.35,
-      pEnd.y + t.y * w1 * 1.35
-    );
-    ctx.quadraticCurveTo(pMid.x + t.x * w1 * 0.5, pMid.y + t.y * w1 * 0.5, pMid.x, pMid.y);
-    ctx.closePath();
-    ctx.fillStyle = pal.accent;
-    ctx.globalAlpha = 0.78;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = fine;
-    ctx.stroke();
 
     // Spine: cached rigid capsules (or live vectors for previews) rotated about each joint.
     for (let i = 0; i < segs.length; i++) {
@@ -1010,6 +986,55 @@
         ctx.restore();
       }
     }
+
+    // Prominent fin fluke drawn over the outer edge of the spine so it always reads as a tail
+    // (not a stray leg). Live path: depends on every tail joint angle.
+    const aLast = angles[segs.length - 1];
+    const t = { x: Math.cos(aLast), y: Math.sin(aLast) };
+    const n = { x: Math.sin(aLast), y: -Math.cos(aLast) };
+    const wRoot = segs[0].width * R;
+    const wTip = segs[segs.length - 1].width * R;
+    const pA = P[0];
+    const pB = P[last];
+    const cx = pB.x - pA.x;
+    const cy = pB.y - pA.y;
+    const bulge = wRoot * 2.75;
+    const c1x = pA.x + cx * 0.28 + n.x * bulge * 0.85;
+    const c1y = pA.y + cy * 0.28 + n.y * bulge * 0.85;
+    const c2x = pA.x + cx * 0.72 + n.x * bulge * 1.15;
+    const c2y = pA.y + cy * 0.72 + n.y * bulge * 1.15;
+    const fanX = pB.x + n.x * wTip * 3.0 + t.x * wTip * 0.6;
+    const fanY = pB.y + n.y * wTip * 3.0 + t.y * wTip * 0.6;
+    const backX = pB.x + t.x * wTip * 1.9 + n.x * wTip * 0.8;
+    const backY = pB.y + t.y * wTip * 1.9 + n.y * wTip * 0.8;
+    const pMid = P[last - 1];
+    ctx.beginPath();
+    ctx.moveTo(pA.x, pA.y);
+    ctx.bezierCurveTo(c1x, c1y, c2x, c2y, fanX, fanY);
+    ctx.quadraticCurveTo(pB.x + t.x * wTip * 2.6 + n.x * wTip * 2.0, pB.y + t.y * wTip * 2.6 + n.y * wTip * 2.0, backX, backY);
+    ctx.quadraticCurveTo(pMid.x, pMid.y, pA.x, pA.y);
+    ctx.closePath();
+    ctx.fillStyle = pal.accent;
+    ctx.globalAlpha = 0.8;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // Stroke only the free outer edge of the membrane so it reads as a fin attached to the
+    // tail rather than a separate looped outline.
+    ctx.beginPath();
+    ctx.moveTo(pA.x, pA.y);
+    ctx.bezierCurveTo(c1x, c1y, c2x, c2y, fanX, fanY);
+    ctx.quadraticCurveTo(pB.x + t.x * wTip * 2.6 + n.x * wTip * 2.0, pB.y + t.y * wTip * 2.6 + n.y * wTip * 2.0, backX, backY);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = fine;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    // Subtle fin rays from the tail root toward the fluke.
+    ctx.beginPath();
+    ctx.moveTo(pA.x + cx * 0.25, pA.y + cy * 0.25);
+    ctx.quadraticCurveTo(pA.x + cx * 0.55 + n.x * bulge * 0.5, pA.y + cy * 0.55 + n.y * bulge * 0.5, pB.x + n.x * wTip * 1.6, pB.y + n.y * wTip * 1.6);
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = Math.max(0.6 / s, R * 0.018);
+    ctx.stroke();
   }
 
   function drawChain(ctx, R, s, chain, angles, offset, kind, pal, limbs, prefix) {
@@ -1554,8 +1579,12 @@
 
   // ----- Fuse axolotl (boss): dark violet body, glowing fissures, slit eyes -----
 
+  function bossArtSpec() {
+    return getArtSpec(CONFIG.BOSS_TIER) || getArtSpec(3) || uprightSpec('leucistic');
+  }
+
   function drawBossBody(ctx, R, s, lw, fine) {
-    const spec = uprightSpec('leucistic');
+    const spec = bossArtSpec();
     const body = spec.body;
     const rx = body.rx * R;
     const ry = body.ry * R;
@@ -1605,7 +1634,7 @@
   }
 
   function drawBossHead(ctx, R, s, lw, fine) {
-    const spec = uprightSpec('leucistic');
+    const spec = bossArtSpec();
     const head = spec.head;
     const rx = head.rx * R;
     const ry = head.ry * R;
@@ -1688,7 +1717,7 @@
 
   // ----- composite rigged axolotl -----
 
-  function drawRiggedBody(ctx, tierIndex, R, s, bodyAngle, pose, limbs, paintBody, paintHead, rig, pal, tierKey) {
+  function drawRiggedBody(ctx, tierIndex, R, s, bodyAngle, pose, limbs, paintBody, paintHead, rig, pal) {
     const spec = getArtSpec(tierIndex);
     if (!rig || !spec) {
       paintBody();
@@ -1699,11 +1728,11 @@
     withHeadFrame(ctx, spec, R, headDelta, () => {
       drawGillsInHead(ctx, rig, pal, R, s, bodyAngle, headDelta, pose, limbs);
     });
-    // 2. tail behind the torso
+    // 2. torso / body
+    paintBody();
+    // 3. tail over the torso rim from its hip root so its fin and swing stay visible
     const tailAngles = pose ? localAngles(pose.tp, bodyAngle) : null;
     drawTail(ctx, R, s, rig.tail, tailAngles || rig.tail.segs.map((sg) => sg.rest), pal, limbs);
-    // 3. torso / body
-    paintBody();
     // 4. jointed arms, then jointed legs, in front of the torso
     const armAngles = pose ? localAngles(pose.ap, bodyAngle) : null;
     const legAngles = pose ? localAngles(pose.lp, bodyAngle) : null;
@@ -1745,8 +1774,7 @@
       () => drawTorso(ctx, tierIndex, R, s),
       () => drawHead(ctx, tierIndex, R, s),
       rig,
-      def,
-      tierIndex
+      def
     );
     ctx.restore();
   }
@@ -1786,10 +1814,88 @@
       () => drawBossBody(ctx, R, s, lw, fine),
       () => drawBossHead(ctx, R, s, lw, fine),
       rig,
-      BOSS_PAL,
-      'boss'
+      BOSS_PAL
     );
     ctx.restore();
+  }
+
+  // Body and head sprites are cached per morph/part at device resolution, sized on their own
+  // centres with 1.25R padding (enough for the crown and the widest crescent/lens bodies + ink).
+  const coreCache = new Map();
+
+  function getCoreSprite(kind, tierIndex, R, pxPerUnit) {
+    const boss = kind === 'bossTorso' || kind === 'bossHead';
+    const def = tiers.LIST[tierIndex];
+    if (!def || !(R > 0)) return null;
+    const radiusPx = Math.round(R * pxPerUnit * 10) / 10;
+    const key = `${kind}:${tierIndex}:${R}:${radiusPx}`;
+    let sprite = coreCache.get(key);
+    if (sprite) return sprite;
+    if (coreCache.size >= 128) coreCache.clear();
+    const baseR = Math.max(1.5, radiusPx);
+    const scale = baseR / R;
+    const size = Math.ceil(baseR * 2.5) + 2;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const octx = off.getContext('2d');
+    octx.translate(size / 2, size / 2);
+    octx.scale(scale, scale);
+    octx.lineJoin = 'round';
+    octx.lineCap = 'round';
+    if (kind === 'torso') drawTorso(octx, tierIndex, R, scale);
+    else if (kind === 'head') drawHead(octx, tierIndex, R, scale);
+    else if (kind === 'bossTorso') drawBossBody(octx, R, scale, Math.max(1.2 / scale, R * 0.052), Math.max(0.8 / scale, R * 0.024));
+    else drawBossHead(octx, R, scale, Math.max(1.2 / scale, R * 0.052), Math.max(0.8 / scale, R * 0.024));
+    sprite = { canvas: off, halfWorld: size / 2 / scale };
+    coreCache.set(key, sprite);
+    return sprite;
+  }
+
+  function clearCoreCache() {
+    coreCache.clear();
+  }
+
+  /**
+   * Draw only the body and/or head core art (rest pose, optionally cached via {pxPerUnit}) for
+   * diagnostics: the E2E audit compares live and cached body/head pixels without limbs.
+   */
+  function drawCore(ctx, tierIndex, R, opts) {
+    const o = opts || {};
+    const boss = !!o.boss;
+    const part = o.part || 'all';
+    const def = tiers.LIST[tierIndex];
+    if (!def || !(R > 0)) return false;
+    const spec = boss ? bossArtSpec() : getArtSpec(tierIndex);
+    const lw = Math.max(1.2, R * 0.052);
+    const fine = Math.max(0.8, R * 0.024);
+    const paintBody = () => {
+      if (o.pxPerUnit) {
+        const sp = getCoreSprite(boss ? 'bossTorso' : 'torso', tierIndex, R, o.pxPerUnit);
+        if (sp) ctx.drawImage(sp.canvas, -sp.halfWorld, -sp.halfWorld, sp.halfWorld * 2, sp.halfWorld * 2);
+      } else if (boss) drawBossBody(ctx, R, 1, lw, fine);
+      else drawTorso(ctx, tierIndex, R, 1);
+    };
+    const paintHead = () => {
+      if (o.pxPerUnit) {
+        const sp = getCoreSprite(boss ? 'bossHead' : 'head', tierIndex, R, o.pxPerUnit);
+        if (sp) ctx.drawImage(sp.canvas, -sp.halfWorld, -sp.halfWorld, sp.halfWorld * 2, sp.halfWorld * 2);
+      } else if (boss) drawBossHead(ctx, R, 1, lw, fine);
+      else drawHead(ctx, tierIndex, R, 1);
+    };
+    ctx.save();
+    ctx.translate(o.x || 0, o.y || 0);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    if (part === 'all' || part === 'body') paintBody();
+    if ((part === 'all' || part === 'head') && spec && spec.head) {
+      ctx.save();
+      ctx.translate(spec.head.x * R, spec.head.y * R);
+      paintHead();
+      ctx.restore();
+    }
+    ctx.restore();
+    return true;
   }
 
   /** Draw only the appendages (gills, tail, arms, legs) in rest pose, centred on (x, y). */
@@ -2217,7 +2323,7 @@
     return {
       sprite(kindKey, R, bounds, paint) {
         const pxR = Math.round(R * pxPerUnit * 10) / 10;
-        const key = `${tierKey}:${kindKey}:${pxR}`;
+        const key = `${tierKey}:${kindKey}:${R}:${pxR}`;
         let sp = limbCache.get(key);
         if (sp) return sp;
         if (limbCache.size >= 480) limbCache.clear();
@@ -2298,10 +2404,10 @@
       ctx.restore();
     }
 
-    // ---------- cached scene + head/body sprites + ragdoll state ----------
-    const spriteCache = new Map();
+    // ---------- cached scene + sprite caches + ragdoll state ----------
     let sceneCache = null;
     let baseCache = null;
+    const limbProviders = new Map();
 
     function getBaseCanvas(v) {
       const key = `${v.pw}x${v.ph}|${v.dpr.toFixed(3)}|${v.cssW.toFixed(2)}x${v.cssH.toFixed(2)}`;
@@ -2320,8 +2426,9 @@
       const key = `${v.pw}x${v.ph}|${v.dpr.toFixed(3)}|${v.cssW.toFixed(2)}x${v.cssH.toFixed(2)}|${v.scale.toFixed(5)}|${v.ox.toFixed(2)}|${v.oy.toFixed(2)}`;
       if (sceneCache && sceneCache.key === key) return sceneCache.canvas;
       if (sceneCache) {
-        spriteCache.clear();
+        clearCoreCache();
         limbCache.clear();
+        limbProviders.clear();
       }
       const off = document.createElement('canvas');
       off.width = v.pw;
@@ -2335,38 +2442,14 @@
       return off;
     }
 
-    /** Cached torso or head sprite for a normal morph (kind 'torso'|'head') or the boss. */
-    function getCoreSprite(kind, tierIndex, v) {
-      const boss = kind === 'bossTorso' || kind === 'bossHead';
-      const def = tiers.LIST[tierIndex];
-      const radiusPx = Math.round(def.r * v.dpr * v.scale * 10) / 10;
-      const key = `${kind}:${tierIndex}:${radiusPx}`;
-      let sprite = spriteCache.get(key);
-      if (sprite) return sprite;
-      if (spriteCache.size >= 96) spriteCache.clear();
-      const baseR = Math.max(1.5, radiusPx);
-      const scale = baseR / def.r;
-      // Each core sprite is centred on its own origin (body centre or head centre) and gets
-      // 1.15R of padding, enough for the head's crown and the widest bodies.
-      const size = Math.ceil(baseR * 2.3) + 2;
-      const off = document.createElement('canvas');
-      off.width = size;
-      off.height = size;
-      const octx = off.getContext('2d');
-      octx.translate(size / 2, size / 2);
-      octx.scale(scale, scale);
-      octx.lineJoin = 'round';
-      octx.lineCap = 'round';
-      if (kind === 'torso') drawTorso(octx, tierIndex, def.r, scale);
-      else if (kind === 'head') drawHead(octx, tierIndex, def.r, scale);
-      else if (kind === 'bossTorso') {
-        drawBossBody(octx, def.r, scale, Math.max(1.2 / scale, def.r * 0.052), Math.max(0.8 / scale, def.r * 0.024));
-      } else {
-        drawBossHead(octx, def.r, scale, Math.max(1.2 / scale, def.r * 0.052), Math.max(0.8 / scale, def.r * 0.024));
+    function limbProviderFor(tierKey, pxPerUnit) {
+      const key = `${tierKey}:${pxPerUnit.toFixed(4)}`;
+      let provider = limbProviders.get(key);
+      if (!provider) {
+        provider = makeLimbProvider(tierKey, pxPerUnit);
+        limbProviders.set(key, provider);
       }
-      sprite = { canvas: off, halfWorld: size / 2 / scale };
-      spriteCache.set(key, sprite);
-      return sprite;
+      return provider;
     }
 
     // Ragdoll state lives only in the renderer: engine state stays deterministic.
@@ -2535,9 +2618,10 @@
       if (b.boss) drawBossAura(ctx, R);
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
-      const limbs = rig ? makeLimbProvider(tierKey, v.dpr * v.scale) : null;
-      const torsoSprite = getCoreSprite(b.boss ? 'bossTorso' : 'torso', b.tier, v);
-      const headSprite = rig ? getCoreSprite(b.boss ? 'bossHead' : 'head', b.tier, v) : null;
+      const pxPerUnit = v.dpr * v.scale;
+      const limbs = rig ? limbProviderFor(tierKey, pxPerUnit) : null;
+      const torsoSprite = getCoreSprite(b.boss ? 'bossTorso' : 'torso', b.tier, R, pxPerUnit);
+      const headSprite = rig ? getCoreSprite(b.boss ? 'bossHead' : 'head', b.tier, R, pxPerUnit) : null;
       drawRiggedBody(
         ctx,
         b.tier,
@@ -2651,8 +2735,65 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, pw, ph);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const radius = Math.min(rect.width, rect.height) * 0.385;
-      drawAxolotl(ctx, tierIndex, rect.width / 2, rect.height / 2 + radius * 0.02, radius, 0);
+      const radius = Math.min(rect.width, rect.height) * 0.33;
+      drawAxolotl(ctx, tierIndex, rect.width / 2, rect.height / 2 + radius * 0.03, radius, 0);
+    }
+
+    function drawWaterlinePreview(miniCanvas) {
+      if (!miniCanvas) return;
+      const rect = miniCanvas.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) return;
+      const dpr = Math.min(global.devicePixelRatio || 1, 2.5);
+      const pw = Math.round(rect.width * dpr);
+      const ph = Math.round(rect.height * dpr);
+      if (miniCanvas.width !== pw || miniCanvas.height !== ph) {
+        miniCanvas.width = pw;
+        miniCanvas.height = ph;
+      }
+      const ctx = miniCanvas.getContext('2d');
+      const w = rect.width;
+      const h = rect.height;
+      const lineY = h * 0.42;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const air = ctx.createLinearGradient(0, 0, 0, lineY);
+      air.addColorStop(0, '#eefaf8');
+      air.addColorStop(1, '#d9f1f1');
+      ctx.fillStyle = air;
+      ctx.fillRect(0, 0, w, lineY);
+      const water = ctx.createLinearGradient(0, lineY, 0, h);
+      water.addColorStop(0, '#8fd8df');
+      water.addColorStop(1, '#3d9bb8');
+      ctx.fillStyle = water;
+      ctx.fillRect(0, lineY, w, h - lineY);
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, lineY);
+      ctx.lineTo(w, lineY);
+      ctx.stroke();
+      // Sunned axolotl bobbing above the waterline and two happy ones below it.
+      drawAxolotl(ctx, 3, w * 0.34, lineY - 9.5, 5.6, 0);
+      drawAxolotl(ctx, 4, w * 0.28, h * 0.76, 7.6, 0);
+      drawAxolotl(ctx, 3, w * 0.72, h * 0.76, 8.2, 0);
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(2, lineY);
+      ctx.lineTo(w - 2, lineY);
+      ctx.strokeStyle = 'rgba(224,69,95,0.9)';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.restore();
+      ctx.font = `900 9px ${FONT}`;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.lineWidth = 2.4;
+      ctx.strokeText('5s', w - 4, 3);
+      ctx.fillStyle = '#a8345a';
+      ctx.fillText('5s', w - 4, 3);
     }
 
     function drawBossPreview(previewCanvas) {
@@ -2747,6 +2888,7 @@
       render,
       drawPreview,
       drawBossPreview,
+      drawWaterlinePreview,
       drawLadder,
       clientToWorldX,
       drawAxolotl,
@@ -2755,5 +2897,5 @@
     });
   }
 
-  AB.render = Object.freeze({ createRenderer, drawAxolotl, drawBossAxolotl, drawLimbs, DANGER_VISIBLE_AFTER, WORLD_BOTTOM_MARGIN });
+  AB.render = Object.freeze({ createRenderer, drawAxolotl, drawBossAxolotl, drawLimbs, drawCore, DANGER_VISIBLE_AFTER, WORLD_BOTTOM_MARGIN });
 })(globalThis);

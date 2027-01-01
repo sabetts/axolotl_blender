@@ -729,8 +729,8 @@ button {
 .ladder {
   display: block;
   width: 100%;
-  height: 52px;
-  margin: 0 0 10px;
+  height: 58px;
+  margin: 0 0 9px;
 }
 
 .btn {
@@ -801,71 +801,14 @@ button {
 }
 
 .waterline-mini {
-  position: relative;
+  display: block;
   flex: 0 0 auto;
   width: 58px;
   height: 50px;
   overflow: hidden;
-  background: linear-gradient(180deg, #eefaf8 0%, #d9f1f1 38%, #8fd8df 38%, #3d9bb8 100%);
+  background: #d9f1f1;
   border: 2px solid var(--ink);
   border-radius: 10px;
-}
-
-.waterline-mini-line {
-  position: absolute;
-  top: 20px;
-  right: 3px;
-  left: 3px;
-  border-top: 3px dashed #e0455f;
-}
-
-.waterline-mini-cue {
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  color: #a8345a;
-  font-size: 9px;
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: 0.01em;
-}
-
-.waterline-mini-blob {
-  position: absolute;
-  border: 1.5px solid var(--ink);
-  border-radius: 50%;
-}
-
-.waterline-mini-blob-over {
-  top: 5px;
-  left: 13px;
-  width: 14px;
-  height: 14px;
-  background: #ff9dbf;
-}
-
-.waterline-mini-blob-a {
-  bottom: 5px;
-  left: 7px;
-  width: 12px;
-  height: 12px;
-  background: #ffd07a;
-}
-
-.waterline-mini-blob-b {
-  bottom: 4px;
-  left: 19px;
-  width: 16px;
-  height: 16px;
-  background: #ffb1cc;
-}
-
-.waterline-mini-blob-c {
-  bottom: 3px;
-  left: 31px;
-  width: 20px;
-  height: 20px;
-  background: #7b60d2;
 }
 
 .boss-mini {
@@ -1060,8 +1003,8 @@ button {
 .over-axolotl {
   display: block;
   flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
 }
 
 .result-biggest strong {
@@ -1211,8 +1154,8 @@ button {
   }
 
   .ladder {
-    height: 40px;
-    margin-bottom: 5px;
+    height: 44px;
+    margin-bottom: 4px;
   }
 
   .result-score {
@@ -1285,8 +1228,8 @@ button {
   }
 
   .over-axolotl {
-    width: 34px;
-    height: 34px;
+    width: 40px;
+    height: 40px;
   }
 
   .best-badge {

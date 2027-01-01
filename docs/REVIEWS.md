@@ -158,7 +158,8 @@ Changes:
 
 - Softened all rigs to visibly floppy, underdamped springs (damping ratio ≈ 0.17–0.21): gills
   `k=30, c=2.0, grav=26`; legs `k=46, c=2.9, grav=34`; tail `k=22, c=1.6, grav=20` (tip scaled
-  0.85/0.8).
+  0.85/0.8). *(Superseded by the jointed chains below: upper limbs now use `c=2.6`, lower
+  joints `c=2.4`, with the head on `k=78, c=4.2, grav=5`.)*
 - Added translational acceleration coupling: each pose remembers the body's previous velocity,
   and the pendulum field becomes an effective gravity `E = gravityDir(tilt) − 1.5·clamp(accel /
   GRAVITY)` in g units, clamped to 3.2 g. Limbs now float while falling, whip on floor/wall
@@ -173,3 +174,41 @@ Changes:
 
 Verified: `npm test` (92 unit + 36 E2E) passes; contact-sheet review of a tumbling desktop
 board shows gills, legs and tails clearly lagging and swinging between frames.
+
+## Round 3 — full-body jointed axolotl redesign (commit 603c1c8) and fixes
+
+The user asked to reimagine the balls/ovals/squares as full-body axolotls with arms, legs, tails,
+body and heads, all with joints and ragdoll physics (except the early egg/larva stages where
+round makes sense), committing at logical points and using independent subagent reviewers until
+only minor issues remained.
+
+### Initial feature commit (603c1c8)
+
+- Split hatched morphs into separate head and torso art drawn on a neck joint, with jointed
+  two-segment arms and legs, a three-joint tail, head-parented gills, and full-body art for all
+  upright morphs (Pink, Melanoid, Copper, Glow, Piebald, Silver, Mosaic, Emperor), a profile
+  swimmer Golden, a curled crescent Wild and a full-body fuse axolotl. Egg, Eyed egg and the
+  round Hatchling larva remain round.
+- Chained spring-damper ragdoll joints (neck, shoulders/elbows, hips/knees, three tail links,
+  six/three gills), renderer-only state, per-part sprite caches; E2E gait/silhouette/limb audits
+  and docs updated; engine, SHAPES, fixtures and tools untouched.
+
+### Round 3 reviews (three read-only subagents in parallel)
+
+Focuses: **art/ragdoll motion**, **code/tests/docs**, **product/UX/compliance**.
+
+| Severity | Finding | Resolution |
+|---|---|---|
+| Major | Upright tails read as a third leg; fin membrane was hidden under the spine, and tails were barely visible on Silver/Hatchling. | Tails now draw over the torso rim from an outboard hip root, sweep outward with a longer S-curve, and get a large accent-coloured fin fluke drawn over the spine (outer edge stroked only). Silver/Hatchling tail roots and rest angles retuned; all upright rests stay within the 0.94–1.22× extent audit. Added a cached-vs-live per-part audit and kept the tail-protrusion check for every hatched rig. |
+| Major | Wild and Golden tails were swallowed by their crescent/lens torsos; Wild's articulated tail never showed. | Wild tail rooted at the right horn tip and swept outward (tail-only art now protrudes past the Wild silhouette, so its audit exemption was removed); Golden tail rooted further back and curves up above the rear lens. |
+| Major | Some post-larva stages still read as round blobs / four-legged tadpoles: circle-tier heads were narrower than their torsos (snowman look), Silver had bead gills and stub arms, Golden/Wild had tiny gill fans and identical dangling limbs. | Upright circle morphs now have wider heads over narrower pear torsos, shoulder-set arms, wider-stance legs and visible finned tails. Silver got a narrower body, larger upward gill fan, angled arms and a longer tail; Golden got larger gill fans, forward arms and rear legs at distinct angles; Wild got larger gill fans and side arms separate from its legs. |
+| Minor | Game-over "Biggest axolotl" thumbnail too small and Wild/Mosaic previews clipped at the canvas edge. | Preview radius reduced to 0.33; `.over-axolotl` enlarged to 48 px (40 px at ≤340 px). Preview now fits Wild/Mosaic rest extents. |
+| Minor | Menu Waterline legend still showed plain circles; desktop start hint arrows rendered as tiny glyphs. | Added `drawWaterlinePreview()` canvas with tiny full-body axolotls above/below the dashed waterline; hint now reads “Drag or arrow keys tilt · P pauses”. |
+| Minor | Docs said Hatchling had no full-body art/rig, README alt text was stale, collision-vs-art wording mishandled single-circle stages, tail draw-order docs were stale, and the review log had no entry for this redesign. | Corrected README/AGENTS/RULES/TESTING wording (Hatchling keeps a round silhouette but uses the full jointed rig; circle silhouettes vs core art documented; tails draw over the torso rim; `drawCore` diagnostic and cache sizes 1.25R/128 core + 480 limb; test counts 37 E2E). Added this round entry and annotated the superseded leg damping constants above. |
+| Minor | Core torso sprite padding (1.15R) was slightly tight for Wild; limb cache key omitted `R`; boss art hardcoded `leucistic`; `drawRiggedBody` had an unused parameter. | Core padding is 1.25R; cache keys include `R`; boss body/head geometry derives from `CONFIG.BOSS_TIER` with safe rig fallback; dead parameter removed. Limb providers are cached per view/tier. |
+| Minor | Ragdoll E2E assertions were aggregate maxima, rig-count test omitted Hatchling/Pink, settle window was frame-rate dependent, and cached-limb/core sprite paths lacked per-part/core audits. | Ragdoll test now samples peak lag separately for head/gills/arms/legs/tail and each elbow/knee/tail joint bend over a 1.4 s tumble; settle check normalizes angular speed by frame time (0.9 rad/s, 12 s timeout, droop < 1.9); rig-count test covers Hatchling, Pink, Golden, Wild and boss; visual specs audit cached vs live per part (`all`/`gills`/`tail`/`arms`/`legs`) and new `render.drawCore` body/head sprites including boss. |
+| Minor | 320 px start ladder remains tiny (width-limited 13-stage strip) and boss aura gradient/memory notes are low priority. | **Consciously deferred**: ladder height bumped slightly (58 px, 44 px on short phones) but a larger ladder would need two rows or less copy, risking the 320×568 no-scroll requirement; aura gradient creation and cache memory are acceptable at current pile sizes. |
+
+Verification after Round 3 fixes: `npm run check:build` pass (258 KB); `npm run test:unit`
+92/92; `npm run test:e2e` 37/37; `npm run fixture` PASS (engine/SHAPES untouched);
+simulate 25 games seed review unchanged baseline; screenshots regenerated and reviewed.

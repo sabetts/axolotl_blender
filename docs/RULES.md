@@ -59,13 +59,16 @@ tiers are compound and use the general solver path.
 | Mosaic axolotl | 7 | x ±1.14, y ±0.84 |
 | Emperor axolotl | 7 | x ±0.80, y ±0.92 |
 
-Gills, legs, tail fins, egg jelly, freckles and the Emperor's crown are **decorative**: they are
-drawn outside or over the collision silhouette and never collide. `engine.tierExtents`,
-`engine.bodyExtents` and `engine.bodyCircles` are the geometry source of truth. The E2E audit
-checks that the drawn torso reaches the silhouette within 0.94–1.22× sideways/below and up to
-1.35R on top (decorative plumes), that at least 93% of each compound silhouette is covered by
-art, and that at most 30% of the in-bounds drawn art lies outside the collision union (the wild
-axolotl's separate head lobe and gills account for most of that allowance).
+Gills, jointed limbs, tails and fins, egg jelly, freckles and the Emperor's crown are
+**decorative**: they are drawn outside or over the collision silhouette and never collide.
+`engine.tierExtents`, `engine.bodyExtents` and `engine.bodyCircles` are the geometry source of
+truth. The E2E audit checks that the drawn art reaches the silhouette within 0.94–1.22×
+sideways/below and up to 1.35R on top (decorative plumes), that at least 93% of each compound
+silhouette is covered by art, and that at most 30% of the in-bounds drawn art lies outside the
+collision union (the wild axolotl's separate head lobe and gills account for most of that
+allowance). For the five single-circle stages the collision circle is intentionally a little
+wider than the core torso/haunches — the head, jointed limbs, tail and gills fill the rest of
+the circle, so a contact can start on an outstretched limb or tail tip.
 
 ## World and constants
 
@@ -246,25 +249,31 @@ one-frame bob never flashes the warning; the engine timer itself starts immediat
   using `state.time` (static under reduced motion). The **waterline** is always visible as part
   of the tank; the pulsing red dashed danger line and dry-zone wash are drawn only while the
   danger warning is active.
-- **Morph art**: Egg and Eyed egg keep round/teardrop egg-jelly torsos with no rig; the Hatchling
-  is a round cream larva with huge eyes, short gills and stubby jointed limbs. From the Pink
-  axolotl (tier 3) onward every morph is a **full-body axolotl** composed of a separate head
-  (face, pattern, crown) drawn on a neck joint, a torso with gradient/pattern/belly, two
-  two-joint arms, two two-joint legs, a three-joint tail and feathery gills. Morph geometry lives
-  in `UPRIGHT`, `GOLDEN_SPEC` and `WILD_SPEC` (`getArtSpec`) and is shared by art and rigs.
+- **Morph art**: Egg and Eyed egg keep round/teardrop egg-jelly torsos with no rig. Hatchling
+  onward all use the same full-body builder: a separate head (face, pattern, crown) drawn on a
+  neck joint, a torso with gradient/pattern/belly, two two-joint arms, two two-joint legs, a
+  three-joint finned tail and feathery gills. Hatchling keeps a round cream larva silhouette
+  with huge eyes, stubby limbs and short gills; from Pink (tier 3) onward the proportions are
+  clearly full-body, with the head wider than the torso on the upright morphs. Morph geometry
+  lives in `UPRIGHT`, `GOLDEN_SPEC` and `WILD_SPEC` (`getArtSpec`) and is shared by art and rigs.
   - Pink axolotl (leucistic, upright pink with white freckles), Melanoid (upright glossy
     charcoal-purple with lavender glints), Copper axolotl (upright terracotta with cream and
-    brown freckles), Glow axolotl (upright mint skin with neon GFP glow blobs).
+    brown freckles), Glow axolotl (upright mint skin with neon GFP glow blobs). Their heads are
+    wide with big cheeks over a narrower pear torso, and their tails sweep out to the right with
+    a bright accent-coloured fin.
   - Golden axolotl (ruby-eyed albino swimming in profile: the lens-shaped torso fills the lens
-    collision silhouette, with a separate head lobe on the left, two arms, two legs and a tail).
+    collision silhouette, with a separate head lobe on the left, two forward arms, two rear
+    legs, three feathery gills and an upward-curving finned tail behind the lens).
   - Wild axolotl (olive mottled swimmer curled into the crescent collision silhouette with its
-    head as the left lobe, two small arms, two legs and a tail fin at the right tip).
+    head as the left lobe, two side arms, two legs below the curve, three gills and a finned tail
+    curling out past the right horn).
   - Piebald axolotl (upright full-body with pink/cream skin and charcoal patches, filling the
     teardrop silhouette), Silver axolotl (tall slender cool-metallic full-body axolotl with blue
-    eyes and scale shimmer, filling the capsule silhouette), Mosaic axolotl (wide chubby
-    full-body axolotl covered in colourful mosaic tiles, filling the wide ellipse silhouette),
-    Emperor axolotl (upright starry iridescent violet full-body axolotl with gold gills and a
-    small golden crown; the oval silhouette is filled by head + torso).
+    eyes, scale shimmer, longer upward gills and a finned tail, filling the capsule silhouette),
+    Mosaic axolotl (wide chubby full-body axolotl covered in colourful mosaic tiles, filling the
+    wide ellipse silhouette), Emperor axolotl (upright starry iridescent violet full-body
+    axolotl with gold gills, a finned tail and a small golden crown; the oval silhouette is
+    filled by head + torso).
 - **Fuse axolotl**: same full-body upright rig/geometry as tier 3 with dark violet head and
   torso, glowing cyan fissures, magenta/cyan gills, slit-pupil yellow eyes, jagged gold grin and
   a soft plasma aura. Same collision circle (tier 3) as a Pink axolotl.
@@ -288,25 +297,29 @@ one-frame bob never flashes the warning; the engine timer itself starts immediat
   entries when bodies disappear and resets on a new game. Reduced motion skips the sim and draws
   all joints at their rest angles. `renderer.getRagdollDebug()` (wired to
   `__axolotlBlender.ragdoll()` in debug mode) exposes world angles (`head`, `gills`, flattened
-  `arms`, `legs`, `tail`) plus matching rest angles, and is cosmetic only. Tails draw behind
-  the torso; every hatched rig except the Wild morph has tail rest art that reaches past its
-  collision silhouette on at least one side (Wild's tail fin still draws visible pixels).
-  Draw order: gills behind, tail behind, body, arms, legs, head on top.
+  `arms`, `legs`, `tail`) plus matching rest angles, and is cosmetic only. Tails draw over the
+  torso rim from their hip roots so the spine and the large accent-coloured fin fluke stay
+  visible; every hatched rig has tail rest art that reaches past its collision silhouette on at
+  least one side. Draw order: gills behind, body, tail, arms, legs, head on top.
 - **Clipping**: water, danger wash/line, bodies and FX are all clipped to the rounded tank
   interior (glass to glass, lid to floor), so decorative gills/limbs/tails pressed against a
   wall tuck behind the side frame instead of painting over it.
-- **Diagnostic export**: `AB.render.drawLimbs(ctx, tierIndex, R, opts)` draws only the
+- **Diagnostic exports**: `AB.render.drawLimbs(ctx, tierIndex, R, opts)` draws only the
   appendages (rest pose, optionally `{boss:true}`, `{part:'gills'|'tail'|'arms'|'legs'}`, or
-  `{pxPerUnit}` for the cached-sprite path). The E2E limb audit compares the live and cached
-  paths for every morph and measures tail protrusion.
+  `{pxPerUnit}` for the cached-sprite path); `AB.render.drawCore(ctx, tierIndex, R, opts)` draws
+  only the body/head core (`part:'all'|'body'|'head'`, optionally `{boss:true}` or
+  `{pxPerUnit}`). The E2E limb audit compares the live and cached paths per part for every morph
+  and fuse axolotl, measures tail protrusion, and the core audit does the same for body/head
+  sprites (including the fuse axolotl).
 - **Caching**: the static backdrop and tank are cached offscreen per view; torso and head art
-  are cached separately per tier at device resolution (`1.15R` half-size, 96-entry core cache).
+  are cached separately per tier at device resolution (`1.25R` half-size, 128-entry core cache).
   Each gill, limb segment and tail segment is cached as a small joint-local sprite per
-  morph/limb/pixel size and drawn rotated about its joint each frame (the tail's fin membrane
+  morph/limb/R/pixel size and drawn rotated about its joint each frame (the tail's fin fluke
   stays live because it spans all three links); the limb cache is cleared with the scene cache
-  and bounded at 480 entries. Preview canvases (start ladder, menu fuse preview, results biggest
-  morph) draw the full axolotl dynamically at rest. Under reduced motion appendages are still
-  drawn, at their rest angles, with no simulation.
+  and bounded at 480 entries. Preview canvases (start ladder, menu fuse preview, menu waterline
+  legend, results biggest morph) draw the full axolotl dynamically at rest; the result thumbnail
+  uses a 0.33 sizing factor so the widest Wild/Mosaic limbs and tails never clip. Under reduced
+  motion appendages are still drawn, at their rest angles, with no simulation.
 - **Collision audit**: the E2E silhouette test rasterises `drawAxolotl` for every tier and
   enforces the extents/coverage allowances listed under Collision silhouettes.
 

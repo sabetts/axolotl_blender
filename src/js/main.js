@@ -67,6 +67,7 @@
       nextName: $('next-name'),
       batchNum: $('batch-num'),
       bossMini: $('boss-mini'),
+      waterlineMini: $('waterline-mini'),
       boss: $('boss'),
       bossLeft: $('boss-left'),
       bossTime: $('boss-time'),
@@ -474,6 +475,7 @@
         focusElement(el.playBtn);
       } else if (name === 'menu') {
         if (el.bossMini) renderer.drawBossPreview(el.bossMini);
+        if (el.waterlineMini) renderer.drawWaterlinePreview(el.waterlineMini);
         focusElement(el.resumeBtn);
       } else if (name === 'over') {
         fillOverCard();
@@ -1063,6 +1065,7 @@
       if (!state) return;
       if (overlayScreen === 'start') renderer.drawLadder(el.ladder);
       if (overlayScreen === 'menu' && el.bossMini) renderer.drawBossPreview(el.bossMini);
+      if (overlayScreen === 'menu' && el.waterlineMini) renderer.drawWaterlinePreview(el.waterlineMini);
       if (overlayScreen === 'over') renderer.drawPreview(el.overAxolotl, state.maxTier);
     }
 
