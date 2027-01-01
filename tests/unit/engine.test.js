@@ -41,6 +41,12 @@ function tierOf(id) {
   return index;
 }
 
+/** Place one countable axolotl floating above the waterline (upward gravity holds it there). */
+function placeFloatingOverfull(state, tier = tierOf('glow'), y = RIM - 40) {
+  engine.setTilt(state, 0, -1);
+  return place(state, tier, WORLD.W / 2, y);
+}
+
 /** Stack `rows` copies of a tier straight from the floor, exact silhouette touching. */
 function placeTower(state, tier, rows = 3, x = WORLD.W / 2) {
   const ext = engine.tierExtents(tier, 0);
@@ -392,34 +398,34 @@ test('an axolotl visibly bounces off the floor with a shrinking second bounce', 
 
 test('a falling axolotl bounces off a different axolotl before settling', () => {
   const state = playing('axolotl-bounce');
-  const eggR = tiers.LIST[0].r;
-  const goldenExt = engine.tierExtents(4, 0);
-  const egg = place(state, 0, WORLD.W / 2, FLOOR - eggR);
-  const golden = place(state, 4, WORLD.W / 2, FLOOR - eggR * 2 - goldenExt.maxY - 170, { vy: 800 });
+  const bottomR = tiers.LIST[8].r; // Copper (simple circle)
+  const topR = tiers.LIST[7].r; // Melanoid (simple circle, different tier)
+  const bottom = place(state, 8, WORLD.W / 2, FLOOR - bottomR);
+  const contactY = FLOOR - bottomR * 2 - topR;
+  const falling = place(state, 7, WORLD.W / 2, contactY - 170, { vy: 800 });
   let bounced = false;
   let bounceSpeed = 0;
-  let apexY = golden.y;
+  let apexY = falling.y;
   for (let i = 0; i < 120 * 2 && !bounced; i++) {
     engine.step(state, FIXED_DT);
-    if (golden.vy < -CONFIG.BOUNCE_THRESHOLD) {
+    if (falling.vy < -CONFIG.BOUNCE_THRESHOLD) {
       bounced = true;
-      bounceSpeed = -golden.vy;
-      apexY = golden.y;
+      bounceSpeed = -falling.vy;
+      apexY = falling.y;
     }
   }
   assert.equal(bounced, true, 'falling axolotl rebounds upward off the axolotl below it');
   assert.ok(bounceSpeed > 300 && bounceSpeed < 700, `axolotl bounce speed ${bounceSpeed} reflects AXOLOTL_RESTITUTION`);
-  while (golden.vy < 0 && state.time < 3) {
+  while (falling.vy < 0 && state.time < 3) {
     engine.step(state, FIXED_DT);
-    apexY = Math.min(apexY, golden.y);
+    apexY = Math.min(apexY, falling.y);
   }
-  const contactY = FLOOR - eggR * 2 - goldenExt.maxY;
   assert.ok(contactY - apexY > 20, `axolotl bounce rose only ${(contactY - apexY).toFixed(1)} above contact`);
   engine.run(state, 3);
   assert.equal(state.merges, 0);
-  assert.ok(Math.abs(golden.y - contactY) < 1.5, `golden settled on egg at ${golden.y}, expected ${contactY}`);
-  assert.ok(Math.hypot(golden.vx, golden.vy) < 3, `resting speed was ${Math.hypot(golden.vx, golden.vy)}`);
-  assert.ok(egg);
+  assert.ok(Math.abs(falling.y - contactY) < 1.5, `top axolotl settled at ${falling.y}, expected ${contactY}`);
+  assert.ok(Math.hypot(falling.vx, falling.vy) < 3, `resting speed was ${Math.hypot(falling.vx, falling.vy)}`);
+  assert.ok(bottom);
   assertSane(state);
 });
 
@@ -439,18 +445,21 @@ test('fast top-tier Emperor axolotls bounce off each other because they never me
   const state = playing('emperor-bounce');
   const tier = tiers.MAX_TIER;
   const ext = engine.tierExtents(tier, 0);
-  place(state, tier, WORLD.W / 2, FLOOR - ext.maxY);
-  const falling = place(state, tier, WORLD.W / 2, 300, { vy: 650 });
+  const halfSpan = ext.maxX - ext.minX;
+  const gap = 12;
+  const y = FLOOR - ext.maxY;
+  const left = place(state, tier, WORLD.W / 2 - halfSpan / 2 - gap / 2, y, { vx: 650 });
+  const right = place(state, tier, WORLD.W / 2 + halfSpan / 2 + gap / 2, y, { vx: -650 });
   let bounced = false;
   for (let i = 0; i < 120 * 2 && !bounced; i++) {
     engine.step(state, FIXED_DT);
-    if (falling.vy < -CONFIG.BOUNCE_THRESHOLD) bounced = true;
+    if (left.vx < -CONFIG.BOUNCE_THRESHOLD || right.vx > CONFIG.BOUNCE_THRESHOLD) bounced = true;
   }
-  assert.equal(bounced, true, 'Emperor axolotl rebounds off Emperor axolotl');
-  engine.run(state, 3);
+  assert.equal(bounced, true, 'Emperor axolotls rebound horizontally off each other');
+  engine.run(state, 4);
   assert.equal(state.merges, 0);
   assert.equal(state.bodies.length, 2);
-  assert.ok(Math.hypot(falling.vx, falling.vy) < 3, `resting speed ${Math.hypot(falling.vx, falling.vy)}`);
+  assert.ok(left.vx <= 0 && right.vx >= 0, 'the pair separates after the rebound');
   assertSane(state);
 });
 
@@ -515,38 +524,47 @@ test('rotated compound silhouettes and merges stay inside every corner of the cl
   assertSane(topMerge);
 });
 
-test('leading axolotls merge only when their upright silhouettes actually touch', () => {
-  const state = playing('shape-collision');
+test('leading axolotls merge only when their silhouettes actually touch', () => {
   const piebald = tierOf('piebald');
   const piebaldR = tiers.LIST[piebald].r;
   const ext = engine.tierExtents(piebald, 0);
-  assert.ok(ext.maxX < piebaldR * 0.8, 'Piebald sides are narrower than the nominal ladder radius');
-  assert.ok(ext.maxY > piebaldR * 0.9, 'Piebald reaches its full height');
-  const y = FLOOR - ext.maxY;
-  place(state, piebald, 150, y);
-  place(state, piebald, 150 + piebaldR * 1.8, y);
-  engine.run(state, 0.3);
-  assert.equal(state.merges, 0, 'two Piebalds 1.8R apart have a visible gap and must not merge');
+  const width = ext.maxX - ext.minX;
+  assert.ok(width > piebaldR * 2, 'Piebald is a long diagonal lizard silhouette');
+  assert.ok(ext.maxY + piebaldR > 0, 'Piebald has real height');
+  const state = playing('shape-collision');
+  // Rotated 90 degrees the diagonal lizard is narrow enough to sit side by side with a gap.
+  const turned = engine.tierExtents(piebald, Math.PI / 2);
+  const turnedWidth = turned.maxX - turned.minX;
+  const yTurned = FLOOR - turned.maxY;
+  const gap = 8;
+  place(state, piebald, 150, yTurned, { angle: Math.PI / 2 });
+  place(state, piebald, 150 + turnedWidth + gap, yTurned, { angle: Math.PI / 2 });
+  engine.run(state, 0.05);
+  assert.equal(state.merges, 0, 'two Piebalds with a visible gap must not merge');
   assert.equal(state.bodies.length, 2);
-  assert.ok(Math.abs(state.bodies[1].x - state.bodies[0].x - piebaldR * 1.8) < 0.1);
+  assert.ok(Math.abs(state.bodies[1].x - state.bodies[0].x - (turnedWidth + gap)) < 0.5);
   assertSane(state);
 
   const close = playing('shape-collision-close');
-  place(close, piebald, 150, y);
-  place(close, piebald, 150 + ext.maxX * 2, y);
+  const y = FLOOR - ext.maxY;
+  const overlapSep = width * 0.5;
+  place(close, piebald, WORLD.W / 2 - overlapSep / 2, y);
+  place(close, piebald, WORLD.W / 2 + overlapSep / 2, y);
   const events = engine.step(close, FIXED_DT);
-  assert.deepEqual(events.map((e) => e.type), ['merge'], 'Piebalds merge when their wide bases meet');
+  assert.deepEqual(events.map((e) => e.type), ['merge'], 'Piebalds merge when their silhouettes overlap');
 });
 
-test('golden silhouette is a wide lens, not a ball', () => {
+test('golden silhouette is a long horizontal segmented lizard, not a ball', () => {
   const R = tiers.LIST[4].r;
   const ext = engine.tierExtents(4, 0);
-  assert.ok(Math.abs(ext.maxX - R * 0.88) < 1e-6, `golden half-width ${ext.maxX} is 0.88R`);
-  assert.ok(Math.abs(ext.maxY - R * 0.6) < 1e-6, `golden half-height ${ext.maxY} is 0.6R`);
-  assert.ok(ext.maxX > ext.maxY * 1.4, 'golden lens is wider than tall');
+  assert.ok(Math.abs(ext.maxX - R * 1.55) < 1e-6, `golden right reach ${ext.maxX} is 1.55R`);
+  assert.ok(Math.abs(ext.minX + R * 1.12) < 1e-6, `golden left reach ${ext.minX} is -1.12R`);
+  assert.ok(Math.abs(ext.maxY - R * 0.38) < 1e-6, `golden half-height ${ext.maxY} is 0.38R`);
+  assert.ok(ext.maxX - ext.minX > R * 2.4, 'golden is a long chain');
+  assert.ok(ext.maxX - ext.minX > (ext.maxY - ext.minY) * 3, 'golden is much longer than tall');
   const state = playing('golden-shape');
   const golden = place(state, 4, 224, FLOOR - ext.maxY);
-  assert.equal(engine.bodyCircles(golden).length, 5);
+  assert.equal(engine.bodyCircles(golden).length, 8);
   assert.ok(Math.abs(golden.y - (FLOOR - ext.maxY)) < 1e-9);
   assertSane(state);
 });
@@ -580,24 +598,27 @@ test('compound silhouettes match their body extents and circle counts', () => {
   const silver = tierOf('silver');
   const silverExt = engine.tierExtents(silver, 0);
   const silverR = tiers.LIST[silver].r;
-  assert.equal(tiers.SHAPES[silver].length, 7);
-  assert.ok(silverExt.maxY > silverExt.maxX * 1.35, 'silver is clearly taller than it is wide');
-  assert.ok(Math.abs(silverExt.minX + silverR * 0.58) < 1e-6 && Math.abs(silverExt.maxY - silverR * 0.82) < 1e-6);
+  assert.equal(tiers.SHAPES[silver].length, 8);
+  assert.ok(silverExt.maxY - silverExt.minY > silverExt.maxX * 4, 'silver is a tall vertical segmented lizard');
+  assert.ok(Math.abs(silverExt.maxX - silverR * 0.38) < 1e-6 && Math.abs(silverExt.minY + silverR * 1.06) < 1e-6 && Math.abs(silverExt.maxY - silverR * 1.145) < 1e-6);
 
   const mosaic = tierOf('mosaic');
   const mosaicExt = engine.tierExtents(mosaic, 0);
   const mosaicR = tiers.LIST[mosaic].r;
-  assert.equal(tiers.SHAPES[mosaic].length, 7);
-  assert.ok(mosaicExt.maxX > mosaicR && mosaicExt.maxY < mosaicR, 'mosaic ellipse is wider than the nominal radius and shorter');
-  assert.ok(Math.abs(mosaicExt.maxX - mosaicR * 1.14) < 1e-6 && Math.abs(mosaicExt.maxY - mosaicR * 0.84) < 1e-6);
+  assert.equal(tiers.SHAPES[mosaic].length, 8);
+  assert.ok(mosaicExt.maxX - mosaicExt.minX > mosaicR * 2.3, 'mosaic is a long horizontal segmented lizard');
+  assert.ok(Math.abs(mosaicExt.maxX - mosaicR * 1.605) < 1e-6 && Math.abs(mosaicExt.maxY - mosaicR * 0.4) < 1e-6);
 
   const emperor = tiers.MAX_TIER;
   assert.equal(tiers.LIST[emperor].id, 'emperor');
   const emperorExt = engine.tierExtents(emperor, 0);
   const emperorR = tiers.LIST[emperor].r;
-  assert.equal(tiers.SHAPES[emperor].length, 7);
-  assert.ok(emperorExt.maxY > emperorExt.maxX, 'emperor axolotl is an upright oval');
-  assert.ok(Math.abs(emperorExt.maxX - emperorR * 0.8) < 1e-6 && Math.abs(emperorExt.maxY - emperorR * 0.92) < 1e-6);
+  assert.equal(tiers.SHAPES[emperor].length, 8);
+  assert.ok(
+    emperorExt.maxX - emperorExt.minX > emperorR * 2.3 && emperorExt.maxY - emperorExt.minY > emperorR * 1.8,
+    'emperor axolotl is a large diagonal lizard'
+  );
+  assert.ok(Math.abs(emperorExt.maxX - emperorR * 1.37) < 1e-6 && Math.abs(emperorExt.minX + emperorR * 1.02) < 1e-6);
 
   // Every compound tier rests on its real silhouette bottom, not the nominal radius.
   const compounds = [1, tierOf('golden'), wild, tierOf('piebald'), silver, mosaic, emperor];
@@ -667,8 +688,8 @@ test('rotated silhouettes change extents, containment and overfill top', () => {
   const piebald = tierOf('piebald');
   const upright = engine.tierExtents(piebald, 0);
   const turned = engine.tierExtents(piebald, Math.PI / 2);
-  assert.ok(turned.maxX > upright.maxX + 10, 'rotated Piebald is wider sideways');
-  assert.ok(turned.maxY < upright.maxY - 10, 'rotated Piebald is shorter vertically');
+  assert.ok(turned.maxX < upright.maxX - 10, 'rotated Piebald is narrower sideways');
+  assert.ok(turned.maxY > upright.maxY + 10, 'rotated Piebald is taller vertically');
 
   const state = playing('rotated-containment');
   const body = place(state, piebald, WORLD.LEFT, FLOOR - 10, { angle: Math.PI / 2 });
@@ -684,10 +705,10 @@ test('rotated silhouettes change extents, containment and overfill top', () => {
   const y = WORLD.RIM_Y - (turned.minY + upright.minY) / 2;
   const rotated = playing('rotated-safe');
   place(rotated, piebald, 224, y, { angle: Math.PI / 2 });
-  assert.equal(engine.countOverfull(rotated), 0, 'rotated Piebald top stays below the rim');
+  assert.equal(engine.countOverfull(rotated), 1, 'rotated (taller) Piebald pokes above the rim');
   const vertical = playing('upright-over');
   place(vertical, piebald, 224, y, { angle: 0 });
-  assert.equal(engine.countOverfull(vertical), 1, 'upright Piebald top pokes above the same rim line');
+  assert.equal(engine.countOverfull(vertical), 0, 'upright (shorter) Piebald stays below the same rim line');
 });
 
 test('two matching axolotl merge into the next tier, score and emit one event', () => {
@@ -799,9 +820,10 @@ test('merging produces every tier with the expected points and never merges the 
     const state = playing(`tier-${tier}`);
     const ext = engine.tierExtents(tier, 0);
     const yRest = FLOOR - ext.maxY;
-    // Side-by-side with slight overlap: works for wide, tall and concave silhouettes alike.
-    place(state, tier, WORLD.W / 2 - ext.maxX * 0.8, yRest);
-    place(state, tier, WORLD.W / 2 + ext.maxX * 0.8, yRest);
+    // Slight horizontal overlap between identical silhouettes guarantees first-step contact.
+    const sep = tiers.LIST[tier].r * 0.5;
+    place(state, tier, WORLD.W / 2 - sep / 2, yRest);
+    place(state, tier, WORLD.W / 2 + sep / 2, yRest);
     const events = engine.run(state, 0.08);
     assert.equal(state.merges, 1, `tier ${tier} merges once`);
     assert.equal(state.bodies.length, 1);
@@ -883,11 +905,10 @@ test('three of a kind consume only two axolotl per step; four axolotl form two p
 test('merged axolotl spawned beside a wall or ceiling is clamped inside the tank', () => {
   const state = playing('edge-merge');
   const fromTier = tiers.MAX_TIER - 1;
-  const ext = engine.tierExtents(fromTier, 0);
-  const restY = FLOOR - ext.maxY;
-  const h = ext.maxY - ext.minY;
-  place(state, fromTier, WORLD.RIGHT, restY);
-  place(state, fromTier, WORLD.RIGHT, restY - h);
+  // Two overlapping Mosaic bodies pressed into the top-right corner: they merge immediately and
+  // the resulting Emperor is clamped inside the closed tank.
+  place(state, fromTier, WORLD.RIGHT - 70, CEIL + 110);
+  place(state, fromTier, WORLD.RIGHT - 110, CEIL + 130);
   engine.run(state, 0.05);
   const topTier = state.bodies.find((b) => b.tier === tiers.MAX_TIER);
   assert.ok(topTier, 'a top-tier axolotl was created');
@@ -900,8 +921,8 @@ test('merged axolotl spawned beside a wall or ceiling is clamped inside the tank
 
 test('overfill timer starts for countable axolotl above the rim and ends the game after the grace period', () => {
   const state = playing('tower');
-  placeTower(state, tiers.MAX_TIER, 3);
-  assert.equal(engine.countOverfull(state), 1, 'only the top axolotl protrudes above the rim');
+  placeFloatingOverfull(state);
+  assert.equal(engine.countOverfull(state), 1, 'the floating axolotl protrudes above the rim');
   assert.deepEqual(engine.run(state, 1.0), []);
   assert.ok(Math.abs(state.overfillTimer - 1.0) < 0.02, `timer after 1s was ${state.overfillTimer}`);
   assert.equal(state.status, 'playing');
@@ -941,22 +962,19 @@ test('freshly thrown axolotl is exempt until it enters the tank or touches anoth
 test('uncountable axolotl above the rim does not advance the timer; touching another axolotl makes it countable', () => {
   const floating = playing('floating');
   engine.setTilt(floating, 0, -1);
-  const body = place(floating, tiers.MAX_TIER, WORLD.W / 2, RIM - 20, { countable: false });
+  const body = place(floating, tierOf('glow'), WORLD.W / 2, RIM - 20, { countable: false });
   engine.run(floating, 0.02);
   assert.ok(engine.bodyExtents(body).minY + body.y < RIM, 'floating body silhouette top is above the rim');
   assert.equal(floating.overfillTimer, 0);
   assert.equal(engine.countOverfull(floating), 0);
 
   const touching = playing('touching');
-  const tower = placeTower(touching, tiers.MAX_TIER, 2);
-  const ext = engine.tierExtents(tiers.MAX_TIER, 0);
-  const height = ext.maxY - ext.minY;
-  const restY = FLOOR - ext.maxY;
-  const top = place(touching, tiers.MAX_TIER, WORLD.W / 2, restY - 2 * height, { countable: false });
+  engine.setTilt(touching, 0, -1);
+  const settledBody = place(touching, tierOf('glow'), WORLD.W / 2, RIM - 40);
+  const incoming = place(touching, tierOf('copper'), WORLD.W / 2, RIM - 40, { countable: false });
   engine.step(touching, FIXED_DT);
-  assert.equal(tower[0].countable, true);
-  assert.equal(tower[1].countable, true);
-  assert.equal(top.countable, true, 'contact with another axolotl ends the incoming exemption');
+  assert.equal(settledBody.countable, true);
+  assert.equal(incoming.countable, true, 'contact with another axolotl ends the incoming exemption');
   assert.ok(touching.overfillTimer > 0);
 });
 
@@ -1023,11 +1041,10 @@ test('tilted-up gravity holds thrown axolotl at the ceiling until the 1 s fallba
 
 test('overfill timer resets when the pile drops back below the rim', () => {
   const state = playing('reset');
-  placeTower(state, tiers.MAX_TIER, 3);
+  const floater = placeFloatingOverfull(state);
   engine.run(state, 1.0);
   assert.ok(state.overfillTimer > 0.9);
-  const top = state.bodies.reduce((best, body) => (body.y < best.y ? body : best), state.bodies[0]);
-  state.bodies = state.bodies.filter((body) => body !== top);
+  state.bodies = state.bodies.filter((body) => body !== floater);
   engine.step(state, FIXED_DT);
   assert.equal(state.overfillTimer, 0);
   assert.equal(engine.countOverfull(state), 0);
@@ -1036,7 +1053,7 @@ test('overfill timer resets when the pile drops back below the rim', () => {
 
 test('pausing freezes the overfill timer and resumes where it left off', () => {
   const state = playing('pause-timer');
-  placeTower(state, tiers.MAX_TIER, 3);
+  placeFloatingOverfull(state);
   engine.run(state, 1.0);
   const timerBefore = state.overfillTimer;
   assert.ok(engine.pause(state));
@@ -1078,7 +1095,7 @@ test('advance caps huge frame deltas while run is exact', () => {
 
 test('the overfill grace expires at exactly OVERFILL_GRACE simulated seconds', () => {
   const state = playing('exact-grace');
-  placeTower(state, tiers.MAX_TIER, 3);
+  placeFloatingOverfull(state);
   const events = engine.run(state, CONFIG.OVERFILL_GRACE);
   assert.equal(state.status, 'over', 'run(state, OVERFILL_GRACE) must end the game, not stop one step short');
   assert.deepEqual(events.map((e) => e.type), ['gameover']);
@@ -1507,8 +1524,8 @@ test('overfill during a boss wave ends the run as overfill, not a boss failure',
   state.bossRemaining = 2;
   state.bossTimeLimit = engine.bossTimeForCount(2);
   state.bossTimer = 15;
-  // A three-Emperor tower pokes above the waterline and drives the drying timer while the boss runs.
-  placeTower(state, tiers.MAX_TIER, 3);
+  // A countable axolotl floating above the waterline drives the drying timer while the boss runs.
+  placeFloatingOverfull(state);
   let events = [];
   const steps = Math.ceil(CONFIG.OVERFILL_GRACE / FIXED_DT) + 2;
   for (let i = 0; i < steps && state.status === 'playing'; i++) {

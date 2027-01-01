@@ -3,7 +3,7 @@
 **Tip. Tumble. Merge. Hatch an Emperor!**
 
 <p align="center">
-  <img src="docs/screenshot-play.png" alt="Axolotl Blender gameplay: full-body Copper, Wild, Pink, Golden and Hatchling axolotls with jointed limbs and tails tumbling with eggs in a glass aquarium tank, with score, next batch countdown and batch badge" width="340">
+  <img src="docs/screenshot-play.png" alt="Axolotl Blender gameplay: long segmented lizard-like Copper, Wild, Golden and Hatchling axolotls with jointed limbs and tails tumbling with eggs in a glass aquarium tank, with score, next batch countdown and batch badge" width="340">
 </p>
 
 Axolotl Blender is a portrait-first, single-player tilt-and-tumble merge physics game for phones
@@ -68,15 +68,15 @@ the curated copies in `docs/` shown below are refreshed from them when the art c
 | 2 | Eyed egg | 19 | 1 | 26% | Teardrop egg with a curled baby axolotl inside |
 | 3 | Hatchling | 25 | 3 | 19% | Round cream larva with a stubby segmented coiled body, huge eyes, short gills |
 | 4 | Pink axolotl | 32 | 6 | 13% | Long segmented leucistic pink lizard with freckles, jointed limbs and finned tail |
-| 5 | Golden axolotl | 40 | 10 | 8% | Serpentine ruby-eyed golden swimmer with a profile face and raised finned tail |
+| 5 | Golden axolotl | 40 | 10 | 8% | Long horizontal ruby-eyed golden segmented swimmer with a profile face and finned tail |
 | 6 | Wild axolotl | 48 | 15 | merge only | Segmented olive dark-mottled swimmer curled into a crescent with finned tail |
 | 7 | Melanoid | 57 | 21 | merge only | Glossy charcoal-purple segmented lizard with lavender gills |
 | 8 | Copper axolotl | 67 | 28 | merge only | Terracotta segmented lizard with cream and brown freckles |
 | 9 | Glow axolotl | 78 | 36 | merge only | Mint segmented lizard with neon GFP glow blobs and gills |
-| 10 | Piebald axolotl | 90 | 45 | merge only | Curled pink-and-charcoal patchwork segmented lizard |
-| 11 | Silver axolotl | 102 | 55 | merge only | Coiled slender cool-metallic segmented lizard with blue eyes and scale shimmer |
-| 12 | Mosaic axolotl | 115 | 66 | merge only | Wide coiled mosaic lizard with tiles across its segments |
-| 13 | Emperor axolotl | 124 | 78 | merge only | Coiled starry iridescent violet lizard with gold gills and crown |
+| 10 | Piebald axolotl | 90 | 45 | merge only | Diagonal pink-and-charcoal patchwork segmented lizard |
+| 11 | Silver axolotl | 102 | 55 | merge only | Tall vertical silver-blue segmented lizard with blue eyes and scale shimmer |
+| 12 | Mosaic axolotl | 115 | 66 | merge only | Long horizontal mosaic lizard with tiles across its segments |
+| 13 | Emperor axolotl | 124 | 78 | merge only | Long diagonal starry violet lizard with gold gills and crown |
 
 Score is the sum of the points for every axolotl you create by merging. The queue that builds
 each batch is drawn from a seeded RNG inside the game state.
@@ -186,15 +186,16 @@ use their own concurrency group so they never block a deployment. E2E tests are 
   countdown scales with the wave (20 s for 2 up to 35 s for 12) and shows in a boss pill with the
   hint “Bump two fuse axolotls together to burst them!” plus an amber HUD `Boss`/`K left` mode.
 - **Closed-tank tilt physics** — deterministic physics with gravity that swings a full 360°
-  (roll ±60°, pitch from steep-down to straight-up), compound-circle silhouettes (teardrop eggs,
-  lens Golden, crescent Wild, teardrop Piebald, tall capsule Silver, wide ellipse Mosaic, upright
-  oval Emperor), four walls and a lid, friction, stacking, bounce and merge cascades on a fixed
+  (roll ±60°, pitch from steep-down to straight-up), compound-circle silhouettes (teardrop-eyed
+  egg, horizontal segmented Golden and Mosaic, crescent Wild, diagonal Piebald and Emperor, tall
+  vertical Silver), four walls and a lid, friction, stacking, bounce and merge cascades on a fixed
   1/120 s timestep with a 24-iteration solver. Merges pop the new axolotl and shove neighbours
   with a deterministic shockwave. No physics library.
 - **Procedural art and sound** — every axolotl, the tank, bubbles, particles, score pops, rings
   and screen shake are generated at runtime on canvas. Synth blips use Web Audio, start only
-  after a gesture, and honour a persistent mute preference. Static scene and body/head art are cached
-  in offscreen canvases; limb sprites are reused as rotated cut-outs and the water stays live.
+  after a gesture, and honour a persistent mute preference. The static scene and head art are
+  cached in offscreen canvases; body-segment, limb, gill and tail sprites are reused as rotated
+  joint-local cut-outs and the water and tail fin stay live.
 - **Phone-first compact layout** that also works on 320×568 screens and desktop. The header is a
   single Score / Best / Next batch + `#N` badge / Menu row, the playfield scales up over a
   reserved 40 px thumb margin, and overlays are real modal dialogs with an inert background,
@@ -290,10 +291,11 @@ node tools/simulate.mjs --verbose
 ```
 
 Example run (`--games 25 --seed review`, bot `tumble-v3`): **25/25 finished, 0 failures**, time
-median 288.7 s (167.7–359.9), score median 4,628 (2,045–6,669), batches median 45 (25–60), boss
-waves median 9 (5–12), merges median 422 (192–583), top tiers Piebald 12 / Silver 10 / Glow 3,
-endings **overfill 21 / boss timeout 4**. Physics and tier silhouettes are identical to the
-original Fruit Jumble balance, so these numbers match its baseline.
+median 273.2 s (173–399.6), score median 4,141 (1,559–7,060), batches median 40 (20–60), boss
+waves median 8 (4–12), merges median 371 (154–606), top tiers Silver 12 / Piebald 8 / Glow 5,
+endings **overfill 17 / boss timeout 8**. The compound collision silhouettes were deliberately
+updated to match the segmented lizard bodies (see `docs/REVIEWS.md` Round 4), so this baseline
+differs from the earlier Fruit Jumble-derived numbers.
 
 It reports game length, score, batches, boss waves, merges, top tiers, failures, ending reasons
 (`overReason`) and sanity problems. `node tools/probe.mjs --seed review-3 --verbose` replays one
@@ -312,8 +314,8 @@ node tools/replay.mjs --write-fixture tests/fixtures/smoke-replay.json --seed fi
 ```
 
 The committed fixture (bot `tumble-v3`, seed `fixture-smoke-1`) currently ends `over`
-(`overReason=overfill`) at 239.6583 s (28,759 steps), 40 batches, 8 boss waves, 360 merges,
-score 4,089, top Piebald axolotl, 38 bodies, 459 tilt actions, `stateHash=cyrb53:12c75b9ca1cbdb`.
+(`overReason=overfill`) at 235.1 s (28,212 steps), 39 batches, 7 boss waves, 351 merges,
+score 3,899, top Piebald axolotl, 44 bodies, 426 tilt actions, `stateHash=cyrb53:1fb1b3230f2ab5`.
 
 ## Project layout
 
@@ -328,7 +330,7 @@ axolotl_blender/
     js/engine.js             deterministic tilt gravity, closed-tank physics, batches, early dump, boss waves/bursts, merges, scoring, waterline timer
     js/fx.js                 cosmetic bubbles/particles, scale pops, rings, popups, shake (outside the engine)
     js/audio.js              zero-asset Web Audio blips
-    js/render.js             canvas renderer: aquarium tank, 13 full-body morphs, fuse axolotl, jointed ragdoll rigs, water animation, previews
+    js/render.js             canvas renderer: aquarium tank, 13 segmented-lizard morphs, fuse axolotl, jointed ragdoll rigs, water animation, previews
     js/debug.js              on-demand debug inspector panel + window.__axolotlBlender wiring
     js/main.js               app loop, tilt input (sensor/drag/keys), HUD/DOM, dialogs, feedback, persistence, debug API
   tools/
@@ -406,19 +408,21 @@ axolotl_blender/
 - Motion sensors on mobile usually require HTTPS (or localhost); opening `index.html` from
   `file://` on a phone may disable orientation events, leaving drag and keyboard tilting.
 - Physics is 2D shape-approximated: each morph is a union of 1–9 collision circles matching its
-  overall silhouette. The long segmented lizard art fits those existing silhouettes: the five
-  single-circle stages (Hatchling, Pink, Melanoid, Copper, Glow) coil a long diagonal/curled body
-  inside the circle, while the fatter compound shapes (Piebald teardrop, Silver capsule, Mosaic
-  wide ellipse, Emperor oval) coil a chunkier segmented body to fill the shape. Spin rotates the
-  rigid collision circles while the drawn spine, head and tail flex cosmetically, so limbs and
-  tail tips may extend outside the collision body. Contacts apply linear impulses plus
-  deterministic spin nudges (no torque-coupled angular solver). Stacked axolotls settle with
+  overall silhouette. The compound stages follow the segmented lizard bodies: Golden and Mosaic
+  are horizontal eight-circle chains, Piebald and Emperor diagonal eight-circle chains, Silver a
+  tall vertical eight-circle chain, and Wild the nine-circle crescent. The five single-circle
+  stages (Hatchling, Pink, Melanoid, Copper, Glow) stay simple circles: the Hatchling is a round
+  larva, and the four larger circle stages curl their long segmented bodies inside the circle.
+  Spin rotates the rigid collision circles while the drawn spine, head and tail flex cosmetically,
+  so limbs and tail tips may extend outside the collision body. Contacts apply linear impulses
+  plus deterministic spin nudges (no torque-coupled angular solver). Stacked axolotls settle with
   minor residual overlap/slop by design. Feathery gills, jointed limbs, body links and tails are
   decorative and do not collide, so they may overlap neighbours during vigorous tumbling.
-- Ragdoll joints are cosmetic chain springs without self-collision, joint limits or damping
-  against neighbours; at very high spin or after a hard bounce a body link, head, limb, gill or
-  tail link can swing far from rest before settling, so the segmented spine or tail may briefly
-  curl across itself or a neighbour. The collision shape stays rigid while the drawn spine bends.
+- Ragdoll joints are cosmetic chain springs without self-collision or neighbour damping. Body,
+  tail and limb joints have soft angular limits (about 37° per body link, 43° per tail link and
+  52° per limb joint) so the spine and tail flop and bend freely without folding into knots, but
+  they can still swing across the body or a neighbour during a violent bounce. The collision
+  shape stays rigid while the drawn spine bends.
 - On phones the boss and danger pills float over the top of the tank hood (and the very top of
   the air band) rather than below it; they never block touch input, but they can briefly cover a
   freshly spawned axolotl's gills as it drops in.

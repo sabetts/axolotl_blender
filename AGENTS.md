@@ -104,11 +104,13 @@ Every module attaches to `globalThis.AxolotlBlender`.
   `egg, eyedegg, hatchling, leucistic, golden, wild, melanoid, copper, glow, piebald, silver,
   mosaic, emperor`.
 - Collision silhouettes (`tiers.SHAPES`): single centred circles for Egg, Hatchling, Pink
-  axolotl, Melanoid, Copper, Glow; compound circles for Eyed egg (3), Golden (5), Wild (9),
-  Piebald (2), Silver (7), Mosaic (7), Emperor (7). Torso art must match these extents
-  (0.94–1.22× sideways/below, decorative top ≤1.35R); compound collision coverage ≥93% by art;
-  decorative art outside the union ≤30% of the in-bounds footprint. The E2E silhouette audit
-  enforces this.
+  axolotl, Melanoid, Copper, Glow; compound circles for Eyed egg (3), Golden (8 horizontal
+  segmented chain), Wild (9 crescent), Piebald (8 diagonal chain), Silver (8 tall vertical chain),
+  Mosaic (8 horizontal chain), Emperor (8 diagonal chain). Core body/head art must match these
+  extents (0.94–1.22× sideways/below, decorative top ≤1.35R); compound collision coverage ≥93%
+  by art; decorative art outside the union ≤30% of the in-bounds footprint. The E2E silhouette
+  audit enforces this. These five compound shapes were deliberately updated with the segmented
+  lizard redesign; the fixture and simulator baseline were regenerated accordingly.
 - `render.WORLD_BOTTOM_MARGIN = 40` CSS px stays reserved below the fitted world; a thumb there
   must not tilt the tank.
 - `index.html` is generated and **committed**. Every commit that changes `src/` or
@@ -152,44 +154,51 @@ Every module attaches to `globalThis.AxolotlBlender`.
 - Egg and Eyed egg draw only their egg-jelly torso; Hatchling onward are jointed, multi-segment
   lizard axolotls. Art geometry lives in `LIZARD` (`src/js/render.js`): each morph defines
   `head`/`neck`, an 8-point rest skeleton `points` (3 body links `P0→P1→P2→P3` + 4 tail links
-  `P3→P4→P5→P6→P7`), `bodyWidths` (3), `tailWidths` (4), `gills`, and two `arms` + two `legs`
-  attach specs (`seg`, `along`, `side`, optional `rest`/`len`/`width`). `getArtSpec` derives
-  per-link rest angles/lengths (`makeSpine`), and `buildLizardRig` derives body/tail chains and
-  limb roots/attach metadata from the same skeleton so art and physics stay aligned.
-  Hatchling keeps round larva proportions and stubby limbs; Pink/Melanoid/Copper/Glow are long
-  diagonal segmented lizards curled inside their circle silhouette; Golden is a serpentine
-  profile swimmer with a raised finned tail inside the lens; Wild is a segmented olive crescent
-  with head left and finned tail curling out right; Piebald, Silver, Mosaic and Emperor coil
-  chunkier segmented bodies to fill their teardrop/capsule/wide-ellipse/oval silhouettes, with
-  wide heads and crown/gills/patterns preserving morph identity. Each body segment is a rounded
-  capsule painted with morph-specific pattern detail (`drawBodySegment`/`paintSegmentDetail`);
-  tails are 4 tapering capsules plus a live outer-side fin membrane and tip fluke (`drawTail`,
-  first tail link trims its root cap so no ink arc shows on the body). Draw order in
-  `drawRiggedBody`: gills (behind, in head-local frame), arms, legs (rooted on moving body
-  segments, tucked behind the body rim), body segments front→back, tail from the body end, head
-  on its neck joint on top. `drawTorso` only draws Egg/Eyed egg jelly; `drawHead` dispatches
-  upright/golden/wild/boss head art. `drawBossAxolotl` draws the fuse axolotl (geometry from
-  `CONFIG.BOSS_TIER`, normally tier 3: dark violet segments and head, cyan fissures,
-  magenta/cyan gills, slit-pupil yellow eyes, jagged grin, aura) and must stay distinct from the
-  normal Pink axolotl.
+  `P3→P4→P5→P6→P7`), `bodyWidths` (3), `tailWidths` (4), `gills`, two `arms` + two `legs` attach
+  specs (`seg`, `along`, `side`, optional `rest`/`len`/`width`/`sideFrac`), and optionally
+  `limbsFront`. `getArtSpec` derives per-link rest angles/lengths (`makeSpine`), and
+  `buildLizardRig` derives body/tail chains and limb roots/attach metadata from the same skeleton
+  so art and physics stay aligned. Hatchling keeps round larva proportions with a visible curled
+  segmented body and stubby limbs; Pink/Melanoid/Copper/Glow are long diagonal segmented lizards
+  curled inside their circle silhouette; Golden is a long horizontal profile swimmer with big
+  readable eyes and a trailing finned tail; Wild is a segmented olive crescent with head left and
+  finned tail curling out right; Piebald is a diagonal patchwork lizard, Silver a tall vertical
+  silver lizard, Mosaic a long horizontal tiled lizard, and Emperor a long diagonal violet lizard
+  with crown. Their rest spines are gently curved (adjacent body links under ~37°), with the tail
+  doing the remaining curl. Each body segment is a rounded capsule painted with morph-specific
+  pattern detail (`drawBodySegment`/`paintSegmentDetail`); tails are 4 tapering capsules plus a
+  live outer-side fin membrane and tip fluke drawn behind the spine (`drawTail`, first tail link
+  trims its root cap so no ink arc shows on the body). Draw order in `drawRiggedBody`: gills
+  (behind, in head-local frame), arms and legs (rooted on moving body segments; behind the body
+  rim on circle/crescent morphs, in front on Golden/Piebald/Silver/Mosaic/Emperor via
+  `limbsFront` so they stay visible), body segments front→back, tail from the body end, head on
+  its neck joint on top. `drawTorso` only draws Egg/Eyed egg jelly; `drawHead` dispatches
+  upright/golden/wild head art (boss uses `drawBossHead`). `drawBossAxolotl` draws the fuse
+  axolotl (geometry from `bossTierIndex()`, normally tier 3: dark violet segments and head, cyan
+  fissures, magenta/cyan gills, slit-pupil yellow eyes, jagged grin, aura) and must stay distinct
+  from the normal Pink axolotl.
 - Ragdoll: every hatched rig (Hatchling onward; Egg and Eyed egg have none) has a springy neck
   joint (rest `-π/2`), 6 gills (or the one-sided Golden/Wild trio) parented to the head, a
   3-link body chain, two 2-joint arm chains (shoulder/elbow), two 2-joint leg chains
   (hip/knee), and a 4-link tail chain. Each joint is a damped pendulum in world-angle space:
-  `acc = -k*wrap(pos - parentTarget) - c*(vel - parentVel) + grav*(E_y*cos(pos) - E_x*sin(pos))`,
-  where body/limb roots target `body.angle + rest` with `body.spin`, children target
+  `acc = -k*wrap(clamp(pos - parentTarget)) - c*(vel - parentVel) + grav*(E_y*cos(pos) - E_x*sin(pos))`,
+  where body roots target `body.angle + rest` with `body.spin`, limb roots target their attached
+  body link (`pose.bp[seg] + (rest - bodySeg.rest)`) with that link's velocity, children target
   `parentPos + (rest - parentRest)` with `parentVel`, gills target `headOrient + rest` with
   `headVel` (`headOrient = headPos + π/2`), and the tail root targets the last body joint
   `bodyLastPos + (tail.rest - bodyLast.rest)` with `bodyLastVel`. Springs: head
-  `k=78,c=4.2,grav=5`; gills `k=30,c=2.0,grav=26`; upper limbs `k=46,c=2.6,grav=30`; lower
-  limbs `k=34,c=2.4,grav=34`; body links `k=48,c=4.8,grav=10` (`k×0.85,c×0.9,grav×0.85` for
-  links 2–3); tail links `k=24,c=3.0,grav=18` (`k×0.85,c×0.85,grav×0.8` for links 2–4).
-  Limb roots follow their attached body segment when the spine bends (dynamic attach point from
-  `seg`/`along`/`side`). Effective gravity is `gravityDir - 1.5*clamp(accel/GRAVITY)` in g units
-  clamped to 3.2g. Advance with `state.time` deltas clamped to 50 ms (two substeps above
-  ~14 ms); initialise new bodies at rest (`pos = angle + rest`, `vel = spin`); prune stale ids;
-  clear on time reset/new game; skip simulation and draw rest angles under reduced motion.
-  `getRagdollDebug()` may be exposed for tests only via the debug hook.
+  `k=78,c=4.2,grav=5`; gills `k=30,c=2.0,grav=26`; upper limbs `k=48,c=3.0,grav=24`; lower
+  limbs `k=38,c=2.8,grav=26`; body links `k=64,c=7.0,grav=10` (`k×0.85,c×0.9,grav×0.85` for
+  links 2–3); tail links `k=36,c=4.8,grav=13` (`k×0.85,c×0.85,grav×0.8` for links 2–4).
+  Joint limits: body links clamp to ±0.65 rad from their parent rest bend, tail links ±0.75 rad,
+  and arm/leg joints ±0.9 rad (`seg.limit`, applied to the error and to the integrated angle,
+  damping velocity to the parent at the hard stop). Limb roots follow their attached body
+  segment's flopped position/orientation (`seg`/`along`/`side`) so limbs rotate with the spine.
+  Effective gravity is `gravityDir - 1.5*clamp(accel/GRAVITY)` in g units clamped to 3.2g.
+  Advance with `state.time` deltas clamped to 50 ms (two substeps above ~14 ms); initialise new
+  bodies at rest (`pos = angle + rest`, `vel = spin`); prune stale ids; clear on time reset/new
+  game; skip simulation and draw rest angles under reduced motion. `getRagdollDebug()` may be
+  exposed for tests only via the debug hook.
 - Static backdrop/tank and head sprites are cached offscreen per view/resolution (`1.25R`
   half-size, `coreCache` capped at 64 entries). Body-segment (`b0..b2`), gill (`g0..`),
   arm/leg-segment and tail-segment (`t0..t3`) sprites are cached as joint-local sprites per
@@ -216,11 +225,12 @@ Every module attaches to `globalThis.AxolotlBlender`.
   GitHub Pages (`pages: write`, `id-token: write`, serialized on the `pages` concurrency group);
   PRs only verify. Keep the title assertion and payload checks if the template changes.
 - `tools/simulate.mjs` must fail non-zero on non-terminating or insane games. Current baseline
-  (`--games 25 --seed review`): 25/25 finished, 0 failures, median time 288.7 s, score 4,628,
-  batches 45, boss waves 9, merges 422; top tiers Piebald 12 / Silver 10 / Glow 3; endings
-  overfill 21 / boss 4. Fixture `tests/fixtures/smoke-replay.json` ends overfill at 239.6583 s
-  (28,759 steps), 40 batches, 8 boss waves, 360 merges, score 4,089, top Piebald, stateHash
-  `cyrb53:12c75b9ca1cbdb`. Regenerate only for intentional engine/bot changes and explain why.
+  (`--games 25 --seed review`, after the Round 4 segmented-lizard silhouette change): 25/25
+  finished, 0 failures, median time 273.2 s, score 4,141, batches 40, boss waves 8, merges 371;
+  top tiers Silver 12 / Piebald 8 / Glow 5; endings overfill 17 / boss 8. Fixture
+  `tests/fixtures/smoke-replay.json` ends overfill at 235.1 s (28,212 steps), 39 batches, 7 boss
+  waves, 351 merges, score 3,899, top Piebald, stateHash `cyrb53:1fb1b3230f2ab5`. Regenerate only
+  for intentional engine/bot changes and explain why.
 - Keep `README.md`, `AGENTS.md`, `docs/RULES.md`, `docs/TESTING.md` and `tools/README.md` in sync
   with code. Record independent review rounds in `docs/REVIEWS.md`.
 

@@ -24,15 +24,15 @@ to burst them before their timer runs out.
 | 1 | `eyedegg` | Eyed egg | 19 | 3-circle teardrop | 1 | 26% |
 | 2 | `hatchling` | Hatchling | 25 | circle | 3 | 19% |
 | 3 | `leucistic` | Pink axolotl | 32 | circle | 6 | 13% |
-| 4 | `golden` | Golden axolotl | 40 | 5-circle lens | 10 | 8% |
+| 4 | `golden` | Golden axolotl | 40 | 8-circle horizontal lizard | 10 | 8% |
 | 5 | `wild` | Wild axolotl | 48 | 9-circle crescent | 15 | merge only |
 | 6 | `melanoid` | Melanoid | 57 | circle | 21 | merge only |
 | 7 | `copper` | Copper axolotl | 67 | circle | 28 | merge only |
 | 8 | `glow` | Glow axolotl | 78 | circle | 36 | merge only |
-| 9 | `piebald` | Piebald axolotl | 90 | 2-circle teardrop | 45 | merge only |
-| 10 | `silver` | Silver axolotl | 102 | 7-circle capsule | 55 | merge only |
-| 11 | `mosaic` | Mosaic axolotl | 115 | 7-circle wide ellipse | 66 | merge only |
-| 12 | `emperor` | Emperor axolotl | 124 | 7-circle upright oval | 78 | merge only |
+| 9 | `piebald` | Piebald axolotl | 90 | 8-circle diagonal lizard | 45 | merge only |
+| 10 | `silver` | Silver axolotl | 102 | 8-circle vertical lizard | 55 | merge only |
+| 11 | `mosaic` | Mosaic axolotl | 115 | 8-circle horizontal lizard | 66 | merge only |
+| 12 | `emperor` | Emperor axolotl | 124 | 8-circle diagonal lizard | 78 | merge only |
 
 - Radii strictly increase. Merge score for producing tier `t` is `t * (t + 1) / 2`; tier 0 is
   never produced by a merge.
@@ -52,12 +52,15 @@ tiers are compound and use the general solver path.
 | Tier | Circles | Extents (in units of `r`) |
 |---|---:|---|
 | Eyed egg | 3 | x ±0.94, y −0.80…+0.88 |
-| Golden axolotl | 5 | x ±0.88, y ±0.60 |
+| Golden axolotl | 8 | x −1.12…+1.55, y −0.34…+0.38 |
 | Wild axolotl | 9 | x ±1.21, y −0.53…+0.70 |
-| Piebald axolotl | 2 | x ±0.73, y −0.92…+0.97 |
-| Silver axolotl | 7 | x ±0.58, y ±0.82 |
-| Mosaic axolotl | 7 | x ±1.14, y ±0.84 |
-| Emperor axolotl | 7 | x ±0.80, y ±0.92 |
+| Piebald axolotl | 8 | x −1.10…+1.285, y −0.68…+0.57 |
+| Silver axolotl | 8 | x ±0.38, y −1.06…+1.145 |
+| Mosaic axolotl | 8 | x −1.16…+1.605, y ±0.40 |
+| Emperor axolotl | 8 | x −1.02…+1.37, y −0.94…+0.95 |
+
+The five compound lizard shapes were updated in Round 4 to follow the segmented bodies
+(previous blob silhouettes removed); fixture and simulator baselines were regenerated.
 
 Gills, jointed limbs, tails and fins, egg jelly, freckles and the Emperor's crown are
 **decorative**: they are drawn outside or over the collision silhouette and never collide.
@@ -261,17 +264,18 @@ one-frame bob never flashes the warning; the engine timer itself starts immediat
     segmented lizards (segmented spine curving down-right, tail curling up at the tip, bright
     fin membrane) curled inside their circle silhouette, with wider heads than their body links
     and freckles/spots/glow blobs/glints per morph.
-  - Golden axolotl: serpentine golden swimmer with a profile face on the left, a wavy segmented
-    body filling the lens silhouette, two forward arms, two rear legs and a raised finned tail.
+  - Golden axolotl: long horizontal ruby-eyed swimmer with a big readable 3/4 face on the left,
+    a gently curved segmented body, two arms + two legs in front, and a trailing finned tail.
   - Wild axolotl: segmented olive swimmer following the crescent silhouette, profile head on
     the left lobe, side arms and legs below the curve, and a finned tail curling out past the
     right horn.
-  - Piebald axolotl, Silver axolotl, Mosaic axolotl and Emperor axolotl coil a chunky segmented
-    body through the teardrop, capsule, wide ellipse and upright oval silhouettes respectively
-    (pink/charcoal patches; silver-blue shimmer/scale arcs; mosaic tiles across every segment;
-    violet sheen/stars with gold gills and crown), with arms/legs tucked along the coil and a
-    finned tail wrapping the outer edge. Each segment has a visible outline/crease so the body
-    reads as linked pieces, not a blob.
+  - Piebald axolotl is a diagonal patchwork segmented lizard (head upper-left, tail curling
+    up-right) filling its own diagonal chain silhouette; Silver axolotl is a tall vertical
+    silver-blue segmented lizard with scale shimmer; Mosaic axolotl is a long horizontal tiled
+    lizard; Emperor axolotl is a long diagonal violet lizard with crown and gold gills. Each
+    rest spine is gently curved (adjacent body links under ~37°), and each segment has a visible
+    outline/crease so the body clearly reads as linked pieces; limbs are drawn in front
+    (`limbsFront`) on these five morphs so the little arms and legs stay visible.
   - `drawTorso(ctx, tier, R, s)` only draws Egg/Eyed egg jelly; `drawHead(ctx, tier, R, s)`
     dispatches upright/golden/wild heads. `drawBodySegment`/`paintSegmentDetail` draw each body
     capsule; `drawTail` draws 4 tapering tail capsules plus a live outer-side fin membrane and
@@ -285,29 +289,33 @@ one-frame bob never flashes the warning; the engine timer itself starts immediat
   one-sided Golden and Wild trio) parented to the head, **3 articulated body links**, two 2-joint
   arm chains, two 2-joint leg chains and a **4-link tail** continuing from the last body link.
   Each joint is a damped pendulum in **world angle space**:
-  `acc = -k*wrap(pos - parentTarget) - c*(vel - parentVel) + grav*(E_y*cos(pos) - E_x*sin(pos))`.
-  Body roots and limb roots target `body.angle + rest` with `body.spin`; children target
-  `parentPos + (rest - parentRest)` with the parent joint's velocity, so spine links, elbows,
-  knees and tail links bend freely while following their parent. Gills target
+  `acc = -k*wrap(clamp(pos - parentTarget)) - c*(vel - parentVel) + grav*(E_y*cos(pos) - E_x*sin(pos))`.
+  Body roots target `body.angle + rest` with `body.spin`; limb roots target their attached body
+  link (`pose.bp[seg] + (rest - bodySeg.rest)`) with that link's velocity; children target
+  `parentPos + (rest - parentRest)` with the parent joint's velocity. Gills target
   `headOrient + rest` with the head's angular velocity (`headOrient = headPos + π/2`). The tail
-  root targets the last body joint: `bodyLastPos + (tail.rest - bodyLast.rest)` with
+  root targets the last body link: `bodyLastPos + (tail.rest - bodyLast.rest)` with
   `bodyLastVel`. The head angle points up at rest (`-π/2`). Springs: head `k=78, c=4.2, grav=5`;
-  gills `k=30, c=2.0, grav=26`; upper limb joints `k=46, c=2.6, grav=30`; lower limb joints
-  `k=34, c=2.4, grav=34`; body links `k=48, c=4.8, grav=10` (links 2–3 scaled
-  `k×0.85, c×0.9, grav×0.85`); tail links `k=24, c=3.0, grav=18` (links 2–4 scaled
-  `k×0.85, c×0.85, grav×0.8`). Effective gravity is
+  gills `k=30, c=2.0, grav=26`; upper limb joints `k=48, c=3.0, grav=24`; lower limb joints
+  `k=38, c=2.8, grav=26`; body links `k=64, c=7.0, grav=10` (links 2–3 scaled
+  `k×0.85, c×0.9, grav×0.85`); tail links `k=36, c=4.8, grav=13` (links 2–4 scaled
+  `k×0.85, c×0.85, grav×0.8`). Joint limits: body links ±0.65 rad, tail links ±0.75 rad, arm/leg
+  joints ±0.9 rad; the error is clamped before the spring and the integrated angle is hard-clamped
+  to the same limit (velocity damped to the parent at the stop), so the spine flops naturally
+  without folding into a knot. Effective gravity is
   `E = gravityDir(tilt) − 1.5·clamp(bodyAccel / GRAVITY)` in g units, clamped to 3.2 g, so
   falling, bounces, merge pops and tilts fling the body, limbs and tail. Limb roots are dynamic:
-  they follow their attached body segment's flopped position/orientation
-  (`seg`/`along`/`side`). The simulation advances by `state.time` deltas inside the renderer
-  (max 0.05 s per frame, two substeps when the delta is large), lives in a `Map` keyed by body
-  id, initialises fresh at rest for newborn bodies, drops entries when bodies disappear and
-  resets on a new game. Reduced motion skips the sim and draws all joints at rest angles.
-  `renderer.getRagdollDebug()` (wired to `__axolotlBlender.ragdoll()` in debug mode) exposes
-  world angles (`head`, `gills`, `body`, flattened `arms`/`legs`, `tail`) plus matching rest
-  angles, and is cosmetic only. Every hatched rig's tail art reaches past its collision
-  silhouette on at least one side. Draw order: gills behind, arms, legs, body segments
-  front→back, tail from the body end, head on top.
+  they follow their attached body link's flopped position/orientation (`seg`/`along`/`side`).
+  The simulation advances by `state.time` deltas inside the renderer (max 0.05 s per frame, two
+  substeps when the delta is large), lives in a `Map` keyed by body id, initialises fresh at
+  rest for newborn bodies, drops entries when bodies disappear and resets on a new game. Reduced
+  motion skips the sim and draws all joints at rest angles. `renderer.getRagdollDebug()` (wired
+  to `__axolotlBlender.ragdoll()` in debug mode) exposes world angles (`head`, `gills`, `body`,
+  flattened `arms`/`legs`, `tail`) plus matching rest angles, and is cosmetic only. Every
+  hatched rig's tail art reaches past its collision silhouette on at least one side. Draw order:
+  gills behind, arms/legs (behind the body on circle/crescent morphs, in front via `limbsFront`
+  on Golden/Piebald/Silver/Mosaic/Emperor), body segments front→back, tail from the body end,
+  head on top.
 - **Clipping**: water, danger wash/line, bodies and FX are all clipped to the rounded tank
   interior (glass to glass, lid to floor), so decorative gills/limbs/tails pressed against a
   wall tuck behind the side frame instead of painting over it.
@@ -325,8 +333,8 @@ one-frame bob never flashes the warning; the engine timer itself starts immediat
   membrane/fluke stays live because it spans all four tail links); the limb cache is cleared
   with the scene cache and bounded at 480 entries. Preview canvases (start ladder, menu fuse
   preview, menu waterline legend, results biggest morph) draw the full axolotl dynamically at
-  rest; the result thumbnail uses a 0.33 sizing factor so the widest Wild/Mosaic limbs and tails
-  never clip. Under reduced motion appendages are still drawn, at their rest angles, with no
+  rest; the result thumbnail uses a 0.28 sizing factor so the widest Golden/Mosaic limbs and
+  tails never clip. Under reduced motion appendages are still drawn, at their rest angles, with no
   simulation.
 - **Collision audit**: the E2E silhouette test rasterises `drawAxolotl` for every tier and
   enforces the extents/coverage allowances listed under Collision silhouettes.

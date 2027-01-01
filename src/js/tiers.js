@@ -33,9 +33,10 @@
   ]);
 
   // Collision silhouettes: each tier is a union of circles (in world units) whose extents match
-  // the drawn body. Offsets rotate with the body angle. Eggs, hatchlings and the classic round
-  // morphs are circles; the larger morphs have their own silhouettes (a stretched swimmer, a
-  // curled wild type, an upright teardrop, a tall capsule, a wide loaf and the Emperor's oval).
+  // the drawn body. Offsets rotate with the body angle. Eggs, hatchlings and the five round
+  // morphs are single circles; the compound stages follow their segmented lizard bodies (Golden
+  // and Mosaic horizontal swimmers, Wild's crescent, Piebald and Emperor diagonal lizards and
+  // Silver's tall vertical chain).
   const SHAPES = Object.freeze(
     LIST.map((t) => {
       const R = t.r;
@@ -49,13 +50,16 @@
           { x: 0, y: R * 0.4, r: R * 0.48 }
         ];
       } else if (t.id === 'golden') {
-        // Long lens-shaped swimmer: half-width 0.88R, half-height 0.60R.
+        // Horizontal segmented swimmer: a slim eight-circle chain from head to tail.
         circles = [
-          { x: -R * 0.7, y: 0, r: R * 0.18 },
-          { x: -R * 0.4, y: 0, r: R * 0.48 },
-          { x: 0, y: 0, r: R * 0.6 },
-          { x: R * 0.4, y: 0, r: R * 0.48 },
-          { x: R * 0.7, y: 0, r: R * 0.18 }
+          { x: -R * 0.78, y: 0, r: R * 0.34 },
+          { x: -R * 0.3, y: -R * 0.02, r: R * 0.28 },
+          { x: R * 0.1, y: R * 0.03, r: R * 0.31 },
+          { x: R * 0.5, y: R * 0.07, r: R * 0.31 },
+          { x: R * 0.82, y: R * 0.05, r: R * 0.22 },
+          { x: R * 1.08, y: -R * 0.02, r: R * 0.16 },
+          { x: R * 1.3, y: -R * 0.11, r: R * 0.11 },
+          { x: R * 1.48, y: -R * 0.21, r: R * 0.07 }
         ];
       } else if (t.id === 'wild') {
         // Curled wild type: a smile-shaped crescent approximated by nine circles along the arc.
@@ -72,43 +76,52 @@
           { x: R * 1.083, y: -R * 0.403, r: R * 0.127 }
         ];
       } else if (t.id === 'piebald') {
-        // Upright teardrop: narrow head above a broad belly.
+        // Diagonal segmented patchwork lizard: head upper-left, tail curling right.
         circles = [
-          { x: 0, y: -R * 0.4, r: R * 0.52 },
-          { x: 0, y: R * 0.24, r: R * 0.73 }
+          { x: -R * 0.72, y: -R * 0.3, r: R * 0.38 },
+          { x: -R * 0.27, y: -R * 0.05, r: R * 0.27 },
+          { x: R * 0.04, y: R * 0.11, r: R * 0.29 },
+          { x: R * 0.36, y: R * 0.2, r: R * 0.27 },
+          { x: R * 0.62, y: R * 0.35, r: R * 0.18 },
+          { x: R * 0.86, y: R * 0.44, r: R * 0.13 },
+          { x: R * 1.08, y: R * 0.41, r: R * 0.095 },
+          { x: R * 1.22, y: R * 0.24, r: R * 0.065 }
         ];
       } else if (t.id === 'silver') {
-        // Tall rounded capsule: half-width 0.58R, half-height 0.82R.
+        // Tall slender segmented lizard: vertical S-curved eight-circle chain.
         circles = [
-          { x: 0, y: -R * 0.54, r: R * 0.28 },
-          { x: -R * 0.3, y: -R * 0.54, r: R * 0.28 },
-          { x: R * 0.3, y: -R * 0.54, r: R * 0.28 },
-          { x: 0, y: 0, r: R * 0.58 },
-          { x: 0, y: R * 0.54, r: R * 0.28 },
-          { x: -R * 0.3, y: R * 0.54, r: R * 0.28 },
-          { x: R * 0.3, y: R * 0.54, r: R * 0.28 }
+          { x: 0, y: -R * 0.68, r: R * 0.38 },
+          { x: R * 0.06, y: -R * 0.28, r: R * 0.24 },
+          { x: R * 0.04, y: R * 0.06, r: R * 0.26 },
+          { x: 0, y: R * 0.38, r: R * 0.24 },
+          { x: R * 0.12, y: R * 0.68, r: R * 0.16 },
+          { x: R * 0.1, y: R * 0.9, r: R * 0.11 },
+          { x: -R * 0.06, y: R * 1.06, r: R * 0.085 },
+          { x: -R * 0.26, y: R * 1.02, r: R * 0.06 }
         ];
       } else if (t.id === 'mosaic') {
-        // Wide loaf: half-width 1.14R, half-height 0.84R.
+        // Long horizontal mosaic lizard: wide wavy eight-circle chain.
         circles = [
-          { x: -R * 0.52, y: 0, r: R * 0.62 },
-          { x: 0, y: 0, r: R * 0.84 },
-          { x: R * 0.52, y: 0, r: R * 0.62 },
-          { x: -R * 0.5, y: -R * 0.47, r: R * 0.3 },
-          { x: -R * 0.5, y: R * 0.47, r: R * 0.3 },
-          { x: R * 0.5, y: -R * 0.47, r: R * 0.3 },
-          { x: R * 0.5, y: R * 0.47, r: R * 0.3 }
+          { x: -R * 0.78, y: -R * 0.02, r: R * 0.38 },
+          { x: -R * 0.32, y: R * 0.03, r: R * 0.3 },
+          { x: R * 0.08, y: R * 0.05, r: R * 0.35 },
+          { x: R * 0.48, y: -R * 0.02, r: R * 0.31 },
+          { x: R * 0.8, y: -R * 0.01, r: R * 0.21 },
+          { x: R * 1.08, y: R * 0.09, r: R * 0.16 },
+          { x: R * 1.33, y: R * 0.09, r: R * 0.11 },
+          { x: R * 1.53, y: -R * 0.04, r: R * 0.075 }
         ];
       } else if (t.id === 'emperor') {
-        // Upright oval: half-width 0.80R, half-height 0.92R.
+        // Diagonal imperial lizard: long segmented chain from crowned head to curled tail.
         circles = [
-          { x: 0, y: -R * 0.3, r: R * 0.62 },
-          { x: 0, y: 0, r: R * 0.8 },
-          { x: 0, y: R * 0.3, r: R * 0.62 },
-          { x: -R * 0.4, y: -R * 0.48, r: R * 0.3 },
-          { x: -R * 0.4, y: R * 0.48, r: R * 0.3 },
-          { x: R * 0.4, y: -R * 0.48, r: R * 0.3 },
-          { x: R * 0.4, y: R * 0.48, r: R * 0.3 }
+          { x: -R * 0.62, y: -R * 0.54, r: R * 0.4 },
+          { x: -R * 0.19, y: -R * 0.2, r: R * 0.27 },
+          { x: R * 0.06, y: R * 0.12, r: R * 0.29 },
+          { x: R * 0.3, y: R * 0.43, r: R * 0.27 },
+          { x: R * 0.55, y: R * 0.69, r: R * 0.19 },
+          { x: R * 0.82, y: R * 0.82, r: R * 0.13 },
+          { x: R * 1.08, y: R * 0.82, r: R * 0.095 },
+          { x: R * 1.3, y: R * 0.66, r: R * 0.07 }
         ];
       } else {
         circles = [{ x: 0, y: 0, r: R }];

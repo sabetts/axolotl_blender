@@ -234,3 +234,49 @@ Residual nits handled before the final commit:
 Consciously deferred optional test: a direct regression test for non-default `BOSS_TIER` rig/spec
 fallback (covered by inspection; changing `BOSS_TIER` is a rules change that would require its own
 fixture/simulator pass anyway).
+
+## Round 4 — long segmented lizard bodies, flopping spines and matching silhouettes
+
+User feedback on the Round 3 redesign: "axolotls don't have bulbous round bodies. they have long
+lizard-y bodies. these are still too round. the dark axolotl that looks a bit like a banana is
+closer to what i'm looking for than any others but i really would multiple segments to the body
+and tail so they flop around and they get tossed."
+
+### Initial segmented-lizard commit (5cd8074) and Round 4 reviews
+
+Commit 5cd8074 replaced each single torso sprite with a 3-link articulated body chain, a 4-link
+finned tail continuing from the last body link, limbs attached to body segments, rest skeletons
+shaped to the existing collision silhouettes, and extended the ragdoll simulation/debug
+snapshot (`body`, `restBody`) with body/tail/lower-limb lag and bend tests. Three read-only
+subagents then reviewed art/motion, code/tests/docs and UX/compliance. No code blockers were
+found, but the art reviewer marked the redesign not-ready and two code majors were raised:
+
+| Severity | Finding | Resolution |
+|---|---|---|
+| Blocker (art) | Golden, Piebald, Silver, Mosaic and Emperor still read as blobs/coils/snowmen because the round compound collision silhouettes forced the segmented bodies into 105–140° zigzag coils; Golden was a croissant with a pinprick face. | Deliberately replaced the five compound `tiers.SHAPES` with elongated segmented-lizard circle chains (Golden/Mosaic horizontal, Piebald/Emperor diagonal, Silver vertical; 8 circles each). Rebuilt those `LIZARD` rest skeletons as gentle, long spines (adjacent body links <~37°; no zigzags), thinned body widths, moved the tail to trailing curls, enlarged Golden's head/eyes for a readable face, and kept limbs visible via `limbsFront` on these five morphs. Hatchling got a smaller head so its segmented body shows below it. |
+| Blocker (art/UX) | In normal spins/tosses the spine and tail over-folded into balls/knots (up to ~180° tail bend), and the tail fin was drawn on top of segments as a flag. | Added soft/hard per-joint angular limits: body ±0.65 rad, tail ±0.75 rad, limbs ±0.9 rad, clamped both in the spring error and on the integrated angle; retuned body (`k=64,c=7.0,grav=10`) and tail (`k=36,c=4.8,grav=13`) springs; drew the fin membrane behind the tail spine and reduced bulge. E2E now asserts upper bend bounds as well as lower lag thresholds. |
+| Major (code) | Tail springs settled slowly (~7.3 s) and drooped to 2.63 rad near the old 3.0 rad test cap. | Retuned tail/body/limb springs as above; settle E2E now includes body droop and passes with a tighter 2.0 rad cap in ~6 s total (well under the 12 s timeout). |
+| Major (code) | Silhouette audit margins were razor-thin (Piebald coverage 6.96% vs 7% cap; circle-morph right extents within ~1 px of 1.22R). | New elongated compound silhouettes give coverage 0–0.8% uncovered (93.2→99.8%+ covered) and art-outside margins 18–29% vs 30%; trimmed circle tail fin reach so right extents sit ≤1.19R, giving audit headroom. |
+| Major (art/UX) | Limbs were invisible on the wide morphs and limb rest targets followed the rigid body angle instead of the attached body link; Golden's face was unreadable. | `limbsFront` draws limbs over the body on Golden/Piebald/Silver/Mosaic/Emperor; limb root simulation now uses the attached body link angle/velocity/rest bend (like the tail); Golden head enlarged (`rx=0.42,ry=0.35`) with larger eyes and clearer smile. |
+| Minor | Boss-fallback path could render nothing for non-LIZARD `BOSS_TIER`; dead legacy art helpers remained; `attach.rest: 0` falsy bug. | Added `bossTierIndex()` helper used by rig/art/preview/game draw paths; removed dead `mirrorChain`/`pairChains`/`axolotlBodyPath`/`lensPath`/`drawGoldenBody` and unused glow body constants; `attach.rest !== undefined` check. |
+| Minor | Test gaps: aggregate droop omitted body; newborn only checked tier; rig test omitted most tiers; tail bends only checked pairs 0–1/1–2; peak sampler had unreachable timeout clause. | Peak sampler now includes spine bends and tail pair 2–3 and has a hard timeout; settle droop includes body; newborn angles checked against rest; rig-count test covers every post-larva tier + boss and asserts gentle rest spine bends; upper joint-limit assertions added. |
+| Minor | Docs/review log stale for segmented design, test counts, cache sizes, silhouette table and simulator/fixture baselines. | Updated README/AGENTS/RULES/TESTING for segmented lizards, new SHAPES, joint limits, spring constants, limb-parent rule, `limbsFront`, 64-entry head cache/480 limb cache, new fixture and simulator baselines; added this Round 4 entry. |
+
+### Intentional physics-geometry change and rebaseline
+
+Changing `tiers.SHAPES` for Golden, Piebald, Silver, Mosaic and Emperor is a deliberate
+collision-geometry change needed to let the art be long and lizard-like instead of being forced
+into round blobs by the old silhouettes. Engine solver, masses, gravity, bounce, merge rules and
+simple-circle tiers are unchanged. The committed smoke fixture was regenerated
+(`fixture-smoke-1`): overfill at 235.1 s (28,212 steps), 39 batches, 7 boss waves, 351 merges,
+score 3,899, top Piebald, 44 bodies, 426 actions, `cyrb53:1fb1b3230f2ab5`. Simulator baseline
+(`--games 25 --seed review`): 25/25 finished, 0 failures, median time 273.2 s, score 4,141,
+batches 40, boss waves 8, merges 371; top tiers Silver 12 / Piebald 8 / Glow 5; endings
+overfill 17 / boss 8. Unit tests pinning the old shape counts/extents and tower helpers were
+updated to the new silhouettes (overfill towers in tests/`dangerDemo` use stable simple-circle
+stacks or an angled three-Emperor tower for the danger demo). The danger line's core stroke now
+stays strongly red at every pulse phase so the visibility audit is deterministic rather than
+phase-sensitive.
+
+Verification after fixes: `npm run check:build` pass; `npm run test:unit` 92/92; `npm run
+test:e2e` 37/37; fixture PASS; screenshots regenerated and reviewed.

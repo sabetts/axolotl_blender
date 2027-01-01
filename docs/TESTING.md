@@ -45,17 +45,19 @@ anything else; a shared `afterEach` fails any test that recorded a blocked reque
   storage keys and blocked storage, sound toggles, danger warning and debounce, same-step merge
   announcements, motion permission/fallback, reduced motion, **articulated axolotls** (peak lag
   sampled separately for the head, gills, 3-link body chain, arms, legs and 4-link tail while
-  spinning; spine, elbow, knee and tail-link bends each exceed their own threshold; limbs and
-  spine settle within a frame-rate-normalized angular-speed window; newborn pose; rig counts for
-  Hatchling, Pink, Golden, Wild and the fuse axolotl (3 body links, 4 tail links, 2×2-joint arms
-  and legs, 6 or 3 gills); reduced motion skips the sim).
+  spinning; spine, elbow, knee and tail-link bends must exceed their lower thresholds and stay
+  inside the joint-limit upper bounds; limbs/spine settle within a frame-rate-normalized
+  angular-speed window with a droop bound; newborn rest pose; rig counts for every post-larva
+  tier plus boss (3 body links, 4 tail links, 2×2-joint arms and legs, 6 or 3 gills) and gentle
+  rest spine bends (<0.7 rad per body link, Hatchling excepted as a curled larva); reduced
+  motion skips the sim).
 - `visual.spec.js` (12 tests): silhouette audit for all 13 morphs (art extents, compound
   coverage, decorative allowances — see `docs/RULES.md`), cached-limb audit (sprite-drawn gills,
   arms, legs and tails match live vector drawing per part for every morph and fuse axolotl;
   every hatched rig's tail protrudes beyond its collision silhouette), cached core
   audit (live vs cached body-link segments and head sprites at 1× and 2× pixel density for every
-  morph and the fuse axolotl), waterline
-  danger-line visibility, 390×844 screenshots (start, play, menu, boss, danger, game over),
+  morph and the fuse axolotl), waterline danger-line visibility (sampling the strongly red core
+  stroke), 390×844 screenshots (start, play, menu, boss, danger, game over),
   320×568 layout/overflow checks (start, play, menu, danger pill/debug panel, and a game-over
   pass over all 13 "Biggest axolotl" names plus a visible "New best!" badge) and a 1280×800
   desktop layout check (start + play).
@@ -123,13 +125,13 @@ Example aggregate (`node tools/simulate.mjs --games 25 --seed review`, bot `tumb
 ```text
 Axolotl Blender simulator — bot tumble-v3
 games 25  seed base "review"  finished 25/25  failures 0
-time s   min 167.7  median 288.7  mean 280.1  max 359.9
-score    min 2045  median 4628  mean 4577.2  max 6669
-batches  min 25  median 45  mean 43  max 60
-boss     min 5  median 9  mean 8.4  max 12
-merges   min 192  median 422  mean 400.2  max 583
-top tier histogram: Piebald axolotl:12  Silver axolotl:10  Glow axolotl:3
-endings  overfill:21  boss:4
+time s   min 173  median 273.2  mean 276.7  max 399.6
+score    min 1559  median 4141  mean 4386.5  max 7060
+batches  min 20  median 40  mean 41.5  max 60
+boss     min 4  median 8  mean 8.4  max 12
+merges   min 154  median 371  mean 384.2  max 606
+top tier histogram: Silver axolotl:12  Piebald axolotl:8  Glow axolotl:5
+endings  overfill:17  boss:8
 ```
 
 The simulator must finish every game and exit 0 with zero failures. `recordBotRun` sanity-checks
@@ -137,6 +139,9 @@ every step (containment, finite values, spin cap, tilt range, spawn queue/boss s
 timers), so transient corruption fails even if the final state looks clean. After intentional
 engine changes, regenerate `tests/fixtures/smoke-replay.json` (schema: exact key set, bot
 `tumble-v3`, sorted in-range actions, `expected.status === 'over'`) and note why in the commit.
+The Round 4 segmented-lizard silhouette change regenerated the fixture (new baseline:
+`overfill`, 235.1 s, 28,212 steps, 39 batches, 7 boss waves, 351 merges, score 3,899, top
+Piebald, 44 bodies, 426 actions, `cyrb53:1fb1b3230f2ab5`) and the simulator baseline.
 
 ## Conventions and tips
 

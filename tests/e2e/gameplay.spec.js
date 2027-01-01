@@ -1242,14 +1242,19 @@ test.describe('articulated axolotls', () => {
               out.tail = Math.max(out.tail, maxLag(p.tail, p.restTail, b));
               out.elbow = Math.max(out.elbow, bend(p.arms, p.restArms, 0, 1), bend(p.arms, p.restArms, 2, 3));
               out.knee = Math.max(out.knee, bend(p.legs, p.restLegs, 0, 1), bend(p.legs, p.restLegs, 2, 3));
-              out.tailBend = Math.max(out.tailBend, bend(p.tail, p.restTail, 0, 1), bend(p.tail, p.restTail, 1, 2));
+              out.tailBend = Math.max(
+                out.tailBend,
+                bend(p.tail, p.restTail, 0, 1),
+                bend(p.tail, p.restTail, 1, 2),
+                bend(p.tail, p.restTail, 2, 3)
+              );
             }
-            const elapsed = performance.now() - t0;
-            // Normal window is ~1.4 s; the hard guard guarantees resolution even if frames are
-            // heavily throttled so the test can fail on its thresholds rather than hang.
-            if (elapsed > 1400 || (elapsed > 2600 && out.gills > 0)) resolve(out);
+            if (performance.now() - t0 > 1500) resolve(out);
             else requestAnimationFrame(loop);
           };
+          // Hard timeout guard in case frames are throttled so the test fails on its thresholds
+          // rather than hanging; resolving twice is harmless.
+          setTimeout(() => resolve(out), 3000);
           requestAnimationFrame(loop);
         }),
       body.id
@@ -1264,6 +1269,9 @@ test.describe('articulated axolotls', () => {
     expect(peak.elbow, 'elbows bend relative to the upper arms').toBeGreaterThan(0.1);
     expect(peak.knee, 'knees bend relative to the thighs').toBeGreaterThan(0.1);
     expect(peak.tailBend, 'tail links bend relative to each other').toBeGreaterThan(0.1);
+    // Joint limits keep the spine and tail from folding into knots while still allowing flop.
+    expect(peak.spineBend, 'spine bend stays within joint limits').toBeLessThan(0.75);
+    expect(peak.tailBend, 'tail bend stays within joint limits').toBeLessThan(0.85);
 
     // Let the body drop, roll and come to rest on the sand. The limbs must actually stop moving
     // (a stable 350 ms window with tiny frame-to-frame change), not merely swing through rest.
@@ -1305,6 +1313,7 @@ test.describe('articulated axolotls', () => {
                     timeout: false,
                     droop: Math.max(
                       lag(p.gills, p.restGills),
+                      lag(p.body, p.restBody),
                       lag(p.arms, p.restArms),
                       lag(p.legs, p.restLegs),
                       lag(p.tail, p.restTail)
@@ -1329,7 +1338,7 @@ test.describe('articulated axolotls', () => {
     );
     expect(settled.timeout, `limbs settle within 12 s (took ${settled.ms} ms)`).toBe(false);
     expect(settled.droop, 'settled gills, legs and tail hang in a relaxed droop').toBeGreaterThan(0.1);
-    expect(settled.droop, 'settled droop stays bounded instead of folding flat').toBeLessThan(3.0);
+    expect(settled.droop, 'settled droop stays bounded instead of folding flat').toBeLessThan(2.0);
 
     // A fresh merge gives the newborn its own resting pose rather than inheriting stale limbs.
     const merged = await page.evaluate(() => {
@@ -1346,9 +1355,29 @@ test.describe('articulated axolotls', () => {
     expect(merged.bodies.length).toBe(1);
     expect(merged.bodies[0].tier).toBe(4);
     await waitFrames(page, 2);
-    const newborn = await page.evaluate((id) => window.__axolotlBlender.ragdoll().find((p) => p.id === id), merged.bodies[0].id);
+    const newbornInfo = await page.evaluate((id) => {
+      const ab = window.__axolotlBlender;
+      const body = ab.snapshot().bodies.find((x) => x.id === id);
+      const pose = ab.ragdoll().find((p) => p.id === id);
+      return { body, pose };
+    }, merged.bodies[0].id);
+    const newborn = newbornInfo.pose;
     expect(newborn).toBeTruthy();
     expect(newborn.tier).toBe(4);
+    // A merged newborn starts at its rest pose rather than inheriting stale limbs.
+    const wrapRest = (a) => {
+      let x = a % (Math.PI * 2);
+      if (x > Math.PI) x -= Math.PI * 2;
+      else if (x <= -Math.PI) x += Math.PI * 2;
+      return x;
+    };
+    const restDelta = (angles, rest) =>
+      Math.max(...angles.map((a, i) => Math.abs(wrapRest(a - (newbornInfo.body.angle + rest[i])))));
+    expect(restDelta(newborn.gills, newborn.restGills)).toBeLessThan(0.05);
+    expect(restDelta(newborn.body, newborn.restBody)).toBeLessThan(0.05);
+    expect(restDelta(newborn.arms, newborn.restArms)).toBeLessThan(0.05);
+    expect(restDelta(newborn.legs, newborn.restLegs)).toBeLessThan(0.05);
+    expect(restDelta(newborn.tail, newborn.restTail)).toBeLessThan(0.05);
     expect(errors).toEqual([]);
   });
 
@@ -1362,17 +1391,23 @@ test.describe('articulated axolotls', () => {
       ab.freeze(true);
       ab.setTilt(0, 0);
       ab.clearBodies();
-      return {
-        hatchling: ab.addAxolotl(2, 80, 220).id,
-        pink: ab.addAxolotl(3, 160, 220).id,
-        golden: ab.addAxolotl(4, 120, 300).id,
-        wild: ab.addAxolotl(5, 320, 300).id,
-        boss: ab.addBossAxolotl(224, 480).id
-      };
+      const out = {};
+      for (let tier = 2; tier < ab.tiers.length; tier++) {
+        const k = tier - 2;
+        out[ab.tiers[tier].id] = ab.addAxolotl(tier, 78 + (k % 4) * 88, 240 + Math.floor(k / 4) * 95).id;
+      }
+      out.boss = ab.addBossAxolotl(224, 540).id;
+      return out;
     });
     await waitFrames(page, 3);
     const rigs = await page.evaluate(() => window.__axolotlBlender.ragdoll());
     const byId = (id) => rigs.find((p) => p.id === id);
+    const wrapRest = (a) => {
+      let x = a % (Math.PI * 2);
+      if (x > Math.PI) x -= Math.PI * 2;
+      else if (x <= -Math.PI) x += Math.PI * 2;
+      return x;
+    };
     // Golden and Wild are drawn in profile, so they have a single fan of three gills; the fuse
     // axolotl, hatchling and upright morphs fan six. Every rig has a neck joint, two 2-joint
     // arms, two 2-joint legs and a 3-joint tail.
@@ -1394,9 +1429,15 @@ test.describe('articulated axolotls', () => {
       expect(p.restArms.length).toBe(4);
       expect(p.restLegs.length).toBe(4);
       expect(p.restTail.length).toBe(4);
-      // Body links form a curved spine, and elbows, knees and tail links are bent at rest
+      // The rest spine is a gentle lizard curve, never folded back into a ball/zigzag: adjacent
+      // body-link bends stay under ~40 degrees. Elbows, knees and tail links are bent at rest
       // rather than straight rigid sticks.
-      expect(p.restBody[1]).not.toBe(p.restBody[0]);
+      if (name !== 'hatchling') {
+        for (let i = 1; i < p.restBody.length; i++) {
+          const bend = Math.abs(wrapRest(p.restBody[i] - p.restBody[i - 1]));
+          expect(bend, `${name} rest spine bend ${i} stays gentle`).toBeLessThan(0.7);
+        }
+      }
       expect(p.restArms[1]).not.toBe(p.restArms[0]);
       expect(p.restLegs[1]).not.toBe(p.restLegs[0]);
       expect(p.restTail[1]).not.toBe(p.restTail[0]);

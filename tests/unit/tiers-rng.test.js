@@ -66,12 +66,12 @@ test('axolotl ladder is ordered, sized for the tank and starts with five dealabl
   }
   const shapeOf = (id) => tiers.SHAPES[tiers.LIST.findIndex((t) => t.id === id)];
   assert.equal(shapeOf('eyedegg').length, 3, 'eyed egg uses two shoulder circles + lower tip');
-  assert.equal(shapeOf('golden').length, 5, 'golden axolotl uses a five-circle lens chain');
+  assert.equal(shapeOf('golden').length, 8, 'golden axolotl uses an eight-circle horizontal lizard chain');
   assert.equal(shapeOf('wild').length, 9, 'wild axolotl uses nine circles along the crescent arc');
-  assert.equal(shapeOf('piebald').length, 2, 'piebald axolotl uses two circles');
-  assert.equal(shapeOf('silver').length, 7, 'silver axolotl uses a seven-circle rounded capsule');
-  assert.equal(shapeOf('mosaic').length, 7, 'mosaic axolotl uses seven ellipse circles');
-  assert.equal(shapeOf('emperor').length, 7, 'emperor axolotl uses seven oval circles');
+  assert.equal(shapeOf('piebald').length, 8, 'piebald axolotl uses an eight-circle diagonal lizard chain');
+  assert.equal(shapeOf('silver').length, 8, 'silver axolotl uses an eight-circle vertical lizard chain');
+  assert.equal(shapeOf('mosaic').length, 8, 'mosaic axolotl uses an eight-circle horizontal lizard chain');
+  assert.equal(shapeOf('emperor').length, 8, 'emperor axolotl uses an eight-circle diagonal lizard chain');
   for (let i = 0; i < tiers.COUNT; i++) {
     const shape = tiers.SHAPES[i];
     if (shape.length === 1 && shape[0].x === 0 && shape[0].y === 0) {

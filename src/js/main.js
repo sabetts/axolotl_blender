@@ -1263,11 +1263,15 @@
         state.bossTimeLimit = 0;
         const tier = tiers.MAX_TIER;
         state.maxTier = Math.max(state.maxTier, tier);
-        const ext = engine.tierExtents(tier, 0);
+        // The modern diagonal Emperor silhouette leans naturally at ~48 degrees; a centred
+        // leaning stack of three keeps one Emperor above the waterline for the full grace timer.
+        const tiltAngle = (48 * Math.PI) / 180;
+        const ext = engine.tierExtents(tier, tiltAngle);
         const height = ext.maxY - ext.minY;
         const restY = WORLD.FLOOR_Y - ext.maxY;
+        const towerX = WORLD.W / 2 + 26;
         for (let row = 0; row < 3; row++) {
-          engine.addAxolotl(state, tier, WORLD.W / 2, restY - row * height);
+          engine.addAxolotl(state, tier, towerX, restY - row * height, { angle: tiltAngle });
         }
         const events = engine.run(state, 0.25);
         if (events.length) handleEvents(events);
