@@ -60,7 +60,7 @@ Screenshots land in `test-results/screenshots/` (gitignored).
 | `src/js/engine.js` | Pure deterministic rules (unchanged physics from Fruit Jumble, themed names): `createGame`, `start`/`pause`/`resume`/`togglePause`, `setTilt`/`gravityDir`, batch scheduling/spawning (`forceNextBatch`, `requestEarlyDump`, `batchSizeFor`, `batchIntervalFor`, `bossCountFor`, `bossTimeForCount`), boss-wave fuse axolotls + annihilation, `addAxolotl`/`addBossAxolotl`, `step`, `advance`, `run`, `countOverfull`. Owns `WORLD`, `CONFIG`, fixed timestep, closed-tank boundaries, compound-circle collisions, merges, score, waterline timer, boss timer/overReason. |
 | `src/js/fx.js` | Cosmetic-only bubbles/particles, merge scale pops, pop rings, floating score/combo text, screen shake; cyan/magenta boss effects. May use randomness and real time; never feeds the engine. |
 | `src/js/audio.js` | Zero-asset Web Audio synth blips; lazy context, gesture unlock, mute-safe. |
-| `src/js/render.js` | Canvas renderer: room backdrop + glass aquarium tank with air/water/waterline, light shafts, seaweed, rocks, pebbles and `AXOLOTL BLENDER` nameplate; animated water surface + ambient bubbles; procedural full-body art for all 13 morphs (eggs + round Hatchling larva → jointed upright/profile/crescent axolotls → Emperor), full-body fuse axolotl art, **jointed ragdoll rig simulation** (neck, two 2-joint arms, two 2-joint legs, 3-joint tail, gills), preview/ladder/waterline-mini canvases, offscreen scene + body/head/limb sprite caches. |
+| `src/js/render.js` | Canvas renderer: room backdrop + glass aquarium tank with air/water/waterline, light shafts, seaweed, rocks, pebbles and `AXOLOTL BLENDER` nameplate; animated water surface + ambient bubbles; procedural full-body art for all 13 morphs (egg jellies → round-proportioned Hatchling larva on the same head/torso + jointed rig → upright/profile/crescent axolotls → Emperor), full-body fuse axolotl art, **jointed ragdoll rig simulation** (neck, two 2-joint arms, two 2-joint legs, 3-joint tail, gills), preview/ladder/waterline-mini canvases, offscreen scene + body/head/limb sprite caches. |
 | `src/js/debug.js` | Creates the debug panel on demand and wires `window.__axolotlBlender` (including `ragdoll()`); `init()` is called only for `?debug=1`. |
 | `src/js/main.js` | App loop, tilt input (device orientation with calibration/permission, drag, keyboard), early-dump button/Space/Enter, HUD/DOM, overlay cards, focus trap, audio/fx dispatch, persistence (`axolotlblender.*` keys), debug API. |
 | `tools/build.mjs` | Reads template + CSS + JS in `JS_ORDER`, inlines, validates, writes `index.html`; `--check` verifies freshness. |
@@ -160,9 +160,11 @@ Every module attaches to `globalThis.AxolotlBlender`.
   tail at the right horn), Piebald (upright teardrop), Silver (tall slender body with longer
   gills, angled arms and finned tail), Mosaic (wide chubby body), Emperor (upright oval with
   crown). `drawBossAxolotl` draws the full-body fuse axolotl (geometry from `CONFIG.BOSS_TIER`,
-  normally tier 3: dark violet body/head, cyan/magenta gills, fissures, slit-pupil yellow eyes,
-  jagged grin, aura) and must stay visually distinct from the normal Pink axolotl. Tails carry a
-  prominent accent-coloured fin fluke drawn over the spine so they never read as a fifth leg.
+  tier 3 by default with rig/art fallback: dark violet body/head, cyan/magenta gills, fissures,
+  slit-pupil yellow eyes, jagged grin, aura) and must stay visually distinct from the normal Pink
+  axolotl. Tails carry a prominent accent-coloured fin fluke drawn over the spine so they never
+  read as a fifth leg. The first tail link trims its round root cap so no ink arc shows inside
+  the belly.
 - Ragdoll: every hatched rig (Hatchling onward; Egg and Eyed egg have none) has a springy neck
   joint (rest `-π/2`), 6 gills (or the one-sided Golden/Wild trio) parented to the head, two
   2-joint arm chains (shoulder/elbow), two 2-joint leg chains (hip/knee), and a 3-joint tail
@@ -180,7 +182,7 @@ Every module attaches to `globalThis.AxolotlBlender`.
   tests only via the debug hook.
 - Static backdrop/tank, body sprites and head sprites are cached offscreen per view/resolution
   (`1.25R` half-size). Gill, limb-segment and tail-segment sprites are cached as joint-local
-  limb sprites per morph/limb/pixel size and drawn rotated about their joint (tail fin membrane
+  limb sprites per morph/limb/pixel size and drawn rotated about their joint (tail fin fluke
   and water stay live); the limb cache clears with the scene cache and is capped at 480 entries
   (core sprite cache 128), and limb sprites are also cached per view/tier provider. Reduced
   motion still draws appendages at rest angles — it only skips the simulation. Shake shifts the

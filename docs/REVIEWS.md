@@ -212,3 +212,25 @@ Focuses: **art/ragdoll motion**, **code/tests/docs**, **product/UX/compliance**.
 Verification after Round 3 fixes: `npm run check:build` pass (258 KB); `npm run test:unit`
 92/92; `npm run test:e2e` 37/37; `npm run fixture` PASS (engine/SHAPES untouched);
 simulate 25 games seed review unchanged baseline; screenshots regenerated and reviewed.
+
+### Round 3 re-review (after ce02a9e and cleanup)
+
+All three read-only reviewers re-checked the fixes. Result: **no blockers, no majors — minor/nit
+items only.** The art reviewer confirmed tails/fins, full-body readability, preview framing,
+ladder/legend/hint fixes and ragdoll motion; the UX reviewer confirmed every post-larva stage
+reads as a full-body axolotl with a visible tail, boss distinctness, reduced motion and all three
+viewport layouts; the code reviewer confirmed all prior fixes and re-ran check:build, fixture,
+92 unit and 37 E2E tests.
+
+Residual nits handled before the final commit:
+- Trimmed the first tail link's round root cap so its ink outline no longer arcs inside the
+  belly on upright morphs.
+- Aligned remaining docs phrasing (Hatchling uses the same separate head/torso builder with
+  round larva proportions; fuse geometry derived from `CONFIG.BOSS_TIER` with fallback; “tail fin
+  fluke” terminology; 1.25R/128/480 cache sizes; 37 E2E).
+- Added a hard timeout guard to the 1.4 s peak-lag E2E sampler and added `pxPerUnit: 2`
+  cached-vs-live checks to the core sprite audit.
+
+Consciously deferred optional test: a direct regression test for non-default `BOSS_TIER` rig/spec
+fallback (covered by inspection; changing `BOSS_TIER` is a rules change that would require its own
+fixture/simulator pass anyway).

@@ -919,13 +919,16 @@
     }
   }
 
-  function drawTailSegment(ctx, R, s, seg, pal, withTip) {
+  function drawTailSegment(ctx, R, s, seg, pal, withTip, trimRoot) {
     const w = seg.width * R;
     const len = seg.len * R;
     const fine = Math.max(0.7 / s, R * 0.02);
+    // The first link is drawn over the body rim from its hip root; pull its round root cap
+    // inward so the ink outline does not leave a dark arc inside the belly.
+    const startX = trimRoot ? w * 0.62 : 0;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(0, 0);
+    ctx.moveTo(startX, 0);
     ctx.lineTo(len, 0);
     ctx.strokeStyle = INK;
     ctx.lineWidth = w * 2 + fine * 2;
@@ -969,9 +972,10 @@
     for (let i = 0; i < segs.length; i++) {
       const a = angles[i];
       const withTip = i === segs.length - 1;
+      const trimRoot = i === 0;
       if (limbs) {
         const sp = limbs.sprite('t' + i, R, tailSegmentBounds(segs[i], R, withTip), (octx, ss) =>
-          drawTailSegment(octx, R, ss, segs[i], pal, withTip)
+          drawTailSegment(octx, R, ss, segs[i], pal, withTip, trimRoot)
         );
         ctx.save();
         ctx.translate(P[i].x, P[i].y);
@@ -982,7 +986,7 @@
         ctx.save();
         ctx.translate(P[i].x, P[i].y);
         ctx.rotate(a);
-        drawTailSegment(ctx, R, s, segs[i], pal, withTip);
+        drawTailSegment(ctx, R, s, segs[i], pal, withTip, trimRoot);
         ctx.restore();
       }
     }

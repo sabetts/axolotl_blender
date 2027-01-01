@@ -274,9 +274,10 @@ one-frame bob never flashes the warning; the engine timer itself starts immediat
     wide ellipse silhouette), Emperor axolotl (upright starry iridescent violet full-body
     axolotl with gold gills, a finned tail and a small golden crown; the oval silhouette is
     filled by head + torso).
-- **Fuse axolotl**: same full-body upright rig/geometry as tier 3 with dark violet head and
-  torso, glowing cyan fissures, magenta/cyan gills, slit-pupil yellow eyes, jagged gold grin and
-  a soft plasma aura. Same collision circle (tier 3) as a Pink axolotl.
+- **Fuse axolotl**: full-body rig/geometry derived from `CONFIG.BOSS_TIER` (normally tier 3,
+  the Pink axolotl's silhouette) with dark violet head and torso, glowing cyan fissures,
+  magenta/cyan gills, slit-pupil yellow eyes, jagged gold grin and a soft plasma aura. It uses
+  the same collision circle as its `BOSS_TIER` (tier 3 by default).
 - **Jointed ragdoll physics**: every hatched stage (Hatchling onward; Egg and Eyed egg have no
   rig) has a cosmetic rig — a head on a springy neck joint, six gills (three per side, except
   the one-sided Golden and Wild trio) parented to the head, two 2-joint arm chains, two 2-joint

@@ -151,11 +151,11 @@ use their own concurrency group so they never block a deployment. E2E tests are 
   glow, piebald, axanthic silver, rainbow mosaic) to the crowned Emperor. Each stage has its own
   silhouette, palette, pattern and face, with distinct sizes from 14 to 124 world units.
 - **Full-body jointed ragdoll axolotls** — Egg and Eyed egg stay in their round egg jelly with
-  no rig. The round Hatchling larva already has stubby jointed arms, legs, a finned tail and
-  gills; from the Pink axolotl onward every morph is an unmistakable full-body critter drawn
-  from a separate head and torso, two two-joint arms, two two-joint legs, a three-joint finned
-  tail and feathery gills (six on upright morphs and the fuse axolotl, three on the profile
-  Golden and curled Wild). The head rides a springy neck joint, tail links and limb joints are
+  no rig. The round Hatchling larva already uses the same separate head and torso builder plus
+  stubby jointed arms, legs, a finned tail and gills; from the Pink axolotl onward every morph
+  is an unmistakable full-body critter drawn from a separate head and torso, two two-joint arms,
+  two two-joint legs, a three-joint finned tail and feathery gills (six on upright morphs and
+  the fuse axolotl, three on the profile Golden and curled Wild). The head rides a springy neck joint, tail links and limb joints are
   chained damped springs in world-angle space, and gills follow the head orientation. They are
   driven by body spin, the live gravity direction and body acceleration: falling makes the limbs
   float, a floor or wall bounce whips them, merge pops and tilts make them swing, and spin

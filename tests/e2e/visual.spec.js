@@ -338,7 +338,13 @@ test('cached body and head sprites match live-drawn core art for every morph and
       for (const part of c.parts) {
         const live = draw(c.tier, { boss: c.boss, part });
         const cached = draw(c.tier, { boss: c.boss, part, pxPerUnit: 1 });
-        parts[part] = { ok: live.ok && cached.ok, live: live.box, cached: cached.box };
+        const cached2 = draw(c.tier, { boss: c.boss, part, pxPerUnit: 2 });
+        parts[part] = {
+          ok: live.ok && cached.ok && cached2.ok,
+          live: live.box,
+          cached: cached.box,
+          cached2: cached2.box
+        };
       }
       return { name: c.name, parts };
     });
@@ -356,6 +362,17 @@ test('cached body and head sprites match live-drawn core art for every morph and
       expect(
         Math.abs(slice.cached.count - slice.live.count) / slice.live.count,
         `${item.name} cached ${part} area matches live draw`
+      ).toBeLessThan(0.15);
+      // Retina-scale (pxPerUnit 2) cached sprites must match the live art too.
+      for (const key of ['minX', 'maxX', 'minY', 'maxY']) {
+        expect(
+          Math.abs(slice.cached2[key] - slice.live[key]),
+          `${item.name} 2x cached ${part} ${key} matches live draw`
+        ).toBeLessThanOrEqual(3);
+      }
+      expect(
+        Math.abs(slice.cached2.count - slice.live.count) / slice.live.count,
+        `${item.name} 2x cached ${part} area matches live draw`
       ).toBeLessThan(0.15);
     }
   }
