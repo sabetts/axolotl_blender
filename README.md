@@ -66,7 +66,7 @@ the curated copies in `docs/` shown below are refreshed from them when the art c
 |---:|---|---:|---:|---|---|
 | 1 | Egg | 14 | – | 34% | Translucent jelly egg with a yolk curl |
 | 2 | Eyed egg | 19 | 1 | 26% | Teardrop egg with a curled baby axolotl inside |
-| 3 | Hatchling | 25 | 3 | 19% | Round cream larva with a stubby segmented coiled body, huge eyes, short gills |
+| 3 | Hatchling | 25 | 3 | 19% | Round cream larva with a stubby curved segmented body, huge eyes, short gills |
 | 4 | Pink axolotl | 32 | 6 | 13% | Long segmented leucistic pink lizard with freckles, jointed limbs and finned tail |
 | 5 | Golden axolotl | 40 | 10 | 8% | Long horizontal ruby-eyed golden segmented swimmer with a profile face and finned tail |
 | 6 | Wild axolotl | 48 | 15 | merge only | Segmented olive dark-mottled swimmer curled into a crescent with finned tail |

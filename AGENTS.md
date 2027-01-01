@@ -62,7 +62,7 @@ Screenshots land in `test-results/screenshots/` (gitignored).
 | `src/js/engine.js` | Pure deterministic rules (unchanged physics from Fruit Jumble, themed names): `createGame`, `start`/`pause`/`resume`/`togglePause`, `setTilt`/`gravityDir`, batch scheduling/spawning (`forceNextBatch`, `requestEarlyDump`, `batchSizeFor`, `batchIntervalFor`, `bossCountFor`, `bossTimeForCount`), boss-wave fuse axolotls + annihilation, `addAxolotl`/`addBossAxolotl`, `step`, `advance`, `run`, `countOverfull`. Owns `WORLD`, `CONFIG`, fixed timestep, closed-tank boundaries, compound-circle collisions, merges, score, waterline timer, boss timer/overReason. |
 | `src/js/fx.js` | Cosmetic-only bubbles/particles, merge scale pops, pop rings, floating score/combo text, screen shake; cyan/magenta boss effects. May use randomness and real time; never feeds the engine. |
 | `src/js/audio.js` | Zero-asset Web Audio synth blips; lazy context, gesture unlock, mute-safe. |
-| `src/js/render.js` | Canvas renderer: room backdrop + glass aquarium tank with air/water/waterline, light shafts, seaweed, rocks, pebbles and `AXOLOTL BLENDER` nameplate; animated water surface + ambient bubbles; procedural segmented-lizard art for all 13 morphs (egg jellies → round-proportioned Hatchling larva on the same 3-body + 4-tail-link rig → curled/coiled segmented axolotls → Emperor), fuse axolotl art, **jointed ragdoll rig simulation** (neck, 3-link body chain, two 2-joint arms, two 2-joint legs, 4-link tail, gills), preview/ladder/waterline-mini canvases, offscreen scene + head/segment/limb sprite caches. |
+| `src/js/render.js` | Canvas renderer: room backdrop + glass aquarium tank with air/water/waterline, light shafts, seaweed, rocks, pebbles and `AXOLOTL BLENDER` nameplate; animated water surface + ambient bubbles; procedural segmented-lizard art for all 13 morphs (egg jellies → round-proportioned Hatchling larva on the same 3-body + 4-tail-link rig → long horizontal/vertical/diagonal segmented lizards → Emperor), fuse axolotl art, **jointed ragdoll rig simulation** (neck, 3-link body chain, two 2-joint arms, two 2-joint legs, 4-link tail, gills), preview/ladder/waterline-mini canvases, offscreen scene + head/segment/limb sprite caches. |
 | `src/js/debug.js` | Creates the debug panel on demand and wires `window.__axolotlBlender` (including `ragdoll()`); `init()` is called only for `?debug=1`. |
 | `src/js/main.js` | App loop, tilt input (device orientation with calibration/permission, drag, keyboard), early-dump button/Space/Enter, HUD/DOM, overlay cards, focus trap, audio/fx dispatch, persistence (`axolotlblender.*` keys), debug API. |
 | `tools/build.mjs` | Reads template + CSS + JS in `JS_ORDER`, inlines, validates, writes `index.html`; `--check` verifies freshness. |
@@ -171,7 +171,8 @@ Every module attaches to `globalThis.AxolotlBlender`.
   trims its root cap so no ink arc shows on the body). Draw order in `drawRiggedBody`: gills
   (behind, in head-local frame), arms and legs (rooted on moving body segments; behind the body
   rim on circle/crescent morphs, in front on Golden/Piebald/Silver/Mosaic/Emperor via
-  `limbsFront` so they stay visible), body segments front→back, tail from the body end, head on
+  `limbsFront` so they stay visible; `gillsFront` likewise draws both gill trios over the body
+  on those five morphs), body segments front→back, tail from the body end, head on
   its neck joint on top. `drawTorso` only draws Egg/Eyed egg jelly; `drawHead` dispatches
   upright/golden/wild head art (boss uses `drawBossHead`). `drawBossAxolotl` draws the fuse
   axolotl (geometry from `bossTierIndex()`, normally tier 3: dark violet segments and head, cyan
@@ -181,7 +182,7 @@ Every module attaches to `globalThis.AxolotlBlender`.
   joint (rest `-π/2`), 6 gills (or the one-sided Golden/Wild trio) parented to the head, a
   3-link body chain, two 2-joint arm chains (shoulder/elbow), two 2-joint leg chains
   (hip/knee), and a 4-link tail chain. Each joint is a damped pendulum in world-angle space:
-  `acc = -k*wrap(clamp(pos - parentTarget)) - c*(vel - parentVel) + grav*(E_y*cos(pos) - E_x*sin(pos))`,
+  `acc = -k*clamp(wrap(pos - parentTarget), -limit, limit) - c*(vel - parentVel) + grav*(E_y*cos(pos) - E_x*sin(pos))`,
   where body roots target `body.angle + rest` with `body.spin`, limb roots target their attached
   body link (`pose.bp[seg] + (rest - bodySeg.rest)`) with that link's velocity, children target
   `parentPos + (rest - parentRest)` with `parentVel`, gills target `headOrient + rest` with
@@ -190,7 +191,7 @@ Every module attaches to `globalThis.AxolotlBlender`.
   `k=78,c=4.2,grav=5`; gills `k=30,c=2.0,grav=26`; upper limbs `k=48,c=3.0,grav=24`; lower
   limbs `k=38,c=2.8,grav=26`; body links `k=64,c=7.0,grav=10` (`k×0.85,c×0.9,grav×0.85` for
   links 2–3); tail links `k=36,c=4.8,grav=13` (`k×0.85,c×0.85,grav×0.8` for links 2–4).
-  Joint limits: body links clamp to ±0.65 rad from their parent rest bend, tail links ±0.75 rad,
+  Joint limits: body links clamp to ±0.65 rad from their parent rest bend, tail links ±0.65 rad,
   and arm/leg joints ±0.9 rad (`seg.limit`, applied to the error and to the integrated angle,
   damping velocity to the parent at the hard stop). Limb roots follow their attached body
   segment's flopped position/orientation (`seg`/`along`/`side`) so limbs rotate with the spine.

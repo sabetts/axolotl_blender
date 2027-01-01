@@ -1270,8 +1270,10 @@ test.describe('articulated axolotls', () => {
     expect(peak.knee, 'knees bend relative to the thighs').toBeGreaterThan(0.1);
     expect(peak.tailBend, 'tail links bend relative to each other').toBeGreaterThan(0.1);
     // Joint limits keep the spine and tail from folding into knots while still allowing flop.
-    expect(peak.spineBend, 'spine bend stays within joint limits').toBeLessThan(0.75);
-    expect(peak.tailBend, 'tail bend stays within joint limits').toBeLessThan(0.85);
+    expect(peak.spineBend, 'spine bend stays within joint limits').toBeLessThan(0.72);
+    expect(peak.tailBend, 'tail bend stays within joint limits').toBeLessThan(0.72);
+    expect(peak.elbow, 'elbow bend stays within joint limits').toBeLessThan(0.95);
+    expect(peak.knee, 'knee bend stays within joint limits').toBeLessThan(0.95);
 
     // Let the body drop, roll and come to rest on the sand. The limbs must actually stop moving
     // (a stable 350 ms window with tiny frame-to-frame change), not merely swing through rest.
@@ -1381,7 +1383,7 @@ test.describe('articulated axolotls', () => {
     expect(errors).toEqual([]);
   });
 
-  test('full-body rigs have a jointed head, arms, legs and tail; pose pruning, reduced-motion toggle and new-game reset', async ({ page }) => {
+  test('segmented lizard rigs have a jointed head, body links, arms, legs and tail; pose pruning, reduced-motion toggle and new-game reset', async ({ page }) => {
     const errors = watchErrors(page);
     await openDebug(page, { seed: 'e2e-ragdoll-rigs' });
     await hideDebugPanel(page);
@@ -1410,7 +1412,7 @@ test.describe('articulated axolotls', () => {
     };
     // Golden and Wild are drawn in profile, so they have a single fan of three gills; the fuse
     // axolotl, hatchling and upright morphs fan six. Every rig has a neck joint, two 2-joint
-    // arms, two 2-joint legs and a 3-joint tail.
+    // arms, two 2-joint legs and a 4-link tail.
     expect(byId(ids.golden)).toBeTruthy();
     expect(byId(ids.wild)).toBeTruthy();
     expect(byId(ids.boss).boss).toBe(true);

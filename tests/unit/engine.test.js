@@ -47,18 +47,6 @@ function placeFloatingOverfull(state, tier = tierOf('glow'), y = RIM - 40) {
   return place(state, tier, WORLD.W / 2, y);
 }
 
-/** Stack `rows` copies of a tier straight from the floor, exact silhouette touching. */
-function placeTower(state, tier, rows = 3, x = WORLD.W / 2) {
-  const ext = engine.tierExtents(tier, 0);
-  const height = ext.maxY - ext.minY;
-  const restY = FLOOR - ext.maxY;
-  const bodies = [];
-  for (let row = 0; row < rows; row++) {
-    bodies.push(place(state, tier, x, restY - row * height));
-  }
-  return bodies;
-}
-
 function assertSane(state) {
   for (const b of state.bodies) {
     for (const key of ['x', 'y', 'vx', 'vy', 'angle', 'spin', 'r', 'mass']) {

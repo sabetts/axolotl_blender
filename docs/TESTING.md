@@ -46,7 +46,7 @@ anything else; a shared `afterEach` fails any test that recorded a blocked reque
   announcements, motion permission/fallback, reduced motion, **articulated axolotls** (peak lag
   sampled separately for the head, gills, 3-link body chain, arms, legs and 4-link tail while
   spinning; spine, elbow, knee and tail-link bends must exceed their lower thresholds and stay
-  inside the joint-limit upper bounds; limbs/spine settle within a frame-rate-normalized
+  inside the joint-limit upper bounds (spine/tail <0.72 rad, elbow/knee <0.95 rad); limbs/spine settle within a frame-rate-normalized
   angular-speed window with a droop bound; newborn rest pose; rig counts for every post-larva
   tier plus boss (3 body links, 4 tail links, 2×2-joint arms and legs, 6 or 3 gills) and gentle
   rest spine bends (<0.7 rad per body link, Hatchling excepted as a curled larva); reduced

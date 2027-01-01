@@ -69,10 +69,11 @@ truth. The E2E audit checks that the drawn art reaches the silhouette within 0.9
 sideways/below and up to 1.35R on top (decorative plumes), that at least 93% of each compound
 silhouette is covered by art, and that at most 30% of the in-bounds drawn art lies outside the
 collision union (the wild axolotl's separate head lobe and gills account for most of that
-allowance). For the five single-circle stages the collision circle is intentionally a little
-wider than the drawn core body in some rotational poses — the head, segmented body coil, jointed
-limbs, tail and gills fill the rest of the circle, so a contact can start on an outstretched limb
-or tail tip.
+allowance; across the elongated morphs decorative gills/limbs/head lobes and tail fins account for
+most of that allowance, measured at 18–29%). For the five single-circle stages the collision
+circle is intentionally a little wider than the drawn core body in some rotational poses — the
+head, segmented body (or stubby Hatchling larva body), jointed limbs, tail and gills fill the
+rest of the circle, so a contact can start on an outstretched limb or tail tip.
 
 ## World and constants
 
@@ -275,7 +276,8 @@ one-frame bob never flashes the warning; the engine timer itself starts immediat
     lizard; Emperor axolotl is a long diagonal violet lizard with crown and gold gills. Each
     rest spine is gently curved (adjacent body links under ~37°), and each segment has a visible
     outline/crease so the body clearly reads as linked pieces; limbs are drawn in front
-    (`limbsFront`) on these five morphs so the little arms and legs stay visible.
+    (`limbsFront`) and gills are drawn in front (`gillsFront`) on these five morphs so both trios,
+    arms and legs stay visible.
   - `drawTorso(ctx, tier, R, s)` only draws Egg/Eyed egg jelly; `drawHead(ctx, tier, R, s)`
     dispatches upright/golden/wild heads. `drawBodySegment`/`paintSegmentDetail` draw each body
     capsule; `drawTail` draws 4 tapering tail capsules plus a live outer-side fin membrane and
@@ -289,7 +291,7 @@ one-frame bob never flashes the warning; the engine timer itself starts immediat
   one-sided Golden and Wild trio) parented to the head, **3 articulated body links**, two 2-joint
   arm chains, two 2-joint leg chains and a **4-link tail** continuing from the last body link.
   Each joint is a damped pendulum in **world angle space**:
-  `acc = -k*wrap(clamp(pos - parentTarget)) - c*(vel - parentVel) + grav*(E_y*cos(pos) - E_x*sin(pos))`.
+  `acc = -k*clamp(wrap(pos - parentTarget), -limit, limit) - c*(vel - parentVel) + grav*(E_y*cos(pos) - E_x*sin(pos))`.
   Body roots target `body.angle + rest` with `body.spin`; limb roots target their attached body
   link (`pose.bp[seg] + (rest - bodySeg.rest)`) with that link's velocity; children target
   `parentPos + (rest - parentRest)` with the parent joint's velocity. Gills target
@@ -299,7 +301,7 @@ one-frame bob never flashes the warning; the engine timer itself starts immediat
   gills `k=30, c=2.0, grav=26`; upper limb joints `k=48, c=3.0, grav=24`; lower limb joints
   `k=38, c=2.8, grav=26`; body links `k=64, c=7.0, grav=10` (links 2–3 scaled
   `k×0.85, c×0.9, grav×0.85`); tail links `k=36, c=4.8, grav=13` (links 2–4 scaled
-  `k×0.85, c×0.85, grav×0.8`). Joint limits: body links ±0.65 rad, tail links ±0.75 rad, arm/leg
+  `k×0.85, c×0.85, grav×0.8`). Joint limits: body links ±0.65 rad, tail links ±0.65 rad, arm/leg
   joints ±0.9 rad; the error is clamped before the spring and the integrated angle is hard-clamped
   to the same limit (velocity damped to the parent at the stop), so the spine flops naturally
   without folding into a knot. Effective gravity is
@@ -331,9 +333,9 @@ one-frame bob never flashes the warning; the engine timer itself starts immediat
   gill, limb segment and tail segment is cached as a small joint-local sprite per
   morph/part/`R`/pixel size and drawn rotated about its joint each frame (the tail's fin
   membrane/fluke stays live because it spans all four tail links); the limb cache is cleared
-  with the scene cache and bounded at 480 entries. Preview canvases (start ladder, menu fuse
-  preview, menu waterline legend, results biggest morph) draw the full axolotl dynamically at
-  rest; the result thumbnail uses a 0.28 sizing factor so the widest Golden/Mosaic limbs and
+  with the scene cache and bounded at 480 entries. Preview canvases (start ladder drawn as two rows using each tier's real silhouette
+  footprint, menu fuse preview, menu waterline legend, results biggest morph) draw the full
+  axolotl dynamically at rest; the result thumbnail uses a 0.27 sizing factor so the widest Golden/Mosaic limbs and
   tails never clip. Under reduced motion appendages are still drawn, at their rest angles, with no
   simulation.
 - **Collision audit**: the E2E silhouette test rasterises `drawAxolotl` for every tier and

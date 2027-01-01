@@ -1464,7 +1464,8 @@ button {
 
   // Collision silhouettes: each tier is a union of circles (in world units) whose extents match
   // the drawn body. Offsets rotate with the body angle. Eggs, hatchlings and the five round
-  // morphs are single circles; the compound stages follow their segmented lizard bodies (Golden
+  // morphs are single circles (the eyed egg is a small compound teardrop); the other compound
+  // stages follow their segmented lizard bodies (Golden
   // and Mosaic horizontal swimmers, Wild's crescent, Piebald and Emperor diagonal lizards and
   // Silver's tall vertical chain).
   const SHAPES = Object.freeze(
@@ -3417,7 +3418,7 @@ button {
 
   // ---------- ragdoll rigs ----------
   // Every hatched axolotl is a jointed ragdoll: a swaying head on a neck spring, two two-joint
-  // arms, two two-joint legs, a three-joint tail and feathery gills, all driven by damped
+  // arms, two two-joint legs, a four-link tail and feathery gills, all driven by damped
   // pendulums simulated in world-angle space. Rest angles are body-local; the spring pulls each
   // joint toward its parent (or the body for root joints), damping is relative to the parent's
   // spin, and the local gravity/acceleration field gives limbs real weight and fling.
@@ -3557,7 +3558,8 @@ button {
       bodyWidths: [0.26, 0.28, 0.25],
       tailWidths: [0.15, 0.115, 0.085, 0.055],
       limbsFront: true,
-      gills: { len: 0.24, spread: 0.8 },
+      gillsFront: true,
+      gills: { len: 0.26, spread: 0.8 },
       arms: [
         { seg: 0, along: 0.55, side: 1, len: [0.14, 0.11], width: [0.055, 0.047], sideFrac: 0.46 },
         { seg: 0, along: 0.45, side: -1, len: [0.14, 0.11], width: [0.055, 0.047], sideFrac: 0.46 }
@@ -3574,6 +3576,7 @@ button {
       bodyWidths: [0.2, 0.23, 0.21],
       tailWidths: [0.14, 0.105, 0.075, 0.05],
       limbsFront: true,
+      gillsFront: true,
       gills: { len: 0.22, spread: 0.5, rest: [-2.55, -2.15, -1.75] },
       arms: [
         { seg: 0, along: 0.5, side: 1, len: [0.13, 0.1], width: [0.05, 0.043], sideFrac: 0.46 },
@@ -3591,6 +3594,7 @@ button {
       bodyWidths: [0.3, 0.34, 0.31],
       tailWidths: [0.2, 0.15, 0.11, 0.075],
       limbsFront: true,
+      gillsFront: true,
       gills: { len: 0.27, spread: 0.78 },
       arms: [
         { seg: 0, along: 0.55, side: 1, len: [0.14, 0.1], width: [0.058, 0.048], sideFrac: 0.46 },
@@ -3608,7 +3612,8 @@ button {
       bodyWidths: [0.25, 0.28, 0.25],
       tailWidths: [0.16, 0.12, 0.085, 0.055],
       limbsFront: true,
-      gills: { len: 0.26, spread: 0.7 },
+      gillsFront: true,
+      gills: { len: 0.28, spread: 0.7 },
       arms: [
         { seg: 0, along: 0.55, side: 1, len: [0.16, 0.12], width: [0.058, 0.05], sideFrac: 0.46 },
         { seg: 0, along: 0.45, side: -1, len: [0.16, 0.12], width: [0.058, 0.05], sideFrac: 0.46 }
@@ -3625,6 +3630,7 @@ button {
       bodyWidths: [0.27, 0.31, 0.28],
       tailWidths: [0.16, 0.12, 0.085, 0.055],
       limbsFront: true,
+      gillsFront: true,
       gills: {
         list: [
           { rx: 0.02, ry: -0.22, rest: -2.9, len: 0.3, bend: -0.12, feather: 0.54 },
@@ -3781,7 +3787,7 @@ button {
     }
     const tailList = [];
     for (let i = 3; i < 7; i++) {
-      tailList.push({ rest: sp.ang[i], len: sp.len[i], width: spec.tailWidths[i - 3], limit: 0.75 });
+      tailList.push({ rest: sp.ang[i], len: sp.len[i], width: spec.tailWidths[i - 3], limit: 0.65 });
     }
     return {
       head: Object.assign({ rest: -Math.PI / 2 }, HEAD_RIG),
@@ -4484,7 +4490,7 @@ button {
         ny /= nl;
         w = Math.max(segs[j - 1].width, segs[j].width) * R;
       }
-      const bulge = w * (j === last ? 2.4 : 1.5);
+      const bulge = w * (j === last ? 2.7 : 1.75);
       const ext = j === last ? w * 0.6 : 0;
       outer.push({ x: P[j].x + nx * bulge + tx * ext, y: P[j].y + ny * bulge + ty * ext });
     }
@@ -4507,7 +4513,7 @@ button {
     for (let j = last - 1; j >= 0; j--) ctx.lineTo(P[j].x, P[j].y);
     ctx.closePath();
     ctx.fillStyle = pal.accent;
-    ctx.globalAlpha = 0.82;
+    ctx.globalAlpha = 0.9;
     ctx.fill();
     ctx.globalAlpha = 1;
     ctx.beginPath();
@@ -4892,7 +4898,7 @@ button {
     ctx.restore();
   }
 
-  // ----- Golden: horizontal swimming axolotl whose lens body fills the collision lens -----
+  // ----- Golden: long horizontal segmented swimmer with a profile head -----
 
   function drawGoldenHead(ctx, def, R, s, lw, fine, spec) {
     const rx = R * spec.head.rx;
@@ -5078,10 +5084,13 @@ button {
     if (!rig || !spec) return;
     const def = tiers.LIST[tierIndex];
     const headDelta = headDeltaOf(pose, bodyAngle);
-    // 1. feathery gills behind the head (anchored in head-local space)
-    withHeadFrame(ctx, spec, R, headDelta, () => {
-      drawGillsInHead(ctx, rig, pal, R, s, bodyAngle, headDelta, pose, limbs);
-    });
+    const drawGills = () =>
+      withHeadFrame(ctx, spec, R, headDelta, () => {
+        drawGillsInHead(ctx, rig, pal, R, s, bodyAngle, headDelta, pose, limbs);
+      });
+    // 1. feathery gills behind the head (anchored in head-local space) unless this morph draws
+    // them in front of the body so both trios stay visible
+    if (!spec.gillsFront) drawGills();
     // 2. body-segment angles and joint positions
     const bodyLocal = pose ? localAngles(pose.bp, bodyAngle) : rig.body.segs.map((sg) => sg.rest);
     const P = bodyChainPoints(rig.body, bodyLocal, R);
@@ -5122,6 +5131,7 @@ button {
       }
     }
     if (spec.limbsFront) drawLimbsFront();
+    if (spec.gillsFront) drawGills();
     // 5. articulated tail continuing from the end of the body chain
     const tailRoot = P[rig.body.segs.length];
     const tailLocal = pose ? localAngles(pose.tp, bodyAngle) : rig.tail.segs.map((sg) => sg.rest);
@@ -6209,7 +6219,7 @@ button {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, pw, ph);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const radius = Math.min(rect.width, rect.height) * 0.28;
+      const radius = Math.min(rect.width, rect.height) * 0.27;
       drawAxolotl(ctx, tierIndex, rect.width / 2, rect.height / 2 + radius * 0.03, radius, 0);
     }
 
@@ -6312,18 +6322,47 @@ button {
       const maxR = tiers.LIST[n - 1].r;
       // Give the tiny eggs a slightly larger floor so the early stages stay readable.
       const raw = tiers.LIST.map((t) => 6.0 + ((t.r - minR) / (maxR - minR)) * 8.6);
-      const rawDiam = raw.reduce((sum, r) => sum + r * 2, 0);
-      const scale = Math.min(1.14, Math.max(0.52, (w - 8 - 1.5 * (n - 1)) / rawDiam));
-      const radii = raw.map((r) => r * scale);
-      const total = radii.reduce((sum, r) => sum + r * 2, 0);
-      const gap = n > 1 ? (w - 8 - total) / (n - 1) : 0;
-      const cy = h / 2 + 1.5;
-      let x = 4;
-      for (let i = 0; i < n; i++) {
-        x += radii[i];
-        drawAxolotl(ctx, i, x, cy, radii[i], 0);
-        x += radii[i] + gap;
+      // Slot width follows each tier's real silhouette footprint (plus a little padding for
+      // decorative limbs/gills/fins) so the long segmented stages never overlap neighbours.
+      const PAD = 1.08;
+      const slots = tiers.LIST.map((t, i) => {
+        const ext = AB.engine.tierExtents(i, 0);
+        return {
+          width: ((ext.maxX - ext.minX) / t.r) * PAD,
+          offset: ((ext.maxX + ext.minX) / (2 * t.r)) * PAD
+        };
+      });
+      // Two rows (7 + 6) keep every stage large enough to read on a 320 px phone.
+      const rows = [tiers.LIST.map((_, i) => i).slice(0, Math.ceil(n / 2)), tiers.LIST.map((_, i) => i).slice(Math.ceil(n / 2))];
+      const rowHeight = h / rows.length;
+      let maxRowTotal = 0;
+      const rowTotals = rows.map((row) => {
+        const total = row.reduce((sum, i) => sum + raw[i] * 2 * slots[i].width, 0);
+        if (total > maxRowTotal) maxRowTotal = total;
+        return total;
+      });
+      const maxGap = 5;
+      const availW = w - 10;
+      let scale = 1.14;
+      for (let r = 0; r < rows.length; r++) {
+        const count = rows[r].length;
+        const gaps = Math.max(0, count - 1) * maxGap;
+        scale = Math.min(scale, (availW - gaps) / rowTotals[r]);
       }
+      scale = Math.max(0.4, scale);
+      rows.forEach((row, r) => {
+        const radii = row.map((i) => raw[i] * scale);
+        const total = row.reduce((sum, i, k) => sum + radii[k] * 2 * slots[i].width, 0);
+        const gap = row.length > 1 ? Math.max(1, (availW - total) / (row.length - 1)) : 0;
+        let x = (w - (total + gap * (row.length - 1))) / 2;
+        const cy = r * rowHeight + rowHeight / 2 + 0.5;
+        row.forEach((i, k) => {
+          const slotW = radii[k] * 2 * slots[i].width;
+          const cx = x + slotW / 2 - slots[i].offset * radii[k];
+          drawAxolotl(ctx, i, cx, cy, radii[k], 0);
+          x += slotW + gap;
+        });
+      });
     }
 
     /** Snapshot of the cosmetic ragdoll poses (debug/test inspection only; never feeds gameplay). */

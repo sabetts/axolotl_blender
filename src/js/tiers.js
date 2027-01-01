@@ -34,7 +34,8 @@
 
   // Collision silhouettes: each tier is a union of circles (in world units) whose extents match
   // the drawn body. Offsets rotate with the body angle. Eggs, hatchlings and the five round
-  // morphs are single circles; the compound stages follow their segmented lizard bodies (Golden
+  // morphs are single circles (the eyed egg is a small compound teardrop); the other compound
+  // stages follow their segmented lizard bodies (Golden
   // and Mosaic horizontal swimmers, Wild's crescent, Piebald and Emperor diagonal lizards and
   // Silver's tall vertical chain).
   const SHAPES = Object.freeze(

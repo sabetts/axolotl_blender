@@ -254,12 +254,12 @@ found, but the art reviewer marked the redesign not-ready and two code majors we
 | Severity | Finding | Resolution |
 |---|---|---|
 | Blocker (art) | Golden, Piebald, Silver, Mosaic and Emperor still read as blobs/coils/snowmen because the round compound collision silhouettes forced the segmented bodies into 105–140° zigzag coils; Golden was a croissant with a pinprick face. | Deliberately replaced the five compound `tiers.SHAPES` with elongated segmented-lizard circle chains (Golden/Mosaic horizontal, Piebald/Emperor diagonal, Silver vertical; 8 circles each). Rebuilt those `LIZARD` rest skeletons as gentle, long spines (adjacent body links <~37°; no zigzags), thinned body widths, moved the tail to trailing curls, enlarged Golden's head/eyes for a readable face, and kept limbs visible via `limbsFront` on these five morphs. Hatchling got a smaller head so its segmented body shows below it. |
-| Blocker (art/UX) | In normal spins/tosses the spine and tail over-folded into balls/knots (up to ~180° tail bend), and the tail fin was drawn on top of segments as a flag. | Added soft/hard per-joint angular limits: body ±0.65 rad, tail ±0.75 rad, limbs ±0.9 rad, clamped both in the spring error and on the integrated angle; retuned body (`k=64,c=7.0,grav=10`) and tail (`k=36,c=4.8,grav=13`) springs; drew the fin membrane behind the tail spine and reduced bulge. E2E now asserts upper bend bounds as well as lower lag thresholds. |
+| Blocker (art/UX) | In normal spins/tosses the spine and tail over-folded into balls/knots (up to ~180° tail bend), and the tail fin was drawn on top of segments as a flag. | Added soft/hard per-joint angular limits: body ±0.65 rad, tail initially ±0.75 rad (tightened to ±0.65 rad in re-review), limbs ±0.9 rad, clamped both in the spring error and on the integrated angle; retuned body (`k=64,c=7.0,grav=10`) and tail (`k=36,c=4.8,grav=13`) springs; drew the fin membrane behind the tail spine and reduced bulge. E2E now asserts upper bend bounds as well as lower lag thresholds. |
 | Major (code) | Tail springs settled slowly (~7.3 s) and drooped to 2.63 rad near the old 3.0 rad test cap. | Retuned tail/body/limb springs as above; settle E2E now includes body droop and passes with a tighter 2.0 rad cap in ~6 s total (well under the 12 s timeout). |
-| Major (code) | Silhouette audit margins were razor-thin (Piebald coverage 6.96% vs 7% cap; circle-morph right extents within ~1 px of 1.22R). | New elongated compound silhouettes give coverage 0–0.8% uncovered (93.2→99.8%+ covered) and art-outside margins 18–29% vs 30%; trimmed circle tail fin reach so right extents sit ≤1.19R, giving audit headroom. |
+| Major (code) | Silhouette audit margins were razor-thin (Piebald coverage 6.96% vs 7% cap; circle-morph right extents within ~1 px of 1.22R). | New elongated compound silhouettes give coverage 0.0–0.85% uncovered (99.15%+ covered) and art-outside margins 18–29% vs 30%; trimmed circle tail fin reach so right extents sit ≤1.19R, giving audit headroom. |
 | Major (art/UX) | Limbs were invisible on the wide morphs and limb rest targets followed the rigid body angle instead of the attached body link; Golden's face was unreadable. | `limbsFront` draws limbs over the body on Golden/Piebald/Silver/Mosaic/Emperor; limb root simulation now uses the attached body link angle/velocity/rest bend (like the tail); Golden head enlarged (`rx=0.42,ry=0.35`) with larger eyes and clearer smile. |
 | Minor | Boss-fallback path could render nothing for non-LIZARD `BOSS_TIER`; dead legacy art helpers remained; `attach.rest: 0` falsy bug. | Added `bossTierIndex()` helper used by rig/art/preview/game draw paths; removed dead `mirrorChain`/`pairChains`/`axolotlBodyPath`/`lensPath`/`drawGoldenBody` and unused glow body constants; `attach.rest !== undefined` check. |
-| Minor | Test gaps: aggregate droop omitted body; newborn only checked tier; rig test omitted most tiers; tail bends only checked pairs 0–1/1–2; peak sampler had unreachable timeout clause. | Peak sampler now includes spine bends and tail pair 2–3 and has a hard timeout; settle droop includes body; newborn angles checked against rest; rig-count test covers every post-larva tier + boss and asserts gentle rest spine bends; upper joint-limit assertions added. |
+| Minor | Test gaps: aggregate droop omitted body; newborn only checked tier; rig test omitted most tiers; tail bends only checked pairs 0–1/1–2; peak sampler had unreachable timeout clause. | Peak sampler now includes spine bends and tail pair 2–3 and has a hard timeout; settle droop includes body; newborn angles checked against rest; rig-count test covers every post-larva tier + boss and asserts gentle rest spine bends; upper joint-limit assertions added for spine, tail, elbows and knees. |
 | Minor | Docs/review log stale for segmented design, test counts, cache sizes, silhouette table and simulator/fixture baselines. | Updated README/AGENTS/RULES/TESTING for segmented lizards, new SHAPES, joint limits, spring constants, limb-parent rule, `limbsFront`, 64-entry head cache/480 limb cache, new fixture and simulator baselines; added this Round 4 entry. |
 
 ### Intentional physics-geometry change and rebaseline
@@ -280,3 +280,34 @@ phase-sensitive.
 
 Verification after fixes: `npm run check:build` pass; `npm run test:unit` 92/92; `npm run
 test:e2e` 37/37; fixture PASS; screenshots regenerated and reviewed.
+
+### Round 4 re-review (after f31dcea and final polish)
+
+All three read-only reviewers re-checked commit f31dcea (art/motion, code/tests/docs,
+UX/compliance). Result: **no blockers, no majors — only minor/nit items remained.** The art
+reviewer confirmed Golden/Silver/Mosaic/Piebald/Emperor now have long segmented lizard
+silhouettes (aspect 1.7–2.8, rest bends <37°), joint limits hold (body 35–37°, tail 43° in toss
+sampling) with visible flop, limbs stay attached and visible, Golden's face reads, boss and
+reduced-motion poses are clean. The UX reviewer passed every stage and the fuse boss, confirmed
+previews/layouts, and the code reviewer re-ran unit/E2E/fixture/simulator checks.
+
+Final polish applied before the closing commit:
+- Tightened tail joint limit to ±0.65 rad (cleaner rest curls and no tight transient loops),
+  bumped the tail fin membrane bulge/contrast, and lengthened Piebald/Emperor gill fans slightly.
+- Added `gillsFront` on the five wide/profile morphs so both gill trios stay visible, alongside
+  `limbsFront`; added elbow/knee upper-bound assertions to the ragdoll E2E test.
+- Replaced the one-row ladder layout with two rows sized from each tier's real silhouette
+  footprint so long stages never overlap neighbours and stay legible on 320 px phones.
+- Reduced game-over preview radius to 0.27 and removed the unused `placeTower` test helper;
+  corrected clamp/wrap formula order, tail-limit references, stale comments and review wording.
+
+Consciously deferred (minor/nit only):
+- A few tail-tip `SHAPES` circles have a 1–13 px gap to the penultimate circle (art covers the
+  region and nothing fits through it). Closing them would require another intentional physics
+  rebaseline of fixture + simulator; noted for the next geometry pass.
+- The fuse boss shares Pink's rest skeleton/head path (colour, fissures, slit eyes, jagged grin,
+  gill colours and aura keep it clearly distinct) and non-default `BOSS_TIER` fallback is covered
+  by inspection rather than a dedicated test.
+- `paintDetail` still carries harmless non-head branches from the old torso art; optional cleanup.
+- Front-drawn limb root caps show their rounded joint on top of the body on the five wide
+  morphs (reads as an intentional shoulder/hip joint).
